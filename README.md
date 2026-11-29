@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.607.42). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.617.42). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -385,12 +385,18 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `x.search_profiles` | `client.X.SearchProfiles.List()` | 1 credit + 1 per result filled in (with fill=true) |
 | `x.space` | `client.X.Space.Get()` | 1 credit |
 | `x.transcript` | `client.X.Transcript.Get()` | 1 credit (captions) or 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
+| `youtube.channel_posts` | `client.YouTube.ChannelPosts.List()` | 1 credit |
 | `youtube.comments` | `client.YouTube.Comments.List()` | 1 credit |
 | `youtube.engagement` | `client.YouTube.Engagement.Get()` | 1 credit |
 | `youtube.hashtag_posts` | `client.YouTube.HashtagPosts.List()` | 1 credit |
+| `youtube.playlist` | `client.YouTube.Playlist.Get()` | 1 credit |
+| `youtube.playlists` | `client.YouTube.Playlists.List()` | 1 credit |
 | `youtube.post` | `client.YouTube.Post.Get()` | 1 credit |
+| `youtube.post_related_posts` | `client.YouTube.PostRelatedPosts.List()` | 1 credit |
 | `youtube.posts` | `client.YouTube.Posts.List()` | 1 credit |
 | `youtube.profile` | `client.YouTube.Profile.Get()` | 1 credit |
+| `youtube.replies` | `client.YouTube.Replies.List()` | 1 credit |
+| `youtube.search_playlists` | `client.YouTube.SearchPlaylists.List()` | 1 credit |
 | `youtube.search_posts` | `client.YouTube.SearchPosts.List()` | 1 credit |
 | `youtube.search_profiles` | `client.YouTube.SearchProfiles.List()` | 1 credit |
 | `youtube.search_suggestions` | `client.YouTube.SearchSuggestions.List()` | 1 credit |
@@ -601,6 +607,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_story` | Story by link |
 | `list_community_posts` | Community posts |
 | `list_hashtag_posts` | Hashtag posts |
+| `list_channel_posts` | Channel posts of a profile |
 | `list_liked_posts` | Liked posts of a profile |
 | `list_place_posts` | Place posts |
 | `list_playlist_posts` | Playlist posts |
@@ -608,7 +615,6 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_sound_posts` | Sound posts |
 | `list_top_posts` | Top posts |
 | `list_trending_posts` | Trending posts |
-| `list_channel_posts` | Channel posts of a profile |
 | `list_effect_posts` | Effect posts |
 | `list_feed_posts` | Feed posts |
 | `list_photos` | Photos of a profile |
@@ -616,6 +622,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_playlist_stories` | Playlist stories |
 | `list_playlist_tracks` | Playlist tracks |
 | `list_podcast_episodes` | Podcast episodes |
+| `list_post_related_posts` | Post related posts |
 | `list_post_reposts` | Post reposts |
 | `list_profile_mentions` | Profile mentions |
 | `list_shop_posts` | Shop posts of a profile |
@@ -644,8 +651,8 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_top_ads` | Top ads |
 | `get_hashtag` | Hashtag by link |
 | `list_trending_hashtags` | Trending hashtags |
-| `get_community` | Community by link |
 | `get_playlist` | Playlist by link |
+| `get_community` | Community by link |
 | `get_product` | Product by link |
 | `get_album` | Album by link |
 | `get_sound` | Sound by link |
@@ -666,6 +673,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_space` | Space by link |
 | `get_username` | Username by handle |
 | `get_web_page` | Web page by link |
+| `list_playlists` | Playlists of a profile |
 | `list_reviews` | Reviews of a product |
 | `list_activity` | Activity of a profile |
 | `list_boards` | Boards of a profile |
@@ -678,7 +686,6 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_offers` | Offers of a product |
 | `list_pinned_repositories` | Pinned repositories of a profile |
 | `list_place_events` | Place events |
-| `list_playlists` | Playlists of a profile |
 | `list_popular_trends` | Popular trends |
 | `list_products` | Products of a profile |
 | `list_profile_groups` | Profile groups |

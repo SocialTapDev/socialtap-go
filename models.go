@@ -3616,6 +3616,62 @@ type YouTubeChapter struct {
 	StartMS *int64 `json:"start_ms"`
 }
 
+type YouTubePollChoice struct {
+	// The choice's text.
+	Text *string `json:"text"`
+	// The choice's picture, in an image poll; null otherwise. Format: uri.
+	ImageURL *string `json:"image_url"`
+	// The quiz's right answer; null in a poll.
+	IsCorrect *bool `json:"is_correct"`
+	// What a quiz says once this choice is picked; null in a poll.
+	Explanation *string `json:"explanation"`
+}
+
+type YouTubePoll struct {
+	// A quiz (one right answer, an explanation per choice) rather than a poll.
+	IsQuiz *bool `json:"is_quiz"`
+	// Votes cast, or a quiz's answers, rounded by YouTube (in approximate_fields).
+	TotalVotes *int64 `json:"total_votes"`
+	// The choices, in the post's order.
+	Choices []YouTubePollChoice `json:"choices"`
+}
+
+type YouTubeEmbeddedPost struct {
+	// Its ID: a video's, as the YouTube Video API takes it, or a community post's.
+	ID *string `json:"id"`
+	// Its URL. Format: uri.
+	URL *string `json:"url"`
+	// video, short, live or post.
+	PlatformType *string `json:"platform_type"`
+	// A video's title; null for a community post.
+	Title *string `json:"title"`
+	// A community post's text; null for a video.
+	Text *string `json:"text"`
+	// When it went up, RFC 3339 UTC, from YouTube's relative label (in approximate_fields). Format: date-time.
+	PublishedAt *string `json:"published_at"`
+	// Its channel.
+	Author ProfileRef `json:"author"`
+	// A video's length in milliseconds; null for a community post.
+	DurationMS *int64 `json:"duration_ms"`
+	// A video's thumbnail. Format: uri.
+	ThumbnailURL *string `json:"thumbnail_url"`
+	// A community post's images; [] when none, and for a video.
+	Media []Media `json:"media"`
+	// Its counts at fetch time: a video's views, a community post's likes and comments.
+	Metrics PostMetrics `json:"metrics"`
+}
+
+type YouTubePlaylistRef struct {
+	// The playlist's ID (PL…).
+	ID *string `json:"id"`
+	// Its page. Format: uri.
+	URL *string `json:"url"`
+	// Its title.
+	Title *string `json:"title"`
+	// How many videos it holds, as the post shows it.
+	VideoCount *int64 `json:"video_count"`
+}
+
 type YouTubePostSpecific struct {
 	// YouTube category (Music, Gaming, …), in English.
 	Category *string `json:"category"`
@@ -3623,7 +3679,7 @@ type YouTubePostSpecific struct {
 	Keywords []string `json:"keywords"`
 	// Chapters in playback order; [] when none.
 	Chapters []YouTubeChapter `json:"chapters"`
-	// Links in the description, in order, deduplicated; [] when none.
+	// Links in the description (a community post's text), in order, deduplicated; [] when none.
 	DescriptionLinks []string `json:"description_links"`
 	// Unlisted: watchable by link, not listed on the channel or in search.
 	IsUnlisted *bool `json:"is_unlisted"`
@@ -3641,6 +3697,19 @@ type YouTubePostSpecific struct {
 	ScheduledStartAt *string `json:"scheduled_start_at"`
 	// The channel's subscriber count, rounded by YouTube (in approximate_fields); null when hidden.
 	AuthorSubscriberCount *int64 `json:"author_subscriber_count"`
+	// A community post edited after it went up; null on a video.
+	IsEdited *bool `json:"is_edited"`
+	// The poll or quiz of a community post; null when it has none.
+	Poll *YouTubePoll `json:"poll"`
+	// The video a community post shares, as the post shows it (its title, channel, length and views); null when it
+	// shares none.
+	AttachedVideo *YouTubeEmbeddedPost `json:"attached_video"`
+	// The playlist a community post shares; null when it shares none.
+	AttachedPlaylist *YouTubePlaylistRef `json:"attached_playlist"`
+	// The community post this one shares from another channel, with that post's author, text, images and counts;
+	// null when it shares none, or the post it shares is no longer available. text is the sharing channel's own
+	// words.
+	SharedPost *YouTubeEmbeddedPost `json:"shared_post"`
 }
 
 type RumbleCaptionTrack struct {
@@ -5983,6 +6052,9 @@ type YouTubePlaylistSpecific struct {
 	// When its owner last changed it, RFC 3339 UTC; YouTube shows only a date (listed in approximate_fields).
 	// Format: date-time.
 	UpdatedAt *string `json:"updated_at"`
+	// The 11-character ID of the video the playlist opens on, its first: youtube.com/watch?v=<it>&list=<id> plays
+	// the playlist. null for an empty playlist.
+	FirstVideoID *string `json:"first_video_id"`
 }
 
 type SpotifyPlaylistSpecific struct {

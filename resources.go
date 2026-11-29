@@ -25383,6 +25383,104 @@ type XService struct {
 	Transcript *XTranscriptService
 }
 
+// YouTubeChannelPostsParams are the params of youtube.channel_posts (GET /v1/youtube/channel_posts).
+type YouTubeChannelPostsParams struct {
+	// Required. A YouTube channel: a handle (MrBeast, @MrBeast, in any case), a channel link on any tab
+	// (youtube.com/@MrBeast/posts, /channel/UC…, legacy /c/<name>, /user/<name>, /<name>; m. and music. hosts), a
+	// UC… channel ID, or c/<name>, user/<name>, vanity/<name>. A merged channel's old ID lists the channel it
+	// became. At most 2048 characters. Example: @MrBeast
+	Handle string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. published_at comes from a relative label ("3 weeks ago"), so it is compared by day: send a date. Posts
+	// up to one label unit older can come back. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 10. Default: 10.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YouTubeChannelPostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.channel_posts with these params (set its optional members on the
+// result).
+func (p YouTubeChannelPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.channel_posts", Params: params}
+}
+
+// YouTubeChannelPostsService is youtube.channel_posts: Community posts of a channel: text, images, polls.
+type YouTubeChannelPostsService struct{ t *transport }
+
+// List fetches one page of youtube.channel_posts: Community posts of a channel: text, images, polls.
+//
+// Returns a public YouTube channel's community posts, the ones on its Posts tab, newest first, a page at a time.
+// Each has its text with links written out, its images, and the poll, quiz, video or playlist it shares. Like
+// counts are exact.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 10 items per page (newest first); `page.next_cursor` continues the list. An empty page with
+// has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubeChannelPostsService) List(ctx context.Context, params YouTubeChannelPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/youtube/channel_posts", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.channel_posts, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubeChannelPostsService) Iterate(ctx context.Context, params YouTubeChannelPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/youtube/channel_posts", params.query(), 1, guards, opts)
+}
+
 // YouTubeCommentsSort is a value of youtube.comments's sort param.
 type YouTubeCommentsSort string
 
@@ -25685,12 +25783,174 @@ func (s *YouTubeHashtagPostsService) Iterate(ctx context.Context, params YouTube
 	return iterate[Post](ctx, s.t, "/v1/youtube/hashtag_posts", params.query(), 1, guards, opts)
 }
 
+// YouTubePlaylistParams are the params of youtube.playlist (GET /v1/youtube/playlist).
+type YouTubePlaylistParams struct {
+	// Required. A YouTube playlist: its link (youtube.com/playlist?list=…, also on m. and music.youtube.com), its
+	// embed (youtube.com/embed/videoseries?list=…) or its list ID (PL…, a channel's uploads UU…, an album OLAK5uy_…,
+	// YouTube Music's RDCLAK5uy_…). At most 2048 characters. Example:
+	// https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p YouTubePlaylistParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.playlist with these params (set its optional members on the
+// result).
+func (p YouTubePlaylistParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.playlist", Params: params}
+}
+
+// YouTubePlaylistService is youtube.playlist: Owner, video count and exact views of any playlist.
+type YouTubePlaylistService struct{ t *transport }
+
+// Get fetches youtube.playlist: Owner, video count and exact views of any playlist.
+//
+// Returns a public YouTube playlist from its link or list ID, with its owner, video count and exact views. It
+// also has the title, description, cover, the day it was last updated and the video it opens on. It works for
+// playlists people make, a channel's uploads, podcasts, artists' albums and YouTube Music's own lists.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubePlaylistService) Get(ctx context.Context, params YouTubePlaylistParams, opts ...Option) (*Response[Playlist], error) {
+	return get[Playlist](ctx, s.t, "/v1/youtube/playlist", params.query(), opts)
+}
+
+// YouTubePlaylistsSort is a value of youtube.playlists's sort param.
+type YouTubePlaylistsSort string
+
+// Values of YouTubePlaylistsSort.
+const (
+	YouTubePlaylistsSortNewest         YouTubePlaylistsSort = "newest"
+	YouTubePlaylistsSortRecentActivity YouTubePlaylistsSort = "recent_activity"
+)
+
+// YouTubePlaylistsParams are the params of youtube.playlists (GET /v1/youtube/playlists).
+type YouTubePlaylistsParams struct {
+	// Required. A YouTube channel: a handle (NASA, @NASA, in any case), a channel link on any tab
+	// (youtube.com/@NASA/playlists, /channel/UC…, legacy /c/<name>, /user/<name>, /<name>; m. and music. hosts), a
+	// UC… channel ID, or c/<name>, user/<name>, vanity/<name>. A merged channel's old ID lists the channel it
+	// became. At most 2048 characters. Example: @NASA
+	Handle string
+	// Order of the results. newest: the playlists the channel created or added most recently first. recent_activity:
+	// the playlists a video was most recently added to first. One of: newest, recent_activity. Default: newest.
+	Sort *YouTubePlaylistsSort
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 30. Default: 30.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YouTubePlaylistsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.Sort != nil {
+		q.Set("sort", string(*p.Sort))
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.playlists with these params (set its optional members on the
+// result).
+func (p YouTubePlaylistsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.playlists", Params: params}
+}
+
+// YouTubePlaylistsService is youtube.playlists: Playlists, podcasts and shows of a channel.
+type YouTubePlaylistsService struct{ t *transport }
+
+// List fetches one page of youtube.playlists: Playlists, podcasts and shows of a channel.
+//
+// Returns a public YouTube channel's playlists, podcasts, shows and courses from its handle, link or ID, newest
+// first or by the latest video added. Each has its link, title, cover, exact video count and the video it opens
+// on. A channel without playlists returns an empty page.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 30 items per page (the playlists the channel created or added most recently first);
+// `page.next_cursor` continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubePlaylistsService) List(ctx context.Context, params YouTubePlaylistsParams, opts ...Option) (*ListResponse[Playlist], error) {
+	return list[Playlist](ctx, s.t, "/v1/youtube/playlists", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.playlists, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubePlaylistsService) Iterate(ctx context.Context, params YouTubePlaylistsParams, guards IterateOptions, opts ...Option) *Pager[Playlist] {
+	return iterate[Playlist](ctx, s.t, "/v1/youtube/playlists", params.query(), 1, guards, opts)
+}
+
 // YouTubePostParams are the params of youtube.post (GET /v1/youtube/post).
 type YouTubePostParams struct {
-	// Required. A YouTube video, short or live link (youtube.com/watch?v=<id>, youtu.be/<id>, /shorts/<id>,
-	// /live/<id>, /embed/<id>, /v/<id>, /e/<id>, an attribution_link; m., music., gaming. or youtube-nocookie.com
-	// hosts) or an 11-character video ID. At most 2048 characters. Example:
-	// https://www.youtube.com/watch?v=dQw4w9WgXcQ
+	// Required. A YouTube video, short or live link (youtube.com/watch?v=<id>, youtu.be/<id>, /shorts/, /live/,
+	// /embed/, /v/ or /e/<id>, an attribution_link; m., music., gaming. or youtube-nocookie.com hosts) or
+	// 11-character video ID; or a community post link (/post/<id>, or a Posts tab's ?lb=<id>). At most 2048
+	// characters. Example: https://www.youtube.com/watch?v=dQw4w9WgXcQ
 	URL string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -25729,14 +25989,16 @@ func (p YouTubePostParams) JobRequest(customId string) JobRequest {
 	return JobRequest{CustomID: customId, Endpoint: "youtube.post", Params: params}
 }
 
-// YouTubePostService is youtube.post: Video or short with exact view, like and comment counts.
+// YouTubePostService is youtube.post: Video, short or community post with exact counts.
 type YouTubePostService struct{ t *transport }
 
-// Get fetches youtube.post: Video or short with exact view, like and comment counts.
+// Get fetches youtube.post: Video, short or community post with exact counts.
 //
 // Returns a public YouTube video, short or live stream with its exact view, like and comment counts. It also has
 // the title, description with its hashtags and links, exact publish time, length, thumbnail, the channel and any
-// collaborating channels, and YouTube's category, tags, chapters and stream times.
+// collaborating channels, and YouTube's category, tags, chapters and stream times. is_sponsored is YouTube's
+// paid-promotion label; the sponsor is named only in the description. A community post's link returns the post:
+// its text, images, poll or quiz, and exact counts.
 //
 // Cost: 1 credit. Failed requests and cache hits are free.
 //
@@ -25744,6 +26006,105 @@ type YouTubePostService struct{ t *transport }
 // holds them, so nothing is invented for the others (Iterate: range over AllRaw).
 func (s *YouTubePostService) Get(ctx context.Context, params YouTubePostParams, opts ...Option) (*Response[Post], error) {
 	return get[Post](ctx, s.t, "/v1/youtube/post", params.query(), opts)
+}
+
+// YouTubePostRelatedPostsParams are the params of youtube.post_related_posts (GET /v1/youtube/post_related_posts).
+type YouTubePostRelatedPostsParams struct {
+	// Required. A YouTube video, short or live link (youtube.com/watch?v=<id>, youtu.be/<id>, /shorts/<id>,
+	// /live/<id>, /embed/<id>; m., music. or youtube-nocookie.com hosts) or an 11-character video ID. At most 2048
+	// characters. Example: https://www.youtube.com/watch?v=dQw4w9WgXcQ
+	URL string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Only videos uploaded at or after this time; each page is filtered. YouTube dates videos by a relative
+	// label ("2 years ago"), so videos up to one label unit older can come back. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Only videos uploaded before this
+	// time (exclusive); each page is filtered. Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 50. Default: 50.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YouTubePostRelatedPostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.post_related_posts with these params (set its optional members on
+// the result).
+func (p YouTubePostRelatedPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.post_related_posts", Params: params}
+}
+
+// YouTubePostRelatedPostsService is youtube.post_related_posts: Videos YouTube recommends next, with views.
+type YouTubePostRelatedPostsService struct{ t *transport }
+
+// List fetches one page of youtube.post_related_posts: Videos YouTube recommends next, with views.
+//
+// Returns the videos YouTube recommends beside a video, short or live stream, from its link or ID, a page at a
+// time. Each has its title, view count, upload time, length, channel with its handle and verification badge, and
+// whether it is live now. A deleted video returns not_found, a private or age-restricted one
+// private_or_unavailable.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 50 items per page (YouTube's up-next order for a signed-out viewer, which changes between
+// requests); `page.next_cursor` continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubePostRelatedPostsService) List(ctx context.Context, params YouTubePostRelatedPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/youtube/post_related_posts", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.post_related_posts, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubePostRelatedPostsService) Iterate(ctx context.Context, params YouTubePostRelatedPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/youtube/post_related_posts", params.query(), 1, guards, opts)
 }
 
 // YouTubePostsTab is a value of youtube.posts's tab param.
@@ -25854,8 +26215,9 @@ type YouTubePostsService struct{ t *transport }
 // List fetches one page of youtube.posts: Videos, shorts and live streams of a channel.
 //
 // Returns a public YouTube channel's videos, shorts or live streams, a page at a time, newest, oldest or most
-// viewed first. Each has its link, title, thumbnail and view count, and videos their length and upload day. The
-// newest 15 also have exact views, upload times, likes and descriptions.
+// viewed first. Each has its link, title, thumbnail and view count, exact for videos and streams, and videos
+// their length and upload day. The newest 15, or the 15 most viewed, also have exact upload times, likes and
+// descriptions.
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 //
@@ -25937,6 +26299,217 @@ type YouTubeProfileService struct{ t *transport }
 // holds them, so nothing is invented for the others (Iterate: range over AllRaw).
 func (s *YouTubeProfileService) Get(ctx context.Context, params YouTubeProfileParams, opts ...Option) (*Response[Profile], error) {
 	return get[Profile](ctx, s.t, "/v1/youtube/profile", params.query(), opts)
+}
+
+// YouTubeRepliesParams are the params of youtube.replies (GET /v1/youtube/replies).
+type YouTubeRepliesParams struct {
+	// Required. A YouTube comment link (youtube.com/watch?v=<id>&lc=<comment>, /shorts/<id>?lc=…,
+	// youtu.be/<id>?lc=…: what a comment's time links to), or the video's link or 11-character ID with comment_id.
+	// At most 2048 characters. Example: https://www.youtube.com/watch?v=dQw4w9WgXcQ&lc=UgwPwTibxdgqCHZxktd4AaABAg
+	URL string
+	// The ID of the top-level comment whose replies to list, as the YouTube Comments API returns it. A reply's ID
+	// (<comment>.<reply>) lists the thread it is in. Required unless url has lc=. At most 160 characters. Example:
+	// UgwPwTibxdgqCHZxktd4AaABAg
+	CommentID *string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. YouTube dates replies by a relative label ("2 days ago"), so replies up to one label unit older can come
+	// back. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). The list is oldest first, so the
+	// walk stops at the first reply at or after it. Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 100. Default: 100.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YouTubeRepliesParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.CommentID != nil {
+		q.Set("comment_id", *p.CommentID)
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.replies with these params (set its optional members on the
+// result).
+func (p YouTubeRepliesParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.replies", Params: params}
+}
+
+// YouTubeRepliesService is youtube.replies: Replies under a comment, with likes and authors.
+type YouTubeRepliesService struct{ t *transport }
+
+// List fetches one page of youtube.replies: Replies under a comment, with likes and authors.
+//
+// Returns the public replies to a comment on a YouTube video, short or live replay, oldest first, from a comment
+// link. Each reply has its text, posting time, like count, the replier's handle and channel, and whether the
+// creator wrote or hearted it. A video link with the comment's ID works too.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 100 items per page (oldest first); `page.next_cursor` continues the list. An empty page with
+// has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubeRepliesService) List(ctx context.Context, params YouTubeRepliesParams, opts ...Option) (*ListResponse[Comment], error) {
+	return list[Comment](ctx, s.t, "/v1/youtube/replies", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.replies, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubeRepliesService) Iterate(ctx context.Context, params YouTubeRepliesParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
+	return iterate[Comment](ctx, s.t, "/v1/youtube/replies", params.query(), 1, guards, opts)
+}
+
+// YouTubeSearchPlaylistsSort is a value of youtube.search_playlists's sort param.
+type YouTubeSearchPlaylistsSort string
+
+// Values of YouTubeSearchPlaylistsSort.
+const (
+	YouTubeSearchPlaylistsSortRelevance YouTubeSearchPlaylistsSort = "relevance"
+	YouTubeSearchPlaylistsSortPopular   YouTubeSearchPlaylistsSort = "popular"
+)
+
+// YouTubeSearchPlaylistsParams are the params of youtube.search_playlists (GET /v1/youtube/search_playlists).
+type YouTubeSearchPlaylistsParams struct {
+	// Required. Words or a name, in any language, matched by YouTube's playlist search as on youtube.com against
+	// playlists' titles, descriptions and channels; its operators ("exact phrase", -word) pass through. At most 500
+	// characters. Example: lofi hip hop
+	Query string
+	// Order of the results. relevance: YouTube's best match. popular: its Popularity ranking. One of: relevance,
+	// popular. Default: relevance.
+	Sort *YouTubeSearchPlaylistsSort
+	// Region: an ISO 3166-1 alpha-2 country code such as US or BR (case-insensitive). The region YouTube ranks the
+	// results for, by its country code: US, GB, BR, DE, JP, IN, MX and the other countries YouTube offers as a
+	// region (a country it doesn't, such as CN, returns invalid_input listing them). Default: US. Example: BR
+	Country *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 20. Default: 20.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YouTubeSearchPlaylistsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("query", p.Query)
+	if p.Sort != nil {
+		q.Set("sort", string(*p.Sort))
+	}
+	if p.Country != nil {
+		q.Set("country", *p.Country)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.search_playlists with these params (set its optional members on
+// the result).
+func (p YouTubeSearchPlaylistsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.search_playlists", Params: params}
+}
+
+// YouTubeSearchPlaylistsService is youtube.search_playlists: Playlists, podcasts and courses by keyword.
+type YouTubeSearchPlaylistsService struct{ t *transport }
+
+// List fetches one page of youtube.search_playlists: Playlists, podcasts and courses by keyword.
+//
+// Returns the YouTube playlists that match a keyword, a page at a time, in YouTube's order or by popularity, for
+// any region. Each has its ID, link, title, full description, channel, cover, video count and first video, and
+// says whether it is a playlist, a podcast or a course.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 20 items per page (YouTube's relevance ranking (its search order)); `page.next_cursor` continues
+// the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubeSearchPlaylistsService) List(ctx context.Context, params YouTubeSearchPlaylistsParams, opts ...Option) (*ListResponse[Playlist], error) {
+	return list[Playlist](ctx, s.t, "/v1/youtube/search_playlists", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.search_playlists, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubeSearchPlaylistsService) Iterate(ctx context.Context, params YouTubeSearchPlaylistsParams, guards IterateOptions, opts ...Option) *Pager[Playlist] {
+	return iterate[Playlist](ctx, s.t, "/v1/youtube/search_playlists", params.query(), 1, guards, opts)
 }
 
 // YouTubeSearchPostsKind is a value of youtube.search_posts's kind param.
@@ -26362,22 +26935,34 @@ func (s *YouTubeTranscriptService) Get(ctx context.Context, params YouTubeTransc
 // YouTubeService groups the YouTube endpoints. Public YouTube channel profiles with subscriber counts, and
 // posts: any video, short or live stream with exact view, like and comment counts, or a channel's uploads,
 // newest or most popular first. Get a video's timed transcript, from its captions or its audio, and its comments
-// a page at a time. Engagement adds a channel's views per upload, median views and posting cadence. Search
-// YouTube by keyword for videos, shorts and live streams, or for channels, and get the suggestions its search
-// box shows for a query.
+// a page at a time. Engagement adds a channel's views per upload, median views and posting cadence. Read any
+// public playlist or podcast with its owner, video count and exact views. Search YouTube by keyword for videos,
+// shorts and live streams, or for channels, and get the suggestions its search box shows for a query.
 type YouTubeService struct {
+	// ChannelPosts is youtube.channel_posts: Community posts of a channel: text, images, polls.
+	ChannelPosts *YouTubeChannelPostsService
 	// Comments is youtube.comments: Newest or top first, with likes and reply counts.
 	Comments *YouTubeCommentsService
 	// Engagement is youtube.engagement: Views per upload, cadence and outlier videos.
 	Engagement *YouTubeEngagementService
 	// HashtagPosts is youtube.hashtag_posts: Videos and shorts under a hashtag with exact views.
 	HashtagPosts *YouTubeHashtagPostsService
-	// Post is youtube.post: Video or short with exact view, like and comment counts.
+	// Playlist is youtube.playlist: Owner, video count and exact views of any playlist.
+	Playlist *YouTubePlaylistService
+	// Playlists is youtube.playlists: Playlists, podcasts and shows of a channel.
+	Playlists *YouTubePlaylistsService
+	// Post is youtube.post: Video, short or community post with exact counts.
 	Post *YouTubePostService
+	// PostRelatedPosts is youtube.post_related_posts: Videos YouTube recommends next, with views.
+	PostRelatedPosts *YouTubePostRelatedPostsService
 	// Posts is youtube.posts: Videos, shorts and live streams of a channel.
 	Posts *YouTubePostsService
 	// Profile is youtube.profile: Subscribers, exact view counts and social links.
 	Profile *YouTubeProfileService
+	// Replies is youtube.replies: Replies under a comment, with likes and authors.
+	Replies *YouTubeRepliesService
+	// SearchPlaylists is youtube.search_playlists: Playlists, podcasts and courses by keyword.
+	SearchPlaylists *YouTubeSearchPlaylistsService
 	// SearchPosts is youtube.search_posts: Videos, shorts and live streams by keyword.
 	SearchPosts *YouTubeSearchPostsService
 	// SearchProfiles is youtube.search_profiles: Channels by keyword, with subscribers and handles.
