@@ -25845,6 +25845,92 @@ func (s *YouTubePlaylistService) Get(ctx context.Context, params YouTubePlaylist
 	return get[Playlist](ctx, s.t, "/v1/youtube/playlist", params.query(), opts)
 }
 
+// YouTubePlaylistPostsParams are the params of youtube.playlist_posts (GET /v1/youtube/playlist_posts).
+type YouTubePlaylistPostsParams struct {
+	// Required. A YouTube playlist: its link (youtube.com/playlist?list=…, also on m. and music.youtube.com), its
+	// embed (youtube.com/embed/videoseries?list=…) or its list ID (PL…, a channel's uploads UU…, an album OLAK5uy_…,
+	// YouTube Music's RDCLAK5uy_…). At most 2048 characters. Example:
+	// https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 100. Default: 100.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YouTubePlaylistPostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.playlist_posts with these params (set its optional members on the
+// result).
+func (p YouTubePlaylistPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.playlist_posts", Params: params}
+}
+
+// YouTubePlaylistPostsService is youtube.playlist_posts: Videos of any playlist with channel and views.
+type YouTubePlaylistPostsService struct{ t *transport }
+
+// List fetches one page of youtube.playlist_posts: Videos of any playlist with channel and views.
+//
+// Returns the videos of a public YouTube playlist in its own order, a page at a time, from its link or list ID.
+// Each video has its title, channel, views, upload date and length, and a collaboration's other channels. It
+// works for playlists people make, a channel's uploads and Shorts, podcasts, albums and YouTube Music's own
+// lists.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 100 items per page (the playlist's own order, as its owner arranged it); `page.next_cursor`
+// continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubePlaylistPostsService) List(ctx context.Context, params YouTubePlaylistPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/youtube/playlist_posts", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.playlist_posts, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubePlaylistPostsService) Iterate(ctx context.Context, params YouTubePlaylistPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/youtube/playlist_posts", params.query(), 1, guards, opts)
+}
+
 // YouTubePlaylistsSort is a value of youtube.playlists's sort param.
 type YouTubePlaylistsSort string
 
@@ -26846,6 +26932,224 @@ func (s *YouTubeSearchSuggestionsService) Iterate(ctx context.Context, params Yo
 	return iterate[Suggestion](ctx, s.t, "/v1/youtube/search_suggestions", params.query(), 1, guards, opts)
 }
 
+// YouTubeSoundPostsParams are the params of youtube.sound_posts (GET /v1/youtube/sound_posts).
+type YouTubeSoundPostsParams struct {
+	// Required. A YouTube sound link (youtube.com/source/<id>/shorts, the page a Short's sound opens, with or
+	// without ?bp=) or the sound's ID: the 11-character ID of the video its audio comes from. Not a Short's link. At
+	// most 2048 characters. Example: https://www.youtube.com/source/nmzVcXXOD2g/shorts
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 24. Default: 24.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YouTubeSoundPostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.sound_posts with these params (set its optional members on the
+// result).
+func (p YouTubeSoundPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.sound_posts", Params: params}
+}
+
+// YouTubeSoundPostsService is youtube.sound_posts: Shorts that use a sound, with views and channels.
+type YouTubeSoundPostsService struct{ t *transport }
+
+// List fetches one page of youtube.sound_posts: Shorts that use a sound, with views and channels.
+//
+// Returns the YouTube Shorts that use a sound, a page at a time, in YouTube's order, from the sound's link or
+// ID. Each Short has its title, hashtags, channel ID and view count, and names the sound with its title and
+// page.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 24 items per page (YouTube's order for the sound (its sound page's), not by time);
+// `page.next_cursor` continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubeSoundPostsService) List(ctx context.Context, params YouTubeSoundPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/youtube/sound_posts", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.sound_posts, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubeSoundPostsService) Iterate(ctx context.Context, params YouTubeSoundPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/youtube/sound_posts", params.query(), 1, guards, opts)
+}
+
+// YouTubeTopPostsChart is a value of youtube.top_posts's chart param.
+type YouTubeTopPostsChart string
+
+// Values of YouTubeTopPostsChart.
+const (
+	YouTubeTopPostsChartTrending         YouTubeTopPostsChart = "trending"
+	YouTubeTopPostsChartDaily            YouTubeTopPostsChart = "daily"
+	YouTubeTopPostsChartWeekly           YouTubeTopPostsChart = "weekly"
+	YouTubeTopPostsChartLive             YouTubeTopPostsChart = "live"
+	YouTubeTopPostsChartHipHop           YouTubeTopPostsChart = "hip_hop"
+	YouTubeTopPostsChartPop              YouTubeTopPostsChart = "pop"
+	YouTubeTopPostsChartLatin            YouTubeTopPostsChart = "latin"
+	YouTubeTopPostsChartCountryAmericana YouTubeTopPostsChart = "country_americana"
+	YouTubeTopPostsChartRock             YouTubeTopPostsChart = "rock"
+	YouTubeTopPostsChartHardRockMetal    YouTubeTopPostsChart = "hard_rock_metal"
+	YouTubeTopPostsChartDanceElectronic  YouTubeTopPostsChart = "dance_electronic"
+	YouTubeTopPostsChartJazz             YouTubeTopPostsChart = "jazz"
+	YouTubeTopPostsChartHindi            YouTubeTopPostsChart = "hindi"
+	YouTubeTopPostsChartPunjabi          YouTubeTopPostsChart = "punjabi"
+	YouTubeTopPostsChartTamil            YouTubeTopPostsChart = "tamil"
+	YouTubeTopPostsChartTelugu           YouTubeTopPostsChart = "telugu"
+	YouTubeTopPostsChartBhojpuri         YouTubeTopPostsChart = "bhojpuri"
+	YouTubeTopPostsChartHaryanvi         YouTubeTopPostsChart = "haryanvi"
+	YouTubeTopPostsChartInternational    YouTubeTopPostsChart = "international"
+)
+
+// YouTubeTopPostsParams are the params of youtube.top_posts (GET /v1/youtube/top_posts).
+type YouTubeTopPostsParams struct {
+	// Region: an ISO 3166-1 alpha-2 country code such as US or BR (case-insensitive). The country whose charts to
+	// read, as YouTube Music's charts menu offers them (US, GB, BR, IN, JP, MX, DE, …), or ZZ for the global charts.
+	// A country the menu doesn't offer returns invalid_input naming the ones it does. Default: US. Example: BR
+	Country *string
+	// The chart: trending (Trending 20, today's hottest songs), daily or weekly (top music videos), live (top live
+	// performances, some countries), a US genre or an Indian language. A chart the country lacks returns
+	// invalid_input. One of: trending, daily, weekly, live, hip_hop, pop, latin, country_americana, rock,
+	// hard_rock_metal, dance_electronic, jazz, hindi, punjabi, tamil, telugu, bhojpuri, haryanvi, international.
+	// Default: trending. Example: daily
+	Chart *YouTubeTopPostsChart
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Here since and until filter by upload time: an upload time past a video's first 15 is read from a
+	// relative label (approximate). Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 100. Default: 100.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YouTubeTopPostsParams) query() url.Values {
+	q := url.Values{}
+	if p.Country != nil {
+		q.Set("country", *p.Country)
+	}
+	if p.Chart != nil {
+		q.Set("chart", string(*p.Chart))
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.top_posts with these params (set its optional members on the
+// result).
+func (p YouTubeTopPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.top_posts", Params: params}
+}
+
+// YouTubeTopPostsService is youtube.top_posts: Trending and top music videos by country.
+type YouTubeTopPostsService struct{ t *transport }
+
+// List fetches one page of youtube.top_posts: Trending and top music videos by country.
+//
+// Returns a country's YouTube music charts, top first: Trending 20 and the daily and weekly top music videos.
+// Some countries also chart live performances, genres or languages. Each video has its rank, title, channel,
+// views, upload time and length, and the top 15 also have exact view and like counts and their description.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 100 items per page (the chart's rank (1 = top)); `page.next_cursor` continues the list. An empty
+// page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubeTopPostsService) List(ctx context.Context, params YouTubeTopPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/youtube/top_posts", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.top_posts, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubeTopPostsService) Iterate(ctx context.Context, params YouTubeTopPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/youtube/top_posts", params.query(), 1, guards, opts)
+}
+
 // YouTubeTranscriptTranscribeAudio is a value of youtube.transcript's transcribe_audio param.
 type YouTubeTranscriptTranscribeAudio string
 
@@ -26932,6 +27236,111 @@ func (s *YouTubeTranscriptService) Get(ctx context.Context, params YouTubeTransc
 	return get[Transcript](ctx, s.t, "/v1/youtube/transcript", params.query(), longOptions(opts))
 }
 
+// YouTubeTrendingPostsParams are the params of youtube.trending_posts (GET /v1/youtube/trending_posts).
+type YouTubeTrendingPostsParams struct {
+	// Region: an ISO 3166-1 alpha-2 country code such as US or BR (case-insensitive). The feed's location, as
+	// YouTube's Location setting: a country it offers there (US, GB, IN, BR, JP, DE, …). Shorts popular there come
+	// first. Default: US. Example: JP
+	Country *string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). The feed's language,
+	// as YouTube's Language setting: one it offers there (en, es, pt, ja, hi, de, fr, ko, zh-TW, …). The feed
+	// follows the language most: ja serves mostly Japanese Shorts. Default: en. Example: ja
+	Lang *string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 12. Default: 12.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YouTubeTrendingPostsParams) query() url.Values {
+	q := url.Values{}
+	if p.Country != nil {
+		q.Set("country", *p.Country)
+	}
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.trending_posts with these params (set its optional members on the
+// result).
+func (p YouTubeTrendingPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.trending_posts", Params: params}
+}
+
+// YouTubeTrendingPostsService is youtube.trending_posts: The Shorts feed a new visitor sees, by country.
+type YouTubeTrendingPostsService struct{ t *transport }
+
+// List fetches one page of youtube.trending_posts: The Shorts feed a new visitor sees, by country.
+//
+// Returns the Shorts YouTube's Shorts feed serves a new visitor in a country and language, a page at a time.
+// Each Short has its title, description, hashtags, exact publish time, duration, channel, sound, and exact view,
+// like and comment counts. Every page is a new batch from the feed.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 12 items per page (YouTube's Shorts feed order); `page.next_cursor` continues the list. An empty
+// page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubeTrendingPostsService) List(ctx context.Context, params YouTubeTrendingPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/youtube/trending_posts", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.trending_posts, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubeTrendingPostsService) Iterate(ctx context.Context, params YouTubeTrendingPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/youtube/trending_posts", params.query(), 1, guards, opts)
+}
+
 // YouTubeService groups the YouTube endpoints. Public YouTube channel profiles with subscriber counts, and
 // posts: any video, short or live stream with exact view, like and comment counts, or a channel's uploads,
 // newest or most popular first. Get a video's timed transcript, from its captions or its audio, and its comments
@@ -26949,6 +27358,8 @@ type YouTubeService struct {
 	HashtagPosts *YouTubeHashtagPostsService
 	// Playlist is youtube.playlist: Owner, video count and exact views of any playlist.
 	Playlist *YouTubePlaylistService
+	// PlaylistPosts is youtube.playlist_posts: Videos of any playlist with channel and views.
+	PlaylistPosts *YouTubePlaylistPostsService
 	// Playlists is youtube.playlists: Playlists, podcasts and shows of a channel.
 	Playlists *YouTubePlaylistsService
 	// Post is youtube.post: Video, short or community post with exact counts.
@@ -26969,8 +27380,14 @@ type YouTubeService struct {
 	SearchProfiles *YouTubeSearchProfilesService
 	// SearchSuggestions is youtube.search_suggestions: Search box autocomplete for a partial query.
 	SearchSuggestions *YouTubeSearchSuggestionsService
+	// SoundPosts is youtube.sound_posts: Shorts that use a sound, with views and channels.
+	SoundPosts *YouTubeSoundPostsService
+	// TopPosts is youtube.top_posts: Trending and top music videos by country.
+	TopPosts *YouTubeTopPostsService
 	// Transcript is youtube.transcript: Timed transcript from captions or audio.
 	Transcript *YouTubeTranscriptService
+	// TrendingPosts is youtube.trending_posts: The Shorts feed a new visitor sees, by country.
+	TrendingPosts *YouTubeTrendingPostsService
 }
 
 // The gateway's own routes, grouped by their operationIds' first segment (and sub-resource).

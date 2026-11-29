@@ -3672,6 +3672,18 @@ type YouTubePlaylistRef struct {
 	VideoCount *int64 `json:"video_count"`
 }
 
+type YouTubeSound struct {
+	// The sound's ID: the ID of the video its audio comes from, the short's own for its original sound.
+	ID *string `json:"id"`
+	// The sound's name: a song's title; a video's own audio is Original Sound in the Shorts player and its video's
+	// title on the sound's page.
+	Title *string `json:"title"`
+	// The sound's page on YouTube, listing the Shorts that use it. Format: uri.
+	URL *string `json:"url"`
+	// The short's own audio, not a song or another video's sound.
+	IsOriginal *bool `json:"is_original"`
+}
+
 type YouTubePostSpecific struct {
 	// YouTube category (Music, Gaming, …), in English.
 	Category *string `json:"category"`
@@ -3710,6 +3722,11 @@ type YouTubePostSpecific struct {
 	// null when it shares none, or the post it shares is no longer available. text is the sharing channel's own
 	// words.
 	SharedPost *YouTubeEmbeddedPost `json:"shared_post"`
+	// A short's sound, as the Shorts player shows it; null on other videos and where the source does not show it.
+	Sound *YouTubeSound `json:"sound"`
+	// Position on the requested chart (1 = top); null off a chart, and on a chart whose answer hides some of its
+	// videos.
+	Rank *int64 `json:"rank"`
 }
 
 type RumbleCaptionTrack struct {

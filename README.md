@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.617.42). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.621.42). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -390,6 +390,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `youtube.engagement` | `client.YouTube.Engagement.Get()` | 1 credit |
 | `youtube.hashtag_posts` | `client.YouTube.HashtagPosts.List()` | 1 credit |
 | `youtube.playlist` | `client.YouTube.Playlist.Get()` | 1 credit |
+| `youtube.playlist_posts` | `client.YouTube.PlaylistPosts.List()` | 1 credit |
 | `youtube.playlists` | `client.YouTube.Playlists.List()` | 1 credit |
 | `youtube.post` | `client.YouTube.Post.Get()` | 1 credit |
 | `youtube.post_related_posts` | `client.YouTube.PostRelatedPosts.List()` | 1 credit |
@@ -400,7 +401,10 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `youtube.search_posts` | `client.YouTube.SearchPosts.List()` | 1 credit |
 | `youtube.search_profiles` | `client.YouTube.SearchProfiles.List()` | 1 credit |
 | `youtube.search_suggestions` | `client.YouTube.SearchSuggestions.List()` | 1 credit |
+| `youtube.sound_posts` | `client.YouTube.SoundPosts.List()` | 1 credit |
+| `youtube.top_posts` | `client.YouTube.TopPosts.List()` | 1 credit |
 | `youtube.transcript` | `client.YouTube.Transcript.Get()` | 1 credit (captions) or 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
+| `youtube.trending_posts` | `client.YouTube.TrendingPosts.List()` | 1 credit |
 
 ### Endpoints newer than this package
 
@@ -607,14 +611,14 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_story` | Story by link |
 | `list_community_posts` | Community posts |
 | `list_hashtag_posts` | Hashtag posts |
-| `list_channel_posts` | Channel posts of a profile |
-| `list_liked_posts` | Liked posts of a profile |
-| `list_place_posts` | Place posts |
 | `list_playlist_posts` | Playlist posts |
-| `list_reels` | Reels of a profile |
 | `list_sound_posts` | Sound posts |
 | `list_top_posts` | Top posts |
 | `list_trending_posts` | Trending posts |
+| `list_channel_posts` | Channel posts of a profile |
+| `list_liked_posts` | Liked posts of a profile |
+| `list_place_posts` | Place posts |
+| `list_reels` | Reels of a profile |
 | `list_effect_posts` | Effect posts |
 | `list_feed_posts` | Feed posts |
 | `list_photos` | Photos of a profile |
