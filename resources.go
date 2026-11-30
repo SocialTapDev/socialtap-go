@@ -27072,6 +27072,111 @@ type XService struct {
 	Transcript *XTranscriptService
 }
 
+// YelpSearchBusinessesParams are the params of yelp.search_businesses (GET /v1/yelp/search_businesses).
+type YelpSearchBusinessesParams struct {
+	// Required. What the business is or is called (pizza, plumber, tartine bakery), or a Yelp search link
+	// (yelp.com/search?find_desc=<words>&find_loc=<place>, or cflt=<category> for its words). Quotes and a leading -
+	// work. site: is dropped. At most 200 characters. Example: pizza
+	Query string
+	// Where the businesses are: a city, neighborhood or postcode (San Francisco, CA). Its words join the query's, so
+	// results mostly name it in their address. At most 100 characters. Example: San Francisco, CA
+	Location *string
+	// Favor this country's results; pages from elsewhere still appear. Without it, the US ranking. One of AR, AT,
+	// AU, BE, BR, CA, CH, CL, CN, DE, DK, ES, FI, FR, GB, GR, HK, ID, IN, IT, JP, KR, MX, MY, NL, NO, NZ, PH, PL,
+	// PT, RU, SA, SE, SG, TR, TW, US, ZA (case-insensitive). Example: BR
+	Country *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 50. Default: 50.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p YelpSearchBusinessesParams) query() url.Values {
+	q := url.Values{}
+	q.Set("query", p.Query)
+	if p.Location != nil {
+		q.Set("location", *p.Location)
+	}
+	if p.Country != nil {
+		q.Set("country", *p.Country)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting yelp.search_businesses with these params (set its optional members on the
+// result).
+func (p YelpSearchBusinessesParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "yelp.search_businesses", Params: params}
+}
+
+// YelpSearchBusinessesService is yelp.search_businesses: Businesses by kind or name, in any city.
+type YelpSearchBusinessesService struct{ t *transport }
+
+// List fetches one page of yelp.search_businesses: Businesses by kind or name, in any city.
+//
+// Returns the Yelp businesses a web search finds for your words and location, each with its Yelp link. Most have
+// a name and city, and some an address, category, review count, star rating and price range. Send words and a
+// location, or a Yelp search link.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 50 items per page (the search engine's ranking (most relevant first)); `page.next_cursor`
+// continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YelpSearchBusinessesService) List(ctx context.Context, params YelpSearchBusinessesParams, opts ...Option) (*ListResponse[WebResult], error) {
+	return list[WebResult](ctx, s.t, "/v1/yelp/search_businesses", params.query(), opts)
+}
+
+// Iterate walks every page of yelp.search_businesses, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YelpSearchBusinessesService) Iterate(ctx context.Context, params YelpSearchBusinessesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
+	return iterate[WebResult](ctx, s.t, "/v1/yelp/search_businesses", params.query(), 1, guards, opts)
+}
+
+// YelpService groups the Yelp endpoints. Find Yelp businesses by what they are and where, in a search engine's
+// web results of Yelp's business pages. Each comes with its Yelp link, and its name, city, address, category,
+// review count and star rating where the results show them.
+type YelpService struct {
+	// SearchBusinesses is yelp.search_businesses: Businesses by kind or name, in any city.
+	SearchBusinesses *YelpSearchBusinessesService
+}
+
 // YouTubeChannelPostsParams are the params of youtube.channel_posts (GET /v1/youtube/channel_posts).
 type YouTubeChannelPostsParams struct {
 	// Required. A YouTube channel: a handle (MrBeast, @MrBeast, in any case), a channel link on any tab

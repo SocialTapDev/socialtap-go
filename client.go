@@ -24,8 +24,8 @@ import "context"
 // repositories on GitHub; reviews on Amazon and TikTok Shop; sounds on Instagram and TikTok; suggestions on
 // Google, Instagram, TikTok and YouTube; topics on Instagram and Pinterest; transcripts on Facebook, Instagram,
 // Kick, LinkedIn, Reddit, Rumble, TikTok, Twitch, X and YouTube; trends on Instagram and Pinterest; usernames on
-// Instagram; web pages on Pinterest; web results on Facebook, Instagram, LinkedIn, Telegram, TikTok and X; wiki
-// pages on Fandom.
+// Instagram; web pages on Pinterest; web results on Facebook, Instagram, LinkedIn, Telegram, TikTok, X and Yelp;
+// wiki pages on Fandom.
 type Client struct {
 	t *transport
 	// Amazon endpoints.
@@ -90,6 +90,8 @@ type Client struct {
 	Twitch *TwitchService
 	// X endpoints.
 	X *XService
+	// Yelp endpoints.
+	Yelp *YelpService
 	// YouTube endpoints.
 	YouTube *YouTubeService
 	// Account is the account routes (account.get, account.update).
@@ -153,6 +155,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.TruthSocial = &TruthSocialService{Post: &TruthSocialPostService{t}, Posts: &TruthSocialPostsService{t}, Profile: &TruthSocialProfileService{t}}
 	c.Twitch = &TwitchService{Profile: &TwitchProfileService{t}, Schedule: &TwitchScheduleService{t}, Transcript: &TwitchTranscriptService{t}, Video: &TwitchVideoService{t}, Videos: &TwitchVideosService{t}}
 	c.X = &XService{Comments: &XCommentsService{t}, Community: &XCommunityService{t}, CommunityPosts: &XCommunityPostsService{t}, Engagement: &XEngagementService{t}, Friendship: &XFriendshipService{t}, List: &XListService{t}, ListFollowers: &XListFollowersService{t}, Post: &XPostService{t}, Posts: &XPostsService{t}, Profile: &XProfileService{t}, ProfileMentions: &XProfileMentionsService{t}, SearchCommunities: &XSearchCommunitiesService{t}, SearchHashtags: &XSearchHashtagsService{t}, SearchPosts: &XSearchPostsService{t}, SearchProfiles: &XSearchProfilesService{t}, Space: &XSpaceService{t}, Transcript: &XTranscriptService{t}}
+	c.Yelp = &YelpService{SearchBusinesses: &YelpSearchBusinessesService{t}}
 	c.YouTube = &YouTubeService{ChannelPosts: &YouTubeChannelPostsService{t}, Comments: &YouTubeCommentsService{t}, Download: &YouTubeDownloadService{t}, Engagement: &YouTubeEngagementService{t}, HashtagPosts: &YouTubeHashtagPostsService{t}, Playlist: &YouTubePlaylistService{t}, PlaylistPosts: &YouTubePlaylistPostsService{t}, Playlists: &YouTubePlaylistsService{t}, Post: &YouTubePostService{t}, PostRelatedPosts: &YouTubePostRelatedPostsService{t}, Posts: &YouTubePostsService{t}, Profile: &YouTubeProfileService{t}, Replies: &YouTubeRepliesService{t}, SearchPlaylists: &YouTubeSearchPlaylistsService{t}, SearchPosts: &YouTubeSearchPostsService{t}, SearchProfiles: &YouTubeSearchProfilesService{t}, SearchSuggestions: &YouTubeSearchSuggestionsService{t}, SoundPosts: &YouTubeSoundPostsService{t}, TopPosts: &YouTubeTopPostsService{t}, Transcript: &YouTubeTranscriptService{t}, TrendingPosts: &YouTubeTrendingPostsService{t}}
 	c.Account = &AccountService{t}
 	c.Usage = &UsageService{t: t, Rate: &UsageRateService{t}}

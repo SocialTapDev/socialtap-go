@@ -7961,11 +7961,29 @@ type LinkedInWebResultSpecific struct {
 	ConnectionCount *int64 `json:"connection_count"`
 }
 
+type YelpWebResultSpecific struct {
+	// Average Yelp star rating out of 5, as the index's snippet shows it (as old as the index's copy: see
+	// approximate_fields); null when it shows none.
+	Rating *float64 `json:"rating"`
+	// Price range, 1 ($) to 4 ($$$$), as the index's snippet shows it; null when it shows none.
+	PriceRange *int64 `json:"price_range"`
+	// Whether the business's owner has claimed its Yelp page, as the index's snippet says; null when it does not
+	// say.
+	IsClaimed *bool `json:"is_claimed"`
+	// Whether Yelp lists the business as closed for good, as the index's title says (as old as the index's copy: see
+	// approximate_fields); null when the title is not Yelp's own.
+	IsClosed *bool `json:"is_closed"`
+	// State, province or region of the business's address, as the index's title writes it; null when it does not.
+	Region *string `json:"region"`
+}
+
 type WebResultPlatformSpecific struct {
 	// What the index shows of a Facebook account beyond the summary.
 	Facebook *FacebookWebResultSpecific `json:"facebook,omitempty"`
 	// What the index shows of a LinkedIn account beyond the summary.
 	Linkedin *LinkedInWebResultSpecific `json:"linkedin,omitempty"`
+	// What the index shows of a Yelp business beyond the summary.
+	Yelp *YelpWebResultSpecific `json:"yelp,omitempty"`
 }
 
 // WebResult is the web_result resource: Profiles, posts and other platform pages found through a web search
