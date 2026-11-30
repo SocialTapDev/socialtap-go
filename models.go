@@ -7903,7 +7903,8 @@ type Account struct {
 	// busy account it may lag concurrent requests by about a second.
 	Available int64 `json:"available"`
 	// credits.low fires (event and email) when a request takes the balance from above this to at or below it; null
-	// when off.
+	// when off. Until a person sets it, an account that has never paid has one before its free credits run out, and
+	// a purchase sets one from its size.
 	LowBalanceThreshold *int64 `json:"low_balance_threshold"`
 	// Runaway-protection ceiling, in requests per second: a safety limit, not a plan limit. Above it, past a short
 	// burst (RateLimit-Policy), requests fail with rate_limited (free). GET /v1/usage/rate shows how close you run;
