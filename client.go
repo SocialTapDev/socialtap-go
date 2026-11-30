@@ -7,24 +7,25 @@ import "context"
 // Client is the SocialTap API client. Create it with NewClient; its fields group the endpoints by platform.
 //
 // SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a
-// search and get live data back in one schema. Failed requests are free. Available now: activity on GitHub; ads
-// on Facebook, Google, LinkedIn and TikTok; albums on Apple Music and Spotify; comments on Bluesky, Facebook,
-// GitHub, Hacker News, Instagram, LinkedIn, Reddit, Rumble, Snapchat, Threads, TikTok, X and YouTube;
-// communities on Facebook, LinkedIn, Reddit and X; contribution calendars on GitHub; downloads on TikTok and
-// YouTube; effects on TikTok; embeds on Instagram; engagement stats on Facebook, Instagram, LinkedIn, Reddit,
-// Rumble, TikTok, X and YouTube; events on Facebook; hashtags on Instagram and TikTok; issues on GitHub; jobs on
-// Hacker News and LinkedIn; livestreams on TikTok, Twitch and X; offers on Amazon; places on Facebook and
-// Instagram; playlists on Amazon, Apple Music, Cosmos, Instagram, Pinterest, Spotify, TikTok, X and YouTube;
-// podcasts on Spotify; posts on Amazon, Apple Music, Bluesky, Cosmos, Facebook, Hacker News, Instagram, Kick,
-// Kwai, LinkedIn, Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth
-// Social, Twitch, X and YouTube; products on Amazon, Facebook and TikTok Shop; profiles on Amazon, Apple Music,
-// Bluesky, Cosmos, Facebook, GitHub, Google, Hacker News, Instagram, Komi, Kwai, LinkedIn, Linkme, Linktree,
-// Lnk.Bio, Pillar, Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth
-// Social, Twitch, X and YouTube; readmes on GitHub; relationships on X; releases on GitHub; repositories on
-// GitHub; reviews on Amazon and TikTok Shop; sounds on Instagram and TikTok; suggestions on Google, Instagram,
-// TikTok and YouTube; topics on Instagram and Pinterest; transcripts on Facebook, Instagram, Kick, LinkedIn,
-// Reddit, Rumble, TikTok, Twitch, X and YouTube; trends on Instagram and Pinterest; usernames on Instagram; web
-// pages on Pinterest; web results on Facebook, Instagram, LinkedIn, Telegram, TikTok and X.
+// search and get live data back in one schema. Failed requests are free. Available now: activity on Fandom and
+// GitHub; ads on Facebook, Google, LinkedIn and TikTok; albums on Apple Music and Spotify; comments on Bluesky,
+// Facebook, Fandom, GitHub, Hacker News, Instagram, LinkedIn, Reddit, Rumble, Snapchat, Threads, TikTok, X and
+// YouTube; communities on Facebook, Fandom, LinkedIn, Reddit and X; contribution calendars on GitHub; downloads
+// on TikTok and YouTube; effects on TikTok; embeds on Instagram; engagement stats on Facebook, Instagram,
+// LinkedIn, Reddit, Rumble, TikTok, X and YouTube; events on Facebook; hashtags on Instagram and TikTok; issues
+// on GitHub; jobs on Hacker News and LinkedIn; livestreams on TikTok, Twitch and X; offers on Amazon; places on
+// Facebook and Instagram; playlists on Amazon, Apple Music, Cosmos, Instagram, Pinterest, Spotify, TikTok, X and
+// YouTube; podcasts on Spotify; posts on Amazon, Apple Music, Bluesky, Cosmos, Facebook, Fandom, Hacker News,
+// Instagram, Kick, Kwai, LinkedIn, Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads,
+// TikTok, Truth Social, Twitch, X and YouTube; products on Amazon, Facebook and TikTok Shop; profiles on Amazon,
+// Apple Music, Bluesky, Cosmos, Facebook, GitHub, Google, Hacker News, Instagram, Komi, Kwai, LinkedIn, Linkme,
+// Linktree, Lnk.Bio, Pillar, Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads,
+// TikTok, Truth Social, Twitch, X and YouTube; readmes on GitHub; relationships on X; releases on GitHub;
+// repositories on GitHub; reviews on Amazon and TikTok Shop; sounds on Instagram and TikTok; suggestions on
+// Google, Instagram, TikTok and YouTube; topics on Instagram and Pinterest; transcripts on Facebook, Instagram,
+// Kick, LinkedIn, Reddit, Rumble, TikTok, Twitch, X and YouTube; trends on Instagram and Pinterest; usernames on
+// Instagram; web pages on Pinterest; web results on Facebook, Instagram, LinkedIn, Telegram, TikTok and X; wiki
+// pages on Fandom.
 type Client struct {
 	t *transport
 	// Amazon endpoints.
@@ -37,6 +38,8 @@ type Client struct {
 	Cosmos *CosmosService
 	// Facebook endpoints.
 	Facebook *FacebookService
+	// Fandom endpoints.
+	Fandom *FandomService
 	// GitHub endpoints.
 	GitHub *GitHubService
 	// Google endpoints.
@@ -124,6 +127,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Bluesky = &BlueskyService{Comments: &BlueskyCommentsService{t}, Post: &BlueskyPostService{t}, Posts: &BlueskyPostsService{t}, Profile: &BlueskyProfileService{t}, SearchPosts: &BlueskySearchPostsService{t}}
 	c.Cosmos = &CosmosService{Collection: &CosmosCollectionService{t}, CollectionPosts: &CosmosCollectionPostsService{t}, Collections: &CosmosCollectionsService{t}, Post: &CosmosPostService{t}, Posts: &CosmosPostsService{t}, Profile: &CosmosProfileService{t}, SearchPosts: &CosmosSearchPostsService{t}}
 	c.Facebook = &FacebookService{Ad: &FacebookAdService{t}, AdTranscript: &FacebookAdTranscriptService{t}, Ads: &FacebookAdsService{t}, Advertiser: &FacebookAdvertiserService{t}, Comments: &FacebookCommentsService{t}, Engagement: &FacebookEngagementService{t}, Event: &FacebookEventService{t}, Events: &FacebookEventsService{t}, Group: &FacebookGroupService{t}, GroupPosts: &FacebookGroupPostsService{t}, Listing: &FacebookListingService{t}, Photos: &FacebookPhotosService{t}, PlaceEvents: &FacebookPlaceEventsService{t}, Post: &FacebookPostService{t}, Posts: &FacebookPostsService{t}, Profile: &FacebookProfileService{t}, Reels: &FacebookReelsService{t}, Replies: &FacebookRepliesService{t}, SearchAds: &FacebookSearchAdsService{t}, SearchAdvertisers: &FacebookSearchAdvertisersService{t}, SearchEvents: &FacebookSearchEventsService{t}, SearchGroups: &FacebookSearchGroupsService{t}, SearchListings: &FacebookSearchListingsService{t}, SearchPlaces: &FacebookSearchPlacesService{t}, SearchPosts: &FacebookSearchPostsService{t}, SearchProfiles: &FacebookSearchProfilesService{t}, Transcript: &FacebookTranscriptService{t}}
+	c.Fandom = &FandomService{Comments: &FandomCommentsService{t}, Post: &FandomPostService{t}, SearchWikiPages: &FandomSearchWikiPagesService{t}, Wiki: &FandomWikiService{t}, WikiActivity: &FandomWikiActivityService{t}, WikiPage: &FandomWikiPageService{t}, WikiPageComments: &FandomWikiPageCommentsService{t}, WikiPages: &FandomWikiPagesService{t}, WikiPosts: &FandomWikiPostsService{t}, WikiRecentPosts: &FandomWikiRecentPostsService{t}}
 	c.GitHub = &GitHubService{Activity: &GitHubActivityService{t}, Contributions: &GitHubContributionsService{t}, Followers: &GitHubFollowersService{t}, Following: &GitHubFollowingService{t}, Issue: &GitHubIssueService{t}, IssueComments: &GitHubIssueCommentsService{t}, Issues: &GitHubIssuesService{t}, PinnedRepositories: &GitHubPinnedRepositoriesService{t}, Profile: &GitHubProfileService{t}, ProfilePullRequests: &GitHubProfilePullRequestsService{t}, Readme: &GitHubReadmeService{t}, Releases: &GitHubReleasesService{t}, Repositories: &GitHubRepositoriesService{t}, Repository: &GitHubRepositoryService{t}, RepositoryContributors: &GitHubRepositoryContributorsService{t}, SearchIssues: &GitHubSearchIssuesService{t}, SearchProfiles: &GitHubSearchProfilesService{t}, SearchRepositories: &GitHubSearchRepositoriesService{t}, TrendingProfiles: &GitHubTrendingProfilesService{t}, TrendingRepositories: &GitHubTrendingRepositoriesService{t}}
 	c.Google = &GoogleService{Ad: &GoogleAdService{t}, Ads: &GoogleAdsService{t}, Advertiser: &GoogleAdvertiserService{t}, SearchAds: &GoogleSearchAdsService{t}, SearchAdvertisers: &GoogleSearchAdvertisersService{t}, SearchSuggestions: &GoogleSearchSuggestionsService{t}}
 	c.HackerNews = &HackerNewsService{Comment: &HackerNewsCommentService{t}, Comments: &HackerNewsCommentsService{t}, FeedStories: &HackerNewsFeedStoriesService{t}, SearchComments: &HackerNewsSearchCommentsService{t}, SearchStories: &HackerNewsSearchStoriesService{t}, Story: &HackerNewsStoryService{t}, User: &HackerNewsUserService{t}, UserComments: &HackerNewsUserCommentsService{t}, UserFavorites: &HackerNewsUserFavoritesService{t}, UserStories: &HackerNewsUserStoriesService{t}, WhoishiringJobs: &HackerNewsWhoishiringJobsService{t}}

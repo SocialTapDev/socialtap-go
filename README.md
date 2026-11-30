@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.633.44). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.639.45). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -174,6 +174,16 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `facebook.search_posts` | `client.Facebook.SearchPosts.List()` | 1 credit + 1 per result filled in (with fill=true) |
 | `facebook.search_profiles` | `client.Facebook.SearchProfiles.List()` | 1 credit + 1 per result filled in (with fill=true) |
 | `facebook.transcript` | `client.Facebook.Transcript.Get()` | 1 credit (captions) or 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
+| `fandom.comments` | `client.Fandom.Comments.List()` | 1 credit |
+| `fandom.post` | `client.Fandom.Post.Get()` | 1 credit |
+| `fandom.search_wiki_pages` | `client.Fandom.SearchWikiPages.List()` | 1 credit |
+| `fandom.wiki` | `client.Fandom.Wiki.Get()` | 1 credit |
+| `fandom.wiki_activity` | `client.Fandom.WikiActivity.List()` | 1 credit |
+| `fandom.wiki_page` | `client.Fandom.WikiPage.Get()` | 1 credit |
+| `fandom.wiki_page_comments` | `client.Fandom.WikiPageComments.List()` | 1 credit |
+| `fandom.wiki_pages` | `client.Fandom.WikiPages.List()` | 1 credit |
+| `fandom.wiki_posts` | `client.Fandom.WikiPosts.List()` | 1 credit |
+| `fandom.wiki_recent_posts` | `client.Fandom.WikiRecentPosts.List()` | 1 credit |
 | `github.activity` | `client.GitHub.Activity.List()` | 1 credit |
 | `github.contributions` | `client.GitHub.Contributions.Get()` | 1 credit |
 | `github.followers` | `client.GitHub.Followers.List()` | 1 credit |
@@ -618,8 +628,8 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_account` | Get account balance |
 | `buy_credits` | Buy credits (checkout link) |
 | `get_story` | Story by link |
-| `list_playlist_posts` | Playlist posts |
 | `list_community_posts` | Community posts |
+| `list_playlist_posts` | Playlist posts |
 | `list_hashtag_posts` | Hashtag posts |
 | `list_sound_posts` | Sound posts |
 | `list_top_posts` | Top posts |
@@ -628,6 +638,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_liked_posts` | Liked posts of a profile |
 | `list_place_posts` | Place posts |
 | `list_reels` | Reels of a profile |
+| `list_community_recent_posts` | Community recent posts |
 | `list_effect_posts` | Effect posts |
 | `list_feed_posts` | Feed posts |
 | `list_photos` | Photos of a profile |
@@ -658,6 +669,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_profile_comments` | Profile comments |
 | `list_replies` | Replies of a post |
 | `list_issue_comments` | Issue comments |
+| `list_wiki_page_comments` | Wiki page comments of a wiki page |
 | `get_ad_transcript` | Ad transcript by link |
 | `get_ad` | Ad by link |
 | `list_ads` | Ads of a profile |
@@ -685,11 +697,13 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_space` | Space by link |
 | `get_username` | Username by handle |
 | `get_web_page` | Web page by link |
+| `get_wiki_page` | Wiki page by link |
 | `list_playlists` | Playlists of a profile |
 | `list_reviews` | Reviews of a product |
 | `list_activity` | Activity of a profile |
 | `list_boards` | Boards of a profile |
 | `list_collections` | Collections of a profile |
+| `list_community_activity` | Community activity |
 | `list_deal_products` | Deal products |
 | `list_events` | Events of a profile |
 | `list_highlights` | Highlights of a profile |
@@ -713,6 +727,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_top_trends` | Top trends |
 | `list_trending_repositories` | Trending repositories |
 | `list_whoishiring_jobs` | Whoishiring jobs |
+| `list_wiki_pages` | Wiki pages of a community |
 | `create_background_job` | Create a background job |
 | `get_background_job` | Get a background job |
 | `list_background_job_results` | List a background job's results |

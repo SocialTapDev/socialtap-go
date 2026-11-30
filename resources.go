@@ -5834,6 +5834,1068 @@ type FacebookService struct {
 	Transcript *FacebookTranscriptService
 }
 
+// FandomCommentsSort is a value of fandom.comments's sort param.
+type FandomCommentsSort string
+
+// Values of FandomCommentsSort.
+const (
+	FandomCommentsSortNewest FandomCommentsSort = "newest"
+	FandomCommentsSortOldest FandomCommentsSort = "oldest"
+)
+
+// FandomCommentsParams are the params of fandom.comments (GET /v1/fandom/comments).
+type FandomCommentsParams struct {
+	// Required. A Fandom Discussions thread's link (<wiki>.fandom.com/f/p/<thread ID>, /<lang>/f/p/<thread ID> on a
+	// language edition, a reply's /f/p/<thread ID>/r/<reply ID>, the older /d/p/<thread ID>, <wiki>.wikia.com). At
+	// most 2048 characters. Example: https://fortnite.fandom.com/f/p/4400000000000172871
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// Order of the results. One of: newest, oldest. Default: newest.
+	Sort *FandomCommentsSort
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 100. Default: 100.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p FandomCommentsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Sort != nil {
+		q.Set("sort", string(*p.Sort))
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.comments with these params (set its optional members on the
+// result).
+func (p FandomCommentsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.comments", Params: params}
+}
+
+// FandomCommentsService is fandom.comments: Thread replies with text, author and upvotes.
+type FandomCommentsService struct{ t *transport }
+
+// List fetches one page of fandom.comments: Thread replies with text, author and upvotes.
+//
+// Returns the replies to a Fandom Discussions thread from its link, newest or oldest first, in any language
+// edition. Each reply has its text, author, posting time, upvotes, images, mentions and links, its place in the
+// thread, whether it was edited and whether the thread's author wrote it.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 100 items per page (newest first); `page.next_cursor` continues the list. An empty page with
+// has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomCommentsService) List(ctx context.Context, params FandomCommentsParams, opts ...Option) (*ListResponse[Comment], error) {
+	return list[Comment](ctx, s.t, "/v1/fandom/comments", params.query(), opts)
+}
+
+// Iterate walks every page of fandom.comments, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *FandomCommentsService) Iterate(ctx context.Context, params FandomCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
+	return iterate[Comment](ctx, s.t, "/v1/fandom/comments", params.query(), 1, guards, opts)
+}
+
+// FandomPostParams are the params of fandom.post (GET /v1/fandom/post).
+type FandomPostParams struct {
+	// Required. A Fandom Discussions thread link (<wiki>.fandom.com/f/p/<thread ID>, with a language edition's /de,
+	// the older /d/p/<thread ID>, a legacy wikia.com host) or a reply's link (/f/p/<thread ID>/r/<reply ID>), which
+	// returns its thread. At most 2048 characters. Example: https://fortnite.fandom.com/f/p/4400000000000172871
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p FandomPostParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.post with these params (set its optional members on the result).
+func (p FandomPostParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.post", Params: params}
+}
+
+// FandomPostService is fandom.post: Discussions thread with text, images, poll and upvotes.
+type FandomPostService struct{ t *transport }
+
+// Get fetches fandom.post: Discussions thread with text, images, poll and upvotes.
+//
+// Returns one Fandom Discussions thread from its link, on any wiki and language edition. It has the thread's
+// title, text, images, poll with its votes, author, upvotes and reply count, its category, the wiki pages it is
+// tagged with and when it last changed.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomPostService) Get(ctx context.Context, params FandomPostParams, opts ...Option) (*Response[Post], error) {
+	return get[Post](ctx, s.t, "/v1/fandom/post", params.query(), opts)
+}
+
+// FandomSearchWikiPagesParams are the params of fandom.search_wiki_pages (GET /v1/fandom/search_wiki_pages).
+type FandomSearchWikiPagesParams struct {
+	// Required. Words to find in the wiki's page titles and text, or the wiki's own search link
+	// (fortnite.fandom.com/wiki/Special:Search?query=peely), which names the wiki too. A * ends a word's prefix
+	// (pee*). At most 500 characters. Example: peely
+	Query string
+	// Required. The wiki to search: its name (fortnite, or fortnite/de for a language edition), its host, or its
+	// link, its search page's too. Legacy wikia.com and gamepedia.com links work too. When query is the wiki's
+	// search link, wiki must name the same wiki. At most 2048 characters. Example: fortnite
+	Wiki string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// Only pages in this namespace, by number: 0 articles, 2 user pages, 6 files, 14 categories. Default: 0.
+	// Example: 0
+	Namespace *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 99. Default: 99.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p FandomSearchWikiPagesParams) query() url.Values {
+	q := url.Values{}
+	q.Set("query", p.Query)
+	q.Set("wiki", p.Wiki)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Namespace != nil {
+		q.Set("namespace", *p.Namespace)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.search_wiki_pages with these params (set its optional members on
+// the result).
+func (p FandomSearchWikiPagesParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.search_wiki_pages", Params: params}
+}
+
+// FandomSearchWikiPagesService is fandom.search_wiki_pages: Search one wiki's pages by keyword.
+type FandomSearchWikiPagesService struct{ t *transport }
+
+// List fetches one page of fandom.search_wiki_pages: Search one wiki's pages by keyword.
+//
+// Returns the pages of a public Fandom wiki that match your words, best match first, from the wiki's name or
+// link, on any language edition. Each page has its id, title, link, type, namespace, size, word count and when
+// it was last edited. Pages follow each other without the rows skipped and repeated by Fandom's own page
+// offsets.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 99 items per page (the wiki's own search ranking, best match first); `page.next_cursor` continues
+// the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomSearchWikiPagesService) List(ctx context.Context, params FandomSearchWikiPagesParams, opts ...Option) (*ListResponse[WikiPage], error) {
+	return list[WikiPage](ctx, s.t, "/v1/fandom/search_wiki_pages", params.query(), opts)
+}
+
+// Iterate walks every page of fandom.search_wiki_pages, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *FandomSearchWikiPagesService) Iterate(ctx context.Context, params FandomSearchWikiPagesParams, guards IterateOptions, opts ...Option) *Pager[WikiPage] {
+	return iterate[WikiPage](ctx, s.t, "/v1/fandom/search_wiki_pages", params.query(), 1, guards, opts)
+}
+
+// FandomWikiParams are the params of fandom.wiki (GET /v1/fandom/wiki).
+type FandomWikiParams struct {
+	// Required. A Fandom wiki: its name (fortnite, or fortnite/de for a language edition), its host, or a link to
+	// its root, a language edition (fortnite.fandom.com/de) or its Special:Statistics page. Legacy wikia.com and
+	// gamepedia.com links work too. At most 2048 characters. Example: https://fortnite.fandom.com
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p FandomWikiParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.wiki with these params (set its optional members on the result).
+func (p FandomWikiParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.wiki", Params: params}
+}
+
+// FandomWikiService is fandom.wiki: Wiki stats, admins, language and Discussions activity.
+type FandomWikiService struct{ t *transport }
+
+// Get fetches fandom.wiki: Wiki stats, admins, language and Discussions activity.
+//
+// Returns a public Fandom wiki from its name or link, in any language edition, with its admins and its page,
+// edit and active user counts. It also has the title, main page, language, license, logo and creation date, and
+// its Discussions categories and totals. Flags say whether the wiki has Discussions, article comments and
+// portable infoboxes.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomWikiService) Get(ctx context.Context, params FandomWikiParams, opts ...Option) (*Response[Community], error) {
+	return get[Community](ctx, s.t, "/v1/fandom/wiki", params.query(), opts)
+}
+
+// FandomWikiActivityType is a value of fandom.wiki_activity's type param.
+type FandomWikiActivityType string
+
+// Values of FandomWikiActivityType.
+const (
+	FandomWikiActivityTypeAll  FandomWikiActivityType = "all"
+	FandomWikiActivityTypeEdit FandomWikiActivityType = "edit"
+	FandomWikiActivityTypeNew  FandomWikiActivityType = "new"
+	FandomWikiActivityTypeLog  FandomWikiActivityType = "log"
+)
+
+// FandomWikiActivityBots is a value of fandom.wiki_activity's bots param.
+type FandomWikiActivityBots string
+
+// Values of FandomWikiActivityBots.
+const (
+	FandomWikiActivityBotsInclude FandomWikiActivityBots = "include"
+	FandomWikiActivityBotsExclude FandomWikiActivityBots = "exclude"
+	FandomWikiActivityBotsOnly    FandomWikiActivityBots = "only"
+)
+
+// FandomWikiActivityParams are the params of fandom.wiki_activity (GET /v1/fandom/wiki_activity).
+type FandomWikiActivityParams struct {
+	// Required. A Fandom wiki: its name (fortnite, fortnite/de for a language edition), its host, a link to it
+	// (fortnite.fandom.com/de) or to its Special:RecentChanges page, in any language. Legacy wikia.com and
+	// gamepedia.com links too. At most 2048 characters. Example: https://fortnite.fandom.com
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Fandom keeps a wiki's changes for a limited time (90 days on most wikis): an older since returns all it
+	// keeps. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// all: every change. edit: edits to existing pages. new: pages created. log: log entries (uploads, deletions,
+	// moves, protections, blocks, rights changes). One of: all, edit, new, log. Default: all. Example: edit
+	Type *FandomWikiActivityType
+	// Only changes to pages in these namespaces, by number, comma-separated: 0 articles, 1 talk, 2 user pages, 6
+	// files, 10 templates, 14 categories, 500 blogs. Omit for every namespace. Example: 0
+	Namespace *string
+	// include: changes by bot accounts too. exclude: none by bots. only: only bots' changes. One of: include,
+	// exclude, only. Default: include.
+	Bots *FandomWikiActivityBots
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 500. Default: 500.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p FandomWikiActivityParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.Type != nil {
+		q.Set("type", string(*p.Type))
+	}
+	if p.Namespace != nil {
+		q.Set("namespace", *p.Namespace)
+	}
+	if p.Bots != nil {
+		q.Set("bots", string(*p.Bots))
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.wiki_activity with these params (set its optional members on the
+// result).
+func (p FandomWikiActivityParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.wiki_activity", Params: params}
+}
+
+// FandomWikiActivityService is fandom.wiki_activity: A wiki's edits, new pages, uploads and log entries.
+type FandomWikiActivityService struct{ t *transport }
+
+// List fetches one page of fandom.wiki_activity: A wiki's edits, new pages, uploads and log entries.
+//
+// Returns a public Fandom wiki's recent changes, newest first, from the wiki's name or link, in any language
+// edition. Each edit, new page or log entry has its editor, page, edit summary and time. Revision IDs, the
+// page's size before and after, minor and bot flags and edit tags come with it.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 500 items per page (newest first); `page.next_cursor` continues the list. An empty page with
+// has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomWikiActivityService) List(ctx context.Context, params FandomWikiActivityParams, opts ...Option) (*ListResponse[Activity], error) {
+	return list[Activity](ctx, s.t, "/v1/fandom/wiki_activity", params.query(), opts)
+}
+
+// Iterate walks every page of fandom.wiki_activity, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *FandomWikiActivityService) Iterate(ctx context.Context, params FandomWikiActivityParams, guards IterateOptions, opts ...Option) *Pager[Activity] {
+	return iterate[Activity](ctx, s.t, "/v1/fandom/wiki_activity", params.query(), 1, guards, opts)
+}
+
+// FandomWikiPageParams are the params of fandom.wiki_page (GET /v1/fandom/wiki_page).
+type FandomWikiPageParams struct {
+	// Required. A Fandom wiki page's link (fortnite.fandom.com/wiki/Peely), on any language edition
+	// (fortnite.fandom.com/de/wiki/…) or legacy wikia.com host, its index.php?title= or ?curid= link, or its id
+	// (fortnite:11594). At most 2048 characters. Example: https://fortnite.fandom.com/wiki/Peely
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// Also return the page's rendered HTML in html, at the same price. Without it, html is null. Example: false
+	IncludeHTML *bool
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p FandomWikiPageParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.IncludeHTML != nil {
+		q.Set("include_html", strconv.FormatBool(*p.IncludeHTML))
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.wiki_page with these params (set its optional members on the
+// result).
+func (p FandomWikiPageParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.wiki_page", Params: params}
+}
+
+// FandomWikiPageService is fandom.wiki_page: Article text, wikitext and infoboxes as fields.
+type FandomWikiPageService struct{ t *transport }
+
+// Get fetches fandom.wiki_page: Article text, wikitext and infoboxes as fields.
+//
+// Returns a public Fandom wiki page from its link, in any language edition, with its readable text and wikitext.
+// Its infoboxes come as labeled fields, with its headings, categories, links, other languages and its last edit:
+// when, by whom and the edit summary.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomWikiPageService) Get(ctx context.Context, params FandomWikiPageParams, opts ...Option) (*Response[WikiPage], error) {
+	return get[WikiPage](ctx, s.t, "/v1/fandom/wiki_page", params.query(), opts)
+}
+
+// FandomWikiPageCommentsParams are the params of fandom.wiki_page_comments (GET /v1/fandom/wiki_page_comments).
+type FandomWikiPageCommentsParams struct {
+	// Required. A Fandom wiki page's link (fortnite.fandom.com/wiki/Peely), on any language edition
+	// (fortnite.fandom.com/de/wiki/…) or legacy wikia.com host, a comment's link (…/wiki/Peely?commentId=…), its
+	// index.php?title= or ?curid= link, or its id (fortnite:11594). At most 2048 characters. Example:
+	// https://blox-fruits.fandom.com/wiki/Swords
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 200. Default: 200.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p FandomWikiPageCommentsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.wiki_page_comments with these params (set its optional members on
+// the result).
+func (p FandomWikiPageCommentsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.wiki_page_comments", Params: params}
+}
+
+// FandomWikiPageCommentsService is fandom.wiki_page_comments: Comments on a wiki page with replies and upvotes.
+type FandomWikiPageCommentsService struct{ t *transport }
+
+// List fetches one page of fandom.wiki_page_comments: Comments on a wiki page with replies and upvotes.
+//
+// Returns the comments under a Fandom wiki page from its link, newest first, each followed by its replies, in
+// any language edition. Each comment has its text, author, posting time, upvotes, reply count, images, mentions
+// and links, and whether it was edited.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 200 items per page (Newest comments first, each followed by its replies, oldest first);
+// `page.next_cursor` continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomWikiPageCommentsService) List(ctx context.Context, params FandomWikiPageCommentsParams, opts ...Option) (*ListResponse[Comment], error) {
+	return list[Comment](ctx, s.t, "/v1/fandom/wiki_page_comments", params.query(), opts)
+}
+
+// Iterate walks every page of fandom.wiki_page_comments, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *FandomWikiPageCommentsService) Iterate(ctx context.Context, params FandomWikiPageCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
+	return iterate[Comment](ctx, s.t, "/v1/fandom/wiki_page_comments", params.query(), 1, guards, opts)
+}
+
+// FandomWikiPagesType is a value of fandom.wiki_pages's type param.
+type FandomWikiPagesType string
+
+// Values of FandomWikiPagesType.
+const (
+	FandomWikiPagesTypeAll      FandomWikiPagesType = "all"
+	FandomWikiPagesTypePage     FandomWikiPagesType = "page"
+	FandomWikiPagesTypeCategory FandomWikiPagesType = "category"
+	FandomWikiPagesTypeFile     FandomWikiPagesType = "file"
+)
+
+// FandomWikiPagesParams are the params of fandom.wiki_pages (GET /v1/fandom/wiki_pages).
+type FandomWikiPagesParams struct {
+	// Required. A Fandom wiki: its name (fortnite, or fortnite/de for a language edition), its host, or a link to
+	// its root or a language edition (fortnite.fandom.com/de). Legacy wikia.com and gamepedia.com links work too. At
+	// most 2048 characters. Example: https://fortnite.fandom.com
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// List this category's members instead of every page: its name (Outfits or Category:Outfits; Kategorie:Outfits
+	// on the German edition), or its page's link. At most 1024 characters.
+	Category *string
+	// With category, only its members of one kind. page: every page but categories and files. category: its
+	// subcategories. file: its files. all: every member. One of: all, page, category, file. Default: all. Example:
+	// page
+	Type *FandomWikiPagesType
+	// Only pages in this namespace, by number: 0 articles, 2 user pages, 6 files, 10 templates, 14 categories.
+	// Default: 0, or every namespace with category. Example: 0
+	Namespace *string
+	// Only pages whose title starts with this text (Peel). Not with category. At most 255 characters.
+	Prefix *string
+	// Also list redirects. Not with category, whose list has every member. Example: false
+	IncludeRedirects *bool
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 500. Default: 500.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p FandomWikiPagesParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Category != nil {
+		q.Set("category", *p.Category)
+	}
+	if p.Type != nil {
+		q.Set("type", string(*p.Type))
+	}
+	if p.Namespace != nil {
+		q.Set("namespace", *p.Namespace)
+	}
+	if p.Prefix != nil {
+		q.Set("prefix", *p.Prefix)
+	}
+	if p.IncludeRedirects != nil {
+		q.Set("include_redirects", strconv.FormatBool(*p.IncludeRedirects))
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.wiki_pages with these params (set its optional members on the
+// result).
+func (p FandomWikiPagesParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.wiki_pages", Params: params}
+}
+
+// FandomWikiPagesService is fandom.wiki_pages: Every page of a wiki, or a category's members.
+type FandomWikiPagesService struct{ t *transport }
+
+// List fetches one page of fandom.wiki_pages: Every page of a wiki, or a category's members.
+//
+// Returns a public Fandom wiki's pages in title order, or the members of one of its categories, on any language
+// edition. Each page has its id, title, link, type and namespace; a category's members also have when they
+// joined it. Filter by namespace or title prefix, and leave out or include redirects.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 500 items per page (by title, in code point order with a space read as an underscore (digits and
+// most punctuation before capitals, capitals before lowercase); with category, the category's own order: its
+// pages, then its subcategories, then its files, each by sort key (the title in capitals unless the page sets
+// its own)); `page.next_cursor` continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomWikiPagesService) List(ctx context.Context, params FandomWikiPagesParams, opts ...Option) (*ListResponse[WikiPage], error) {
+	return list[WikiPage](ctx, s.t, "/v1/fandom/wiki_pages", params.query(), opts)
+}
+
+// Iterate walks every page of fandom.wiki_pages, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *FandomWikiPagesService) Iterate(ctx context.Context, params FandomWikiPagesParams, guards IterateOptions, opts ...Option) *Pager[WikiPage] {
+	return iterate[WikiPage](ctx, s.t, "/v1/fandom/wiki_pages", params.query(), 1, guards, opts)
+}
+
+// FandomWikiPostsSort is a value of fandom.wiki_posts's sort param.
+type FandomWikiPostsSort string
+
+// Values of FandomWikiPostsSort.
+const (
+	FandomWikiPostsSortNewest FandomWikiPostsSort = "newest"
+	FandomWikiPostsSortOldest FandomWikiPostsSort = "oldest"
+	FandomWikiPostsSortHot    FandomWikiPostsSort = "hot"
+)
+
+// FandomWikiPostsParams are the params of fandom.wiki_posts (GET /v1/fandom/wiki_posts).
+type FandomWikiPostsParams struct {
+	// Required. A Fandom wiki: its name (fortnite; fortnite/de for a language edition), host or link, or its
+	// Discussions link (fortnite.fandom.com/f). A category's link (/f?catId=…) lists that category, in the link's
+	// sort unless sort is hot or oldest. At most 2048 characters. Example: https://fortnite.fandom.com
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// Order of the results. newest: Fandom's Latest. hot: Fandom's Trending, recent threads with the most replies
+	// and upvotes first. One of: newest, oldest, hot. Default: newest.
+	Sort *FandomWikiPostsSort
+	// Only the threads of one Discussions category, by its ID: any post's platform_specific.fandom.forum.id. Omit
+	// for every category. At most 20 characters. Example: 3100000000000000016
+	Forum *string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 40. Default: 40.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p FandomWikiPostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Sort != nil {
+		q.Set("sort", string(*p.Sort))
+	}
+	if p.Forum != nil {
+		q.Set("forum", *p.Forum)
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.wiki_posts with these params (set its optional members on the
+// result).
+func (p FandomWikiPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.wiki_posts", Params: params}
+}
+
+// FandomWikiPostsService is fandom.wiki_posts: Discussions threads with text, images, polls and replies.
+type FandomWikiPostsService struct{ t *transport }
+
+// List fetches one page of fandom.wiki_posts: Discussions threads with text, images, polls and replies.
+//
+// Returns a Fandom wiki's Discussions threads from its name or link, newest, oldest or trending first, in any
+// language edition. Each thread has its title, text, images, poll, author, upvotes and reply count, its category
+// and the wiki pages it is tagged with. Filter by category with forum, and by time with since and until.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 40 items per page (newest first); `page.next_cursor` continues the list. An empty page with
+// has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomWikiPostsService) List(ctx context.Context, params FandomWikiPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/fandom/wiki_posts", params.query(), opts)
+}
+
+// Iterate walks every page of fandom.wiki_posts, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *FandomWikiPostsService) Iterate(ctx context.Context, params FandomWikiPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/fandom/wiki_posts", params.query(), 1, guards, opts)
+}
+
+// FandomWikiRecentPostsType is a value of fandom.wiki_recent_posts's type param.
+type FandomWikiRecentPostsType string
+
+// Values of FandomWikiRecentPostsType.
+const (
+	FandomWikiRecentPostsTypeAll            FandomWikiRecentPostsType = "all"
+	FandomWikiRecentPostsTypeForum          FandomWikiRecentPostsType = "forum"
+	FandomWikiRecentPostsTypeArticleComment FandomWikiRecentPostsType = "article_comment"
+	FandomWikiRecentPostsTypeWall           FandomWikiRecentPostsType = "wall"
+)
+
+// FandomWikiRecentPostsParams are the params of fandom.wiki_recent_posts (GET /v1/fandom/wiki_recent_posts).
+type FandomWikiRecentPostsParams struct {
+	// Required. A Fandom wiki: its name (fortnite; fortnite/de for a language edition), host or link, its
+	// Discussions link or its Special:SocialActivity page. At most 2048 characters. Example:
+	// https://fortnite.fandom.com
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). Example: en
+	Lang *string
+	// all: every new post. forum: Discussions threads and replies. article_comment: comments on wiki pages and their
+	// replies. wall: Message Wall posts. One of: all, forum, article_comment, wall. Default: all. Example: forum
+	Type *FandomWikiRecentPostsType
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 40. Default: 40.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p FandomWikiRecentPostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Type != nil {
+		q.Set("type", string(*p.Type))
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting fandom.wiki_recent_posts with these params (set its optional members on
+// the result).
+func (p FandomWikiRecentPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "fandom.wiki_recent_posts", Params: params}
+}
+
+// FandomWikiRecentPostsService is fandom.wiki_recent_posts: New posts, replies, article comments, wall posts.
+type FandomWikiRecentPostsService struct{ t *transport }
+
+// List fetches one page of fandom.wiki_recent_posts: New posts, replies, article comments, wall posts.
+//
+// Returns every new post on a Fandom wiki, newest first, from its name or link, in any language edition.
+// Discussions threads and replies, article comments and Message Wall posts each come with text, images, poll,
+// author, upvotes and where they were posted. Filter by kind with type, and by time with since and until.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 40 items per page (newest first); `page.next_cursor` continues the list. An empty page with
+// has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FandomWikiRecentPostsService) List(ctx context.Context, params FandomWikiRecentPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/fandom/wiki_recent_posts", params.query(), opts)
+}
+
+// Iterate walks every page of fandom.wiki_recent_posts, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *FandomWikiRecentPostsService) Iterate(ctx context.Context, params FandomWikiRecentPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/fandom/wiki_recent_posts", params.query(), 1, guards, opts)
+}
+
+// FandomService groups the Fandom endpoints. Public Fandom wikis, each a community with its own pages and
+// forums: its title, main page, language, license, admins and moderators, its page, article, edit and file
+// counts, its active users and its Discussions activity, by wiki name or link, in any language edition. Its
+// Discussions posts too, newest or trending first, with their text, images, polls, upvotes and reply counts, and
+// the comments that reply to each. Its wiki pages come with their readable text, wikitext, infoboxes as fields
+// and their last edit.
+type FandomService struct {
+	// Comments is fandom.comments: Thread replies with text, author and upvotes.
+	Comments *FandomCommentsService
+	// Post is fandom.post: Discussions thread with text, images, poll and upvotes.
+	Post *FandomPostService
+	// SearchWikiPages is fandom.search_wiki_pages: Search one wiki's pages by keyword.
+	SearchWikiPages *FandomSearchWikiPagesService
+	// Wiki is fandom.wiki: Wiki stats, admins, language and Discussions activity.
+	Wiki *FandomWikiService
+	// WikiActivity is fandom.wiki_activity: A wiki's edits, new pages, uploads and log entries.
+	WikiActivity *FandomWikiActivityService
+	// WikiPage is fandom.wiki_page: Article text, wikitext and infoboxes as fields.
+	WikiPage *FandomWikiPageService
+	// WikiPageComments is fandom.wiki_page_comments: Comments on a wiki page with replies and upvotes.
+	WikiPageComments *FandomWikiPageCommentsService
+	// WikiPages is fandom.wiki_pages: Every page of a wiki, or a category's members.
+	WikiPages *FandomWikiPagesService
+	// WikiPosts is fandom.wiki_posts: Discussions threads with text, images, polls and replies.
+	WikiPosts *FandomWikiPostsService
+	// WikiRecentPosts is fandom.wiki_recent_posts: New posts, replies, article comments, wall posts.
+	WikiRecentPosts *FandomWikiRecentPostsService
+}
+
 // GitHubActivityParams are the params of github.activity (GET /v1/github/activity).
 type GitHubActivityParams struct {
 	// Required. A username, with or without @ (a bot's ends in [bot]), a numeric account ID, which survives a

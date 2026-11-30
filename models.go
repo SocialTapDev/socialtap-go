@@ -63,13 +63,51 @@ type GitHubActivitySpecific struct {
 	RepositoryLanguage *string `json:"repository_language"`
 }
 
+type FandomActivitySpecific struct {
+	// MediaWiki's ID of the change in the wiki's recent changes, unique on this edition of the wiki.
+	RcID *int64 `json:"rc_id"`
+	// The page revision the change made; null for a log entry that made none (a deletion, a block).
+	RevisionID *int64 `json:"revision_id"`
+	// The revision before it; null for a new page and a log entry.
+	OldRevisionID *int64 `json:"old_revision_id"`
+	// The page's size in bytes before the edit; null for a new page and a log entry.
+	OldSize *int64 `json:"old_size"`
+	// The page's size in bytes after the edit or creation; null for a log entry.
+	NewSize *int64 `json:"new_size"`
+	// Bytes the change added, negative when it removed some (new_size minus old_size; a new page's whole size); null
+	// for a log entry.
+	SizeDelta *int64 `json:"size_delta"`
+	// True when the editor marked the edit as minor.
+	IsMinor *bool `json:"is_minor"`
+	// True when an account in the wiki's bot group made it.
+	IsBot *bool `json:"is_bot"`
+	// True when someone made it without an account (Fandom shows them as "A Fandom user").
+	IsAnonymous *bool `json:"is_anonymous"`
+	// The page's namespace number: 0 articles, 2 user pages, 6 files, 14 categories, Fandom's own above 100 (500
+	// blogs, 1200 message walls).
+	Namespace *int64 `json:"namespace"`
+	// For a log entry, its log as MediaWiki names it (upload, delete, move, protect, block, rights, newusers); null
+	// for an edit or a new page.
+	LogType *string `json:"log_type"`
+	// For a log entry, what was done in that log (upload, overwrite, delete, restore, move, block, create); null for
+	// an edit or a new page.
+	LogAction *string `json:"log_action"`
+	// For a page move, the title the page was moved to (target.title is the old one); null for anything else.
+	MoveTargetTitle *string `json:"move_target_title"`
+	// The change's tags as MediaWiki names them: the editor used (visualeditor, mobile edit) and what MediaWiki
+	// detected (mw-reverted, mw-undo, mw-rollback, mw-blank). [] when it has none.
+	Tags []string `json:"tags"`
+}
+
 type ActivityPlatformSpecific struct {
 	// GitHub's own fields.
 	Github *GitHubActivitySpecific `json:"github,omitempty"`
+	// A Fandom wiki's own fields: revisions, sizes, flags and log entries.
+	Fandom *FandomActivitySpecific `json:"fandom,omitempty"`
 }
 
 // Activity is the activity resource: An account's public activity (pushes, pull requests, issues, comments,
-// reviews, releases, stars and forks) with the repository, what it touched and when.
+// reviews, releases, stars and forks) or a wiki's edits, with what it touched and when.
 type Activity struct {
 	// Platform ID (github, …).
 	Platform string `json:"platform"`
@@ -1294,6 +1332,20 @@ type XCommentSpecific struct {
 	Poll *XPoll `json:"poll"`
 }
 
+type FandomCommentSpecific struct {
+	// The Discussions thread the comment is in: the thread a reply answers, or the thread an article comment starts
+	// with its replies.
+	ThreadID *string `json:"thread_id"`
+	// The comment's place in its thread, the thread's first post being 1; null where Fandom does not say.
+	Position *int64 `json:"position"`
+	// The images the comment carries; [] when none.
+	Media []Media `json:"media"`
+	// The accounts the comment mentions, by username; [] when none.
+	Mentions []string `json:"mentions"`
+	// The links in the comment, in text order, each once; [] when none.
+	Links []string `json:"links"`
+}
+
 type CommentPlatformSpecific struct {
 	// TikTok's own comment fields.
 	Tiktok *TikTokCommentSpecific `json:"tiktok,omitempty"`
@@ -1319,6 +1371,8 @@ type CommentPlatformSpecific struct {
 	Hackernews *HackernewsCommentSpecific `json:"hackernews,omitempty"`
 	// X's own reply fields.
 	X *XCommentSpecific `json:"x,omitempty"`
+	// Fandom's own comment fields.
+	Fandom *FandomCommentSpecific `json:"fandom,omitempty"`
 }
 
 // Comment is the comment resource: Public comments and replies with their author, text, place in the thread, and
@@ -1402,6 +1456,55 @@ type FacebookCommunitySpecific struct {
 	Locations []string `json:"locations"`
 }
 
+type FandomForum struct {
+	// The category's ID, as a Discussions list's forum param takes it.
+	ID string `json:"id"`
+	// The category's name.
+	Name string `json:"name"`
+	// Threads in the category.
+	ThreadCount *int64 `json:"thread_count"`
+}
+
+type FandomCommunitySpecific struct {
+	// The language of this edition of the wiki, as Fandom writes it (en, de, pt-br).
+	Language *string `json:"language"`
+	// The title of the wiki's main page.
+	MainPageTitle *string `json:"main_page_title"`
+	// The link to the wiki's main page. Format: uri.
+	MainPageURL *string `json:"main_page_url"`
+	// The MediaWiki version the wiki runs (1.43.10).
+	MediawikiVersion *string `json:"mediawiki_version"`
+	// The license of the wiki's text as Fandom names it (CC-BY-SA).
+	License *string `json:"license"`
+	// The page that explains the license. Format: uri.
+	LicenseURL *string `json:"license_url"`
+	// Pages in every namespace: articles, redirects, talk, user, file and template pages.
+	PageCount *int64 `json:"page_count"`
+	// Content pages: articles, as MediaWiki counts them (no redirects).
+	ArticleCount *int64 `json:"article_count"`
+	// Edits made to the wiki since it was created.
+	EditCount *int64 `json:"edit_count"`
+	// Uploaded files (images, mostly).
+	FileCount *int64 `json:"file_count"`
+	// Accounts that did something on the wiki in the last 30 days.
+	ActiveUserCount *int64 `json:"active_user_count"`
+	// Accounts with administrator rights on the wiki.
+	AdminCount *int64 `json:"admin_count"`
+	// Threads in the wiki's Discussions forums; null when the wiki has no Discussions.
+	DiscussionThreadCount *int64 `json:"discussion_thread_count"`
+	// Posts in the wiki's Discussions forums, threads and replies; null when the wiki has no Discussions.
+	DiscussionPostCount *int64 `json:"discussion_post_count"`
+	// The wiki's Discussions categories with their thread counts; [] when it has no Discussions (or unknown: see
+	// unknown_fields).
+	Forums []FandomForum `json:"forums"`
+	// True when the wiki has Discussions, its forums.
+	IsDiscussionsEnabled *bool `json:"is_discussions_enabled"`
+	// True when readers can comment under the wiki's articles.
+	IsArticleCommentsEnabled *bool `json:"is_article_comments_enabled"`
+	// True when the wiki's pages can carry Fandom's portable infoboxes.
+	IsPortableInfoboxEnabled *bool `json:"is_portable_infobox_enabled"`
+}
+
 type RedditCommunitySpecific struct {
 	// Unique visitors in the last week, as the subreddit's page shows them.
 	WeeklyVisitorCount *int64 `json:"weekly_visitor_count"`
@@ -1435,6 +1538,8 @@ type XCommunitySpecific struct {
 type CommunityPlatformSpecific struct {
 	// A Facebook group's own fields.
 	Facebook *FacebookCommunitySpecific `json:"facebook,omitempty"`
+	// A Fandom wiki's own fields.
+	Fandom *FandomCommunitySpecific `json:"fandom,omitempty"`
 	// A subreddit's own fields.
 	Reddit *RedditCommunitySpecific `json:"reddit,omitempty"`
 	// An X Community's own fields.
@@ -1448,8 +1553,9 @@ type Community struct {
 	Platform string `json:"platform"`
 	// Platform-native community ID (string): Reddit's subreddit ID with its t5_ prefix, Facebook's numeric group ID.
 	ID string `json:"id"`
-	// The name its links use, without a prefix (golang for r/golang; a Facebook group's vanity name); null when it
-	// has none (a Facebook group known only by its number).
+	// The name its links use, without a prefix (golang for r/golang; a Facebook group's vanity name; a Fandom wiki's
+	// subdomain, with a language edition's language: fortnite/de); null when it has none (a Facebook group known
+	// only by its number).
 	Name *string `json:"name"`
 	// The community's title as its page shows it ("The Go Programming Language"; what Facebook calls a group's
 	// name); null when it has none.
@@ -5005,6 +5111,75 @@ type CosmosPostSpecific struct {
 	AddedBy *ProfileRef `json:"added_by"`
 }
 
+type FandomForumRef struct {
+	// The category's ID, as the forum param takes it.
+	ID *string `json:"id"`
+	// The category's name (General, Battle Royale).
+	Name *string `json:"name"`
+}
+
+type FandomPageRef struct {
+	// The page's ID: the wiki's name, a colon and the page's ID on that wiki (fortnite:4651).
+	ID *string `json:"id"`
+	// The page's title.
+	Title *string `json:"title"`
+	// The page's link. Format: uri.
+	URL *string `json:"url"`
+}
+
+type FandomPollAnswer struct {
+	// The answer's text.
+	Text *string `json:"text"`
+	// Votes for it.
+	VoteCount *int64 `json:"vote_count"`
+	// The answer's image; null when it has none. Format: uri.
+	ImageURL *string `json:"image_url"`
+}
+
+type FandomPoll struct {
+	// The question.
+	Question *string `json:"question"`
+	// Votes across every answer.
+	TotalVotes *int64 `json:"total_votes"`
+	// The answers, in the poll's order.
+	Answers []FandomPollAnswer `json:"answers"`
+}
+
+type FandomPostSpecific struct {
+	// Where it was posted: forum (the wiki's Discussions), article_comment (a comment on a wiki page) or wall (a
+	// user's Message Wall). New values may be added. Known values: forum, article_comment, wall.
+	ContainerType *string `json:"container_type"`
+	// The Discussions category the thread is in; null for article comments and Message Walls.
+	Forum *FandomForumRef `json:"forum"`
+	// The thread the post is in: the post's own id for a thread, the thread's for a reply.
+	ThreadID *string `json:"thread_id"`
+	// The title of the thread a reply is in; null for a thread, whose title is title, and for a thread with none.
+	ThreadTitle *string `json:"thread_title"`
+	// True for a reply in a thread, false for a thread's first post.
+	IsReply *bool `json:"is_reply"`
+	// The post's place in its thread, the thread's first post being 1; null where Fandom does not say.
+	Position *int64 `json:"position"`
+	// When the post's text was last edited, RFC 3339 UTC; null when it never was or Fandom does not say. Format:
+	// date-time.
+	EditedAt *string `json:"edited_at"`
+	// When the thread last changed: its latest reply, or an edit, RFC 3339 UTC. Format: date-time.
+	LastActivityAt *string `json:"last_activity_at"`
+	// Locked by the wiki's moderators: no new replies.
+	IsLocked *bool `json:"is_locked"`
+	// The score Fandom ranks threads by in its trending order: newer and busier threads score higher.
+	TrendingScore *float64 `json:"trending_score"`
+	// The wiki pages the thread is tagged with, in Fandom's order; [] when none.
+	Articles []FandomPageRef `json:"articles"`
+	// The wiki page an article comment is on; null for other posts.
+	Article *FandomPageRef `json:"article"`
+	// The account whose Message Wall the post is on; null for other posts.
+	WallOwner *ProfileRef `json:"wall_owner"`
+	// The poll the post carries, with its vote counts; null when it has none.
+	Poll *FandomPoll `json:"poll"`
+	// The links in the post, in text order, each once; [] when none.
+	Links []string `json:"links"`
+}
+
 type PostPlatformSpecific struct {
 	// A TikTok post's own fields.
 	Tiktok *TikTokPostSpecific `json:"tiktok,omitempty"`
@@ -5052,6 +5227,8 @@ type PostPlatformSpecific struct {
 	Hackernews *HackernewsPostSpecific `json:"hackernews,omitempty"`
 	// A Cosmos element's own fields.
 	Cosmos *CosmosPostSpecific `json:"cosmos,omitempty"`
+	// A Fandom Discussions post's own fields.
+	Fandom *FandomPostSpecific `json:"fandom,omitempty"`
 }
 
 // Post is the post resource: Public posts (videos, reels, shorts, photos, carousels, tweets and text) with their
@@ -7843,6 +8020,218 @@ type WebResult struct {
 	// cut). Filled values leave the list. [] when all exact.
 	ApproximateFields []string `json:"approximate_fields"`
 	// JSON paths of lists whose [] means unknown, not none; [] when every list is known (a result has none yet).
+	UnknownFields []string `json:"unknown_fields"`
+}
+
+type WikiRef struct {
+	// The wiki's ID, as the platform's endpoint for the wiki answers it (community.id: Fandom's numeric wiki ID);
+	// null when the answer does not carry it.
+	ID *string `json:"id"`
+	// The wiki's link key as its links write it (community.name): fortnite for fortnite.fandom.com, fortnite/de for
+	// its German edition at fortnite.fandom.com/de.
+	Name string `json:"name"`
+	// The wiki's name as it shows it (community.title: Fortnite Wiki); null when the answer does not carry it.
+	Title *string `json:"title"`
+	// The wiki's link, where its pages' links start (https://fortnite.fandom.com, or https://fortnite.fandom.com/de
+	// for its German edition). Format: uri.
+	URL string `json:"url"`
+}
+
+type WikiSection struct {
+	// The heading's text, as plain text.
+	Title string `json:"title"`
+	// Heading level, as the HTML heading it renders (1–6: MediaWiki's == Heading == is 2, Markdown's # is 1).
+	Level int64 `json:"level"`
+	// The heading's anchor: the page's url followed by # and the anchor links to it.
+	Anchor string `json:"anchor"`
+}
+
+type FandomLanguageLink struct {
+	// BCP-47 language of the edition.
+	Language string `json:"language"`
+	// The page's title there.
+	Title string `json:"title"`
+	// The page's link there; null when the wiki does not give one. Format: uri.
+	URL *string `json:"url"`
+}
+
+type FandomInfoboxImage struct {
+	// Kind of file. New values may be added; treat unknown values as other. Known values: image, video, audio, gif.
+	Type string `json:"type"`
+	// Direct file URL; null when the platform withholds it, or when the link would only work from SocialTap's
+	// network or with a login. Often signed and expiring: see expires_at. Format: uri.
+	URL *string `json:"url"`
+	// When url stops working, RFC 3339 UTC, read from the platform's signed URL; null when unknown or when it does
+	// not expire. Format: date-time.
+	ExpiresAt *string `json:"expires_at"`
+	// Poster or preview image URL. Format: uri.
+	ThumbnailURL *string `json:"thumbnail_url"`
+	// Width in pixels.
+	Width *int64 `json:"width"`
+	// Height in pixels.
+	Height *int64 `json:"height"`
+	// Duration in milliseconds (video and audio only).
+	DurationMS *int64 `json:"duration_ms"`
+	// Accessibility text provided by the author or platform.
+	AltText *string `json:"alt_text"`
+	// Its file's name on the wiki, without the File: prefix; null when not given.
+	FileName *string `json:"file_name"`
+	// Its caption or tab label; null when none.
+	Caption *string `json:"caption"`
+}
+
+type FandomInfoboxField struct {
+	// The tab of a tabbed infobox it sits in; null when the infobox has no tabs.
+	Tab *string `json:"tab"`
+	// The header it sits under; null when none.
+	Group *string `json:"group"`
+	// The template parameter behind the row (rarity): the same on every page of the wiki that uses the infobox; null
+	// when it has none.
+	Key *string `json:"key"`
+	// The row's label as plain text; null when it has none.
+	Label *string `json:"label"`
+	// The row's value as plain text (a list's items separated by commas).
+	Value string `json:"value"`
+}
+
+type FandomInfobox struct {
+	// The infobox's heading, usually the subject's name; null when it has none.
+	Title *string `json:"title"`
+	// Pictures the infobox shows, in its order (a gallery's tabs: Icon, Featured); [] when none.
+	Images []FandomInfoboxImage `json:"images"`
+	// Its rows, in display order; [] when none.
+	Fields []FandomInfoboxField `json:"fields"`
+}
+
+type FandomWikiFile struct {
+	// The file's URL on Fandom's image host. Format: uri.
+	URL string `json:"url"`
+	// Its MIME type (image/png); null when not given.
+	MimeType *string `json:"mime_type"`
+	// Its size in bytes.
+	SizeBytes *int64 `json:"size_bytes"`
+	// Width in pixels; null for a file without one (audio, a document).
+	Width *int64 `json:"width"`
+	// Height in pixels; null for a file without one.
+	Height *int64 `json:"height"`
+	// When its current version was uploaded, RFC 3339 UTC. Format: date-time.
+	UploadedAt *string `json:"uploaded_at"`
+	// The account that uploaded its current version; null when not named.
+	Uploader *ProfileRef `json:"uploader"`
+}
+
+type FandomWikiPageSpecific struct {
+	// The page's number on its wiki (MediaWiki's page ID: what api.php's pageids and index.php?curid take); numbered
+	// per wiki, so the same number names other pages on other wikis.
+	PageID *string `json:"page_id"`
+	// BCP-47 language the page is written in, as its wiki states it (MediaWiki's page language: de on a German
+	// edition); null when not given.
+	Language *string `json:"language"`
+	// MediaWiki namespace number: 0 articles, 2 user pages, 6 files, 10 templates, 14 categories, odd numbers talk
+	// pages, 100 and up the wiki's own.
+	Namespace *int64 `json:"namespace"`
+	// The title as the page displays it, as plain text (it may differ from title in case or styling); null when not
+	// shown.
+	DisplayTitle *string `json:"display_title"`
+	// Fandom's short summary of the page (what search results and link previews show); null when it has none.
+	Description *string `json:"description"`
+	// The page's lead image, as Fandom picks it for previews; null when it has none. Format: uri.
+	ImageURL *string `json:"image_url"`
+	// True when the page only redirects to another (on a list that includes redirects).
+	IsRedirect *bool `json:"is_redirect"`
+	// The title asked for, when it redirected to this page; null when it did not.
+	RedirectedFrom *string `json:"redirected_from"`
+	// Length of the page's wikitext in bytes, as MediaWiki counts it.
+	SizeBytes *int64 `json:"size_bytes"`
+	// Words on the page, as the wiki's search counts them; null outside a search.
+	WordCount *int64 `json:"word_count"`
+	// On a category's member list, when the page was added to that category, RFC 3339 UTC; null elsewhere. Format:
+	// date-time.
+	CategorizedAt *string `json:"categorized_at"`
+	// The categories the page shows readers, without the Category: prefix (Outfits); [] when none (or unknown: see
+	// unknown_fields).
+	Categories []string `json:"categories"`
+	// Maintenance categories the page is in but hides from readers, without the Category: prefix; [] when none (or
+	// unknown: see unknown_fields).
+	HiddenCategories []string `json:"hidden_categories"`
+	// Titles of the templates and modules the page uses (Template:Infobox Cosmetics); [] when none (or unknown: see
+	// unknown_fields).
+	Templates []string `json:"templates"`
+	// Titles of the wiki's pages this page links to, prefix included; [] when none (or unknown: see unknown_fields).
+	LinkedTitles []string `json:"linked_titles"`
+	// Links from the page to other websites; [] when none (or unknown: see unknown_fields).
+	ExternalLinks []string `json:"external_links"`
+	// Names of the files (images, videos) the page shows, without the File: prefix; [] when none (or unknown: see
+	// unknown_fields).
+	FileNames []string `json:"file_names"`
+	// The same page on the wiki's other language editions; [] when none (or unknown: see unknown_fields).
+	LanguageLinks []FandomLanguageLink `json:"language_links"`
+	// The page's infoboxes (the fact boxes beside an article), structured, in the page's order; [] when none (or
+	// unknown: see unknown_fields).
+	Infoboxes []FandomInfobox `json:"infoboxes"`
+	// On a file's page, the file itself; null on other pages.
+	File *FandomWikiFile `json:"file"`
+}
+
+type WikiPagePlatformSpecific struct {
+	// A Fandom wiki page's own fields.
+	Fandom *FandomWikiPageSpecific `json:"fandom,omitempty"`
+}
+
+// WikiPage is the wiki_page resource: Wiki pages (Fandom articles, categories, files) with their readable text,
+// source markup, sections, infoboxes and last edit.
+type WikiPage struct {
+	// Platform that hosts the wiki.
+	Platform string `json:"platform"`
+	// Platform-native page ID (string), unique on the platform: the wiki's link key (wiki.name) and the page's
+	// number on that wiki, joined by a colon (fortnite:11594; fortnite/de:2536 on the German edition). Stays the
+	// same when the page is renamed, where the platform keeps its number; an endpoint that reads a page takes it
+	// back as its input.
+	ID string `json:"id"`
+	// The page's title as its wiki names it, with spaces (not the underscores of its link) and its namespace prefix
+	// (Category:Outfits).
+	Title string `json:"title"`
+	// Canonical page URL. Format: uri.
+	URL string `json:"url"`
+	// page: an article or any other page; category: a category's page, which lists its members; file: an uploaded
+	// file's page (an image, a video). New values may be added; treat unknown values as page. Known values: page,
+	// category, file.
+	Type string `json:"type"`
+	// The wiki the page belongs to: its link key and link, and its ID and title when the answer carries them.
+	Wiki WikiRef `json:"wiki"`
+	// The page's readable text as plain text: its body as rendered (templates expanded, tables kept), without
+	// navigation, infoboxes or edit links. Not the source (that is markup; a readme's text is its source). Null when
+	// the page renders no text, and on lists that don't carry it.
+	Text *string `json:"text"`
+	// The page's source as its editors wrote it, in its markup (MediaWiki wikitext, Markdown), not rendered: what a
+	// readme's text is to a README, with markup_format as its format. Null when the page is empty, on lists, and
+	// when the request leaves it out.
+	Markup *string `json:"markup"`
+	// The markup markup is written in (wikitext: MediaWiki's; rst: reStructuredText; text: plain); null when markup
+	// is. New values may be added. Known values: wikitext, markdown, rst, asciidoc, org, text, other.
+	MarkupFormat *string `json:"markup_format"`
+	// The page's body as the wiki renders it, in HTML; links in it are as the wiki wrote them (a relative one
+	// resolves against url). Null unless the request asks for it, and when the page renders nothing.
+	HTML *string `json:"html"`
+	// The page's headings in order, its table of contents; [] when it has none (or unknown: see unknown_fields).
+	Sections []WikiSection `json:"sections"`
+	// When the page's current revision was saved, RFC 3339 UTC; null when the answer does not carry it. Format:
+	// date-time.
+	EditedAt *string `json:"edited_at"`
+	// The account that saved the current revision; null when the platform names none (an edit made logged out, or a
+	// hidden user).
+	Editor *ProfileRef `json:"editor"`
+	// ID of the page's current revision (it changes with every edit); null when the answer does not carry it.
+	RevisionID *string `json:"revision_id"`
+	// What the editor wrote about the current revision (its edit summary), as written; null when they wrote nothing
+	// or the answer does not carry it.
+	EditSummary *string `json:"edit_summary"`
+	// Fields only this platform has, under its ID (platform_specific.<platform>); each null when unknown.
+	PlatformSpecific WikiPagePlatformSpecific `json:"platform_specific"`
+	// JSON paths of values the platform rounds or states as display text. [] when all exact.
+	ApproximateFields []string `json:"approximate_fields"`
+	// JSON paths of lists whose [] means unknown, not none (sections on a list of pages). [] when every list is
+	// known.
 	UnknownFields []string `json:"unknown_fields"`
 }
 
