@@ -3430,6 +3430,21 @@ type HackernewsProfileSpecific struct {
 	SubmissionCount *int64 `json:"submission_count"`
 }
 
+type CosmosProfileSpecific struct {
+	// Public collections the account owns, as Cosmos counts them; its private ones are not counted.
+	PlaylistCount *int64 `json:"playlist_count"`
+	// Collections of other accounts this account follows.
+	FollowedPlaylistCount *int64 `json:"followed_playlist_count"`
+	// True for a paying Cosmos member (Cosmos Premium).
+	IsPremium *bool `json:"is_premium"`
+	// The account's brand page (cosmos.so/brand/<name>), for a brand Cosmos verified; null for any other account.
+	// Format: uri.
+	BrandURL *string `json:"brand_url"`
+	// Elements on its brand page (the brand's products and pictures), for a brand Cosmos verified; null for any
+	// other account. metrics.post_count counts those the account saved itself.
+	BrandPostCount *int64 `json:"brand_post_count"`
+}
+
 type ProfilePlatformSpecific struct {
 	// A YouTube channel's own fields.
 	Youtube *YouTubeProfileSpecific `json:"youtube,omitempty"`
@@ -3487,6 +3502,8 @@ type ProfilePlatformSpecific struct {
 	Github *GithubProfileSpecific `json:"github,omitempty"`
 	// A Hacker News user's own fields.
 	Hackernews *HackernewsProfileSpecific `json:"hackernews,omitempty"`
+	// A Cosmos account's own fields.
+	Cosmos *CosmosProfileSpecific `json:"cosmos,omitempty"`
 }
 
 // Profile is the profile resource: Public accounts (creators, channels, pages, companies, communities) with
@@ -4935,6 +4952,59 @@ type HackernewsPostSpecific struct {
 	PollOptions []HackernewsPollOption `json:"poll_options"`
 }
 
+type CosmosSourceAuthor struct {
+	// Their username on that site, as Cosmos writes it.
+	Username *string `json:"username"`
+	// Their name on that site.
+	DisplayName *string `json:"display_name"`
+	// Their profile on that site. Format: uri.
+	URL *string `json:"url"`
+	// Their picture, when Cosmos has one. Format: uri.
+	AvatarURL *string `json:"avatar_url"`
+}
+
+type CosmosProduct struct {
+	// Cosmos's ID for the product.
+	ID *string `json:"id"`
+	// The product's name.
+	Name *string `json:"name"`
+	// The brand's name, as Cosmos shows it.
+	Brand *string `json:"brand"`
+	// Cosmos's ID for the brand.
+	BrandID *string `json:"brand_id"`
+	// Current price in major units of currency, the sale price when Cosmos shows one.
+	Price *float64 `json:"price"`
+	// The list price before the sale, in major units of currency; null when it is not on sale.
+	OriginalPrice *float64 `json:"original_price"`
+	// ISO 4217 code of both prices (USD).
+	Currency *string `json:"currency"`
+	// Stock state as Cosmos states it. New values may be added; treat unknown values as null. Known values:
+	// in_stock, out_of_stock.
+	Availability *string `json:"availability"`
+	// The shop's page for the product, where Cosmos sends a buyer. Format: uri.
+	URL *string `json:"url"`
+}
+
+type CosmosPostSpecific struct {
+	// Who made it, on the site it was saved from (an Instagram or Pinterest account), as Cosmos names them; null
+	// when Cosmos names none.
+	SourceAuthor *CosmosSourceAuthor `json:"source_author"`
+	// The ID of the collection it was first saved to; null when Cosmos names none (a shop product).
+	PlaylistID *string `json:"playlist_id"`
+	// True when Cosmos features the element in its curated feeds.
+	IsFeatured *bool `json:"is_featured"`
+	// True when Cosmos marks any of its media as AI-generated, false when it marks none.
+	IsAiGenerated *bool `json:"is_ai_generated"`
+	// The product, for an element from Cosmos's shop; null for any other.
+	Product *CosmosProduct `json:"product"`
+	// When it was added to the collection listed, RFC 3339 UTC; null outside a collection's list and where the
+	// source doesn't show it. Format: date-time.
+	AddedAt *string `json:"added_at"`
+	// The account that added it to the collection listed: the collection's owner or a collaborator; null outside a
+	// collection's list and where the source doesn't show it.
+	AddedBy *ProfileRef `json:"added_by"`
+}
+
 type PostPlatformSpecific struct {
 	// A TikTok post's own fields.
 	Tiktok *TikTokPostSpecific `json:"tiktok,omitempty"`
@@ -4980,6 +5050,8 @@ type PostPlatformSpecific struct {
 	Amazon *AmazonPostSpecific `json:"amazon,omitempty"`
 	// A Hacker News story's own fields.
 	Hackernews *HackernewsPostSpecific `json:"hackernews,omitempty"`
+	// A Cosmos element's own fields.
+	Cosmos *CosmosPostSpecific `json:"cosmos,omitempty"`
 }
 
 // Post is the post resource: Public posts (videos, reels, shorts, photos, carousels, tweets and text) with their
@@ -5008,7 +5080,8 @@ type Post struct {
 	// When the post went public, RFC 3339 UTC. Format: date-time.
 	PublishedAt *string `json:"published_at"`
 	// The posting account. For a deleted account, or a credit that is no account (a radio show), id and username are
-	// null and display_name is the platform's label or name.
+	// null and display_name is the platform's label or name. Every field is null where the platform records no
+	// account for the post.
 	Author ProfileRef `json:"author"`
 	// Other accounts credited as co-authors of the post (Instagram and Facebook collabs, YouTube collaborations), in
 	// the platform's order, author excluded; [] if none.
@@ -6152,6 +6225,24 @@ type XPlaylistSpecific struct {
 	Slug *string `json:"slug"`
 }
 
+type CosmosPlaylistSpecific struct {
+	// The collection's name as its link writes it (cosmos.so/<username>/<slug>).
+	Slug *string `json:"slug"`
+	// Accounts other than its owner that can add to the collection; 0 when only its owner does.
+	CollaboratorCount *int64 `json:"collaborator_count"`
+	// Collections inside this one; 0 when none.
+	SubPlaylistCount *int64 `json:"sub_playlist_count"`
+	// For a collection inside another, the ID of the one it is in; null for a top-level collection.
+	ParentID *string `json:"parent_id"`
+	// True when Cosmos features the collection.
+	IsFeatured *bool `json:"is_featured"`
+	// The accounts other than its owner that can add to the collection, as Cosmos lists them; [] when none.
+	Collaborators []ProfileRef `json:"collaborators"`
+	// When the collection last changed (an element added moves it), as Cosmos records it, RFC 3339 UTC; null when
+	// the collection's page answered instead of the API. Format: date-time.
+	UpdatedAt *string `json:"updated_at"`
+}
+
 type PlaylistPlatformSpecific struct {
 	// A YouTube playlist's own fields.
 	Youtube *YouTubePlaylistSpecific `json:"youtube,omitempty"`
@@ -6165,6 +6256,8 @@ type PlaylistPlatformSpecific struct {
 	Amazon *AmazonPlaylistSpecific `json:"amazon,omitempty"`
 	// An X List's own fields.
 	X *XPlaylistSpecific `json:"x,omitempty"`
+	// A Cosmos collection's own fields.
+	Cosmos *CosmosPlaylistSpecific `json:"cosmos,omitempty"`
 }
 
 // Playlist is the playlist resource: Public playlists and collections of posts curated by an account, with their

@@ -2487,6 +2487,617 @@ type BlueskyService struct {
 	SearchPosts *BlueskySearchPostsService
 }
 
+// CosmosCollectionParams are the params of cosmos.collection (GET /v1/cosmos/collection).
+type CosmosCollectionParams struct {
+	// Required. The Cosmos collection: its link (cosmos.so/<username>/<collection>), a collection inside another
+	// (cosmos.so/<username>/<collection>/<sub-collection>), either's canvas or search view, or its numeric ID. At
+	// most 2048 characters. Example: https://www.cosmos.so/cosmos/the-blue-zones
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p CosmosCollectionParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting cosmos.collection with these params (set its optional members on the
+// result).
+func (p CosmosCollectionParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "cosmos.collection", Params: params}
+}
+
+// CosmosCollectionService is cosmos.collection: Collection with exact elements and followers.
+type CosmosCollectionService struct{ t *transport }
+
+// Get fetches cosmos.collection: Collection with exact elements and followers.
+//
+// Returns a public Cosmos collection from its link or ID, a collection inside another too. It has the exact
+// element and follower counts, the owner, cover and description, the collaborators who add to it, its
+// sub-collections' count and when it last changed. A collection Cosmos doesn't have is a not_found error, a
+// private one private_or_unavailable.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *CosmosCollectionService) Get(ctx context.Context, params CosmosCollectionParams, opts ...Option) (*Response[Playlist], error) {
+	return get[Playlist](ctx, s.t, "/v1/cosmos/collection", params.query(), opts)
+}
+
+// CosmosCollectionPostsParams are the params of cosmos.collection_posts (GET /v1/cosmos/collection_posts).
+type CosmosCollectionPostsParams struct {
+	// Required. The Cosmos collection: its link (cosmos.so/<username>/<collection>), a collection inside another
+	// (cosmos.so/<username>/<collection>/<sub-collection>), either's canvas or search view, or its numeric ID. At
+	// most 2048 characters. Example: https://www.cosmos.so/joris.kahl/teh-nerd-stuff
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 100. Default: 100.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p CosmosCollectionPostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting cosmos.collection_posts with these params (set its optional members on the
+// result).
+func (p CosmosCollectionPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "cosmos.collection_posts", Params: params}
+}
+
+// CosmosCollectionPostsService is cosmos.collection_posts: Elements in a collection with files and sources.
+type CosmosCollectionPostsService struct{ t *transport }
+
+// List fetches one page of cosmos.collection_posts: Elements in a collection with files and sources.
+//
+// Returns the elements in a public Cosmos collection or sub-collection, from its link or ID, page by page in the
+// collection's own order. Each has every file, the page it came from and its creator, who saved it to Cosmos,
+// and who added it to this collection and when. A missing collection is not_found, a private one
+// private_or_unavailable.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 100 items per page (the collection's own order: the latest added first, unless its owner moved
+// them); `page.next_cursor` continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *CosmosCollectionPostsService) List(ctx context.Context, params CosmosCollectionPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/cosmos/collection_posts", params.query(), opts)
+}
+
+// Iterate walks every page of cosmos.collection_posts, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *CosmosCollectionPostsService) Iterate(ctx context.Context, params CosmosCollectionPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/cosmos/collection_posts", params.query(), 1, guards, opts)
+}
+
+// CosmosCollectionsParams are the params of cosmos.collections (GET /v1/cosmos/collections).
+type CosmosCollectionsParams struct {
+	// Required. The Cosmos account: its username, a link to its profile or a tab of it, a brand page
+	// (cosmos.so/brand/<name>, or brand/<name>), or its numeric ID. A username of digits alone needs its @. At most
+	// 2048 characters. Example: joris.kahl
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 100. Default: 100.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p CosmosCollectionsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting cosmos.collections with these params (set its optional members on the
+// result).
+func (p CosmosCollectionsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "cosmos.collections", Params: params}
+}
+
+// CosmosCollectionsService is cosmos.collections: Every public collection of an account.
+type CosmosCollectionsService struct{ t *transport }
+
+// List fetches one page of cosmos.collections: Every public collection of an account.
+//
+// Returns the public collections a Cosmos account owns or adds to, page by page, from its username, profile
+// link, brand page or ID. Each has its title, description, link, cover, owner, exact element and follower
+// counts, collaborators, sub-collection count and last change. An account Cosmos doesn't have is not_found; one
+// with no public collections is an empty page.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 100 items per page (the order the account's Collections tab shows: pinned collections first, then
+// Cosmos's own recent-activity ranking (mostly, not strictly, by last update)); `page.next_cursor` continues the
+// list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *CosmosCollectionsService) List(ctx context.Context, params CosmosCollectionsParams, opts ...Option) (*ListResponse[Playlist], error) {
+	return list[Playlist](ctx, s.t, "/v1/cosmos/collections", params.query(), opts)
+}
+
+// Iterate walks every page of cosmos.collections, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *CosmosCollectionsService) Iterate(ctx context.Context, params CosmosCollectionsParams, guards IterateOptions, opts ...Option) *Pager[Playlist] {
+	return iterate[Playlist](ctx, s.t, "/v1/cosmos/collections", params.query(), 1, guards, opts)
+}
+
+// CosmosPostParams are the params of cosmos.post (GET /v1/cosmos/post).
+type CosmosPostParams struct {
+	// Required. A Cosmos element's link (cosmos.so/e/<id>, its /canvas view, or a shop product's
+	// cosmos.so/product/<brand>/<id>) or its numeric ID. At most 2048 characters. Example:
+	// https://www.cosmos.so/e/547956585
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p CosmosPostParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting cosmos.post with these params (set its optional members on the result).
+func (p CosmosPostParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "cosmos.post", Params: params}
+}
+
+// CosmosPostService is cosmos.post: Saved element with every file, source and saves.
+type CosmosPostService struct{ t *transport }
+
+// Get fetches cosmos.post: Saved element with every file, source and saves.
+//
+// Returns a public Cosmos element (a saved picture, video, product, link or note) from its link or ID. It has
+// every file, the page it came from and its creator, the exact save count and who saved it. Shop products add
+// brand, price and stock; an element Cosmos hides is a not_found error.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *CosmosPostService) Get(ctx context.Context, params CosmosPostParams, opts ...Option) (*Response[Post], error) {
+	return get[Post](ctx, s.t, "/v1/cosmos/post", params.query(), opts)
+}
+
+// CosmosPostsParams are the params of cosmos.posts (GET /v1/cosmos/posts).
+type CosmosPostsParams struct {
+	// Required. The Cosmos account: its username, a link to its profile or a tab of it, a brand page
+	// (cosmos.so/brand/<name>, or brand/<name>), or its numeric ID. A username of digits alone needs its @. At most
+	// 2048 characters. Example: joris.kahl
+	Handle string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Compared with published_at, when each element was first saved to Cosmos. The list is not in time order,
+	// so since and until filter each page and never end the walk. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 100. Default: 100.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p CosmosPostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting cosmos.posts with these params (set its optional members on the result).
+func (p CosmosPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "cosmos.posts", Params: params}
+}
+
+// CosmosPostsService is cosmos.posts: Every saved image, video and link of an account.
+type CosmosPostsService struct{ t *transport }
+
+// List fetches one page of cosmos.posts: Every saved image, video and link of an account.
+//
+// Returns the public elements of a Cosmos account, page by page, from its username, profile link, brand page or
+// ID. Each has its full-size images or video, the page it was saved from and its creator there, and a product's
+// price and stock. A verified brand returns the products and pictures of its brand page.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 100 items per page (the order the account's profile shows, not by time); `page.next_cursor`
+// continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *CosmosPostsService) List(ctx context.Context, params CosmosPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/cosmos/posts", params.query(), opts)
+}
+
+// Iterate walks every page of cosmos.posts, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *CosmosPostsService) Iterate(ctx context.Context, params CosmosPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/cosmos/posts", params.query(), 1, guards, opts)
+}
+
+// CosmosProfileParams are the params of cosmos.profile (GET /v1/cosmos/profile).
+type CosmosProfileParams struct {
+	// Required. The Cosmos account: its username, a link to its profile or a tab of it, a brand page
+	// (cosmos.so/brand/<name>, or brand/<name>), or its numeric ID. A username of digits alone needs its @. At most
+	// 2048 characters. Example: joris.kahl
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p CosmosProfileParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting cosmos.profile with these params (set its optional members on the result).
+func (p CosmosProfileParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "cosmos.profile", Params: params}
+}
+
+// CosmosProfileService is cosmos.profile: Exact followers, elements and collections.
+type CosmosProfileService struct{ t *transport }
+
+// Get fetches cosmos.profile: Exact followers, elements and collections.
+//
+// Returns a public Cosmos account from its username, profile link, brand page or ID. It has exact follower,
+// following, element and collection counts, the bio, picture, website and linked accounts, and whether it is a
+// verified brand or a Premium member. An account Cosmos doesn't have is a not_found error.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *CosmosProfileService) Get(ctx context.Context, params CosmosProfileParams, opts ...Option) (*Response[Profile], error) {
+	return get[Profile](ctx, s.t, "/v1/cosmos/profile", params.query(), opts)
+}
+
+// CosmosSearchPostsKind is a value of cosmos.search_posts's kind param.
+type CosmosSearchPostsKind string
+
+// Values of CosmosSearchPostsKind.
+const (
+	CosmosSearchPostsKindAll     CosmosSearchPostsKind = "all"
+	CosmosSearchPostsKindImage   CosmosSearchPostsKind = "image"
+	CosmosSearchPostsKindVideo   CosmosSearchPostsKind = "video"
+	CosmosSearchPostsKindLink    CosmosSearchPostsKind = "link"
+	CosmosSearchPostsKindText    CosmosSearchPostsKind = "text"
+	CosmosSearchPostsKindProduct CosmosSearchPostsKind = "product"
+)
+
+// CosmosSearchPostsSort is a value of cosmos.search_posts's sort param.
+type CosmosSearchPostsSort string
+
+// Values of CosmosSearchPostsSort.
+const (
+	CosmosSearchPostsSortRelevance CosmosSearchPostsSort = "relevance"
+	CosmosSearchPostsSortNewest    CosmosSearchPostsSort = "newest"
+	CosmosSearchPostsSortOldest    CosmosSearchPostsSort = "oldest"
+	CosmosSearchPostsSortPopular   CosmosSearchPostsSort = "popular"
+)
+
+// CosmosSearchPostsParams are the params of cosmos.search_posts (GET /v1/cosmos/search_posts).
+type CosmosSearchPostsParams struct {
+	// Required. Words to search Cosmos's elements for, matched by meaning, so related posts match too; case doesn't
+	// matter. Or a Cosmos search link (cosmos.so/search/elements/<words>, /search/products/<words>), with its
+	// filters. At most 300 characters. Example: architecture
+	Query string
+	// image: pictures. video: videos and gifs. link: saved web pages and their pictures. text: notes. product:
+	// Cosmos's shop products, each with its price and stock. One of: all, image, video, link, text, product.
+	// Default: all.
+	Kind *CosmosSearchPostsKind
+	// Only elements in this colour: a hex colour such as #c0392b, ff8800 or #f80. Not with kind text: notes have no
+	// colour. At most 7 characters. Example: #c0392b
+	Color *string
+	// Order of the results. relevance: Cosmos's best match. popular: Cosmos's Popular order. newest, oldest and
+	// popular sort Cosmos's best matches, a few hundred, so their walk ends sooner. One of: relevance, newest,
+	// oldest, popular. Default: relevance.
+	Sort *CosmosSearchPostsSort
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 50. Default: 50.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p CosmosSearchPostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("query", p.Query)
+	if p.Kind != nil {
+		q.Set("kind", string(*p.Kind))
+	}
+	if p.Color != nil {
+		q.Set("color", *p.Color)
+	}
+	if p.Sort != nil {
+		q.Set("sort", string(*p.Sort))
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting cosmos.search_posts with these params (set its optional members on the
+// result).
+func (p CosmosSearchPostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "cosmos.search_posts", Params: params}
+}
+
+// CosmosSearchPostsService is cosmos.search_posts: Saved pictures, videos and products by keyword.
+type CosmosSearchPostsService struct{ t *transport }
+
+// List fetches one page of cosmos.search_posts: Saved pictures, videos and products by keyword.
+//
+// Searches Cosmos's public elements by keyword, a page at a time, by best match, newest, oldest or popular.
+// Filter by kind (pictures, videos, links, notes or shop products) and colour. Each element has its files, when
+// it was saved and by whom, the page it came from and its creator there, and a product's price and stock.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 50 items per page (Cosmos's relevance order (its search ranking)); `page.next_cursor` continues
+// the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *CosmosSearchPostsService) List(ctx context.Context, params CosmosSearchPostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/cosmos/search_posts", params.query(), opts)
+}
+
+// Iterate walks every page of cosmos.search_posts, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
+// could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *CosmosSearchPostsService) Iterate(ctx context.Context, params CosmosSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/cosmos/search_posts", params.query(), 1, guards, opts)
+}
+
+// CosmosService groups the Cosmos endpoints. Cosmos profiles with their exact follower, following, element and
+// collection counts, bio, links and brand page. Send a username, a profile link, a brand page or an account's
+// ID. Elements (posts): the pictures, videos, products, links and notes people save, with every file, the source
+// and its creator, the save count and who saved it. Collections, sub-collections too, with their owner,
+// collaborators and exact element and follower counts, from a link or ID.
+type CosmosService struct {
+	// Collection is cosmos.collection: Collection with exact elements and followers.
+	Collection *CosmosCollectionService
+	// CollectionPosts is cosmos.collection_posts: Elements in a collection with files and sources.
+	CollectionPosts *CosmosCollectionPostsService
+	// Collections is cosmos.collections: Every public collection of an account.
+	Collections *CosmosCollectionsService
+	// Post is cosmos.post: Saved element with every file, source and saves.
+	Post *CosmosPostService
+	// Posts is cosmos.posts: Every saved image, video and link of an account.
+	Posts *CosmosPostsService
+	// Profile is cosmos.profile: Exact followers, elements and collections.
+	Profile *CosmosProfileService
+	// SearchPosts is cosmos.search_posts: Saved pictures, videos and products by keyword.
+	SearchPosts *CosmosSearchPostsService
+}
+
 // FacebookAdParams are the params of facebook.ad (GET /v1/facebook/ad).
 type FacebookAdParams struct {
 	// Required. The ad's Ad Library link (facebook.com/ads/library/?id=<id>, on any facebook.com or fb.com host),

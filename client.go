@@ -14,17 +14,17 @@ import "context"
 // YouTube; effects on TikTok; embeds on Instagram; engagement stats on Facebook, Instagram, LinkedIn, Reddit,
 // Rumble, TikTok, X and YouTube; events on Facebook; hashtags on Instagram and TikTok; issues on GitHub; jobs on
 // Hacker News and LinkedIn; livestreams on TikTok, Twitch and X; offers on Amazon; places on Facebook and
-// Instagram; playlists on Amazon, Apple Music, Instagram, Pinterest, Spotify, TikTok, X and YouTube; podcasts on
-// Spotify; posts on Amazon, Apple Music, Bluesky, Facebook, Hacker News, Instagram, Kick, Kwai, LinkedIn,
-// Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X
-// and YouTube; products on Amazon, Facebook and TikTok Shop; profiles on Amazon, Apple Music, Bluesky, Facebook,
-// GitHub, Google, Hacker News, Instagram, Komi, Kwai, LinkedIn, Linkme, Linktree, Lnk.Bio, Pillar, Pinterest,
-// Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X and YouTube;
-// readmes on GitHub; relationships on X; releases on GitHub; repositories on GitHub; reviews on Amazon and
-// TikTok Shop; sounds on Instagram and TikTok; suggestions on Google, Instagram, TikTok and YouTube; topics on
-// Instagram and Pinterest; transcripts on Facebook, Instagram, Kick, LinkedIn, Reddit, Rumble, TikTok, Twitch, X
-// and YouTube; trends on Instagram and Pinterest; usernames on Instagram; web pages on Pinterest; web results on
-// Facebook, Instagram, LinkedIn, Telegram, TikTok and X.
+// Instagram; playlists on Amazon, Apple Music, Cosmos, Instagram, Pinterest, Spotify, TikTok, X and YouTube;
+// podcasts on Spotify; posts on Amazon, Apple Music, Bluesky, Cosmos, Facebook, Hacker News, Instagram, Kick,
+// Kwai, LinkedIn, Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth
+// Social, Twitch, X and YouTube; products on Amazon, Facebook and TikTok Shop; profiles on Amazon, Apple Music,
+// Bluesky, Cosmos, Facebook, GitHub, Google, Hacker News, Instagram, Komi, Kwai, LinkedIn, Linkme, Linktree,
+// Lnk.Bio, Pillar, Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth
+// Social, Twitch, X and YouTube; readmes on GitHub; relationships on X; releases on GitHub; repositories on
+// GitHub; reviews on Amazon and TikTok Shop; sounds on Instagram and TikTok; suggestions on Google, Instagram,
+// TikTok and YouTube; topics on Instagram and Pinterest; transcripts on Facebook, Instagram, Kick, LinkedIn,
+// Reddit, Rumble, TikTok, Twitch, X and YouTube; trends on Instagram and Pinterest; usernames on Instagram; web
+// pages on Pinterest; web results on Facebook, Instagram, LinkedIn, Telegram, TikTok and X.
 type Client struct {
 	t *transport
 	// Amazon endpoints.
@@ -33,6 +33,8 @@ type Client struct {
 	AppleMusic *AppleMusicService
 	// Bluesky endpoints.
 	Bluesky *BlueskyService
+	// Cosmos endpoints.
+	Cosmos *CosmosService
 	// Facebook endpoints.
 	Facebook *FacebookService
 	// GitHub endpoints.
@@ -120,6 +122,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Amazon = &AmazonService{DealProducts: &AmazonDealProductsService{t}, Offers: &AmazonOffersService{t}, Product: &AmazonProductService{t}, Reviews: &AmazonReviewsService{t}, SearchProducts: &AmazonSearchProductsService{t}, Seller: &AmazonSellerService{t}, Shop: &AmazonShopService{t}, ShopLists: &AmazonShopListsService{t}, ShopPosts: &AmazonShopPostsService{t}, TopProducts: &AmazonTopProductsService{t}}
 	c.AppleMusic = &AppleMusicService{Album: &AppleMusicAlbumService{t}, Artist: &AppleMusicArtistService{t}, SearchAlbums: &AppleMusicSearchAlbumsService{t}, SearchArtists: &AppleMusicSearchArtistsService{t}, SearchPlaylists: &AppleMusicSearchPlaylistsService{t}, SearchTracks: &AppleMusicSearchTracksService{t}, TopAlbums: &AppleMusicTopAlbumsService{t}, TopPlaylists: &AppleMusicTopPlaylistsService{t}, TopTracks: &AppleMusicTopTracksService{t}, Track: &AppleMusicTrackService{t}}
 	c.Bluesky = &BlueskyService{Comments: &BlueskyCommentsService{t}, Post: &BlueskyPostService{t}, Posts: &BlueskyPostsService{t}, Profile: &BlueskyProfileService{t}, SearchPosts: &BlueskySearchPostsService{t}}
+	c.Cosmos = &CosmosService{Collection: &CosmosCollectionService{t}, CollectionPosts: &CosmosCollectionPostsService{t}, Collections: &CosmosCollectionsService{t}, Post: &CosmosPostService{t}, Posts: &CosmosPostsService{t}, Profile: &CosmosProfileService{t}, SearchPosts: &CosmosSearchPostsService{t}}
 	c.Facebook = &FacebookService{Ad: &FacebookAdService{t}, AdTranscript: &FacebookAdTranscriptService{t}, Ads: &FacebookAdsService{t}, Advertiser: &FacebookAdvertiserService{t}, Comments: &FacebookCommentsService{t}, Engagement: &FacebookEngagementService{t}, Event: &FacebookEventService{t}, Events: &FacebookEventsService{t}, Group: &FacebookGroupService{t}, GroupPosts: &FacebookGroupPostsService{t}, Listing: &FacebookListingService{t}, Photos: &FacebookPhotosService{t}, PlaceEvents: &FacebookPlaceEventsService{t}, Post: &FacebookPostService{t}, Posts: &FacebookPostsService{t}, Profile: &FacebookProfileService{t}, Reels: &FacebookReelsService{t}, Replies: &FacebookRepliesService{t}, SearchAds: &FacebookSearchAdsService{t}, SearchAdvertisers: &FacebookSearchAdvertisersService{t}, SearchEvents: &FacebookSearchEventsService{t}, SearchGroups: &FacebookSearchGroupsService{t}, SearchListings: &FacebookSearchListingsService{t}, SearchPlaces: &FacebookSearchPlacesService{t}, SearchPosts: &FacebookSearchPostsService{t}, SearchProfiles: &FacebookSearchProfilesService{t}, Transcript: &FacebookTranscriptService{t}}
 	c.GitHub = &GitHubService{Activity: &GitHubActivityService{t}, Contributions: &GitHubContributionsService{t}, Followers: &GitHubFollowersService{t}, Following: &GitHubFollowingService{t}, Issue: &GitHubIssueService{t}, IssueComments: &GitHubIssueCommentsService{t}, Issues: &GitHubIssuesService{t}, PinnedRepositories: &GitHubPinnedRepositoriesService{t}, Profile: &GitHubProfileService{t}, ProfilePullRequests: &GitHubProfilePullRequestsService{t}, Readme: &GitHubReadmeService{t}, Releases: &GitHubReleasesService{t}, Repositories: &GitHubRepositoriesService{t}, Repository: &GitHubRepositoryService{t}, RepositoryContributors: &GitHubRepositoryContributorsService{t}, SearchIssues: &GitHubSearchIssuesService{t}, SearchProfiles: &GitHubSearchProfilesService{t}, SearchRepositories: &GitHubSearchRepositoriesService{t}, TrendingProfiles: &GitHubTrendingProfilesService{t}, TrendingRepositories: &GitHubTrendingRepositoriesService{t}}
 	c.Google = &GoogleService{Ad: &GoogleAdService{t}, Ads: &GoogleAdsService{t}, Advertiser: &GoogleAdvertiserService{t}, SearchAds: &GoogleSearchAdsService{t}, SearchAdvertisers: &GoogleSearchAdvertisersService{t}, SearchSuggestions: &GoogleSearchSuggestionsService{t}}
