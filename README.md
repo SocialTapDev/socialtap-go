@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.640.45). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.641.45). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -146,6 +146,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `cosmos.post` | `client.Cosmos.Post.Get()` | 1 credit |
 | `cosmos.posts` | `client.Cosmos.Posts.List()` | 1 credit |
 | `cosmos.profile` | `client.Cosmos.Profile.Get()` | 1 credit |
+| `cosmos.search_collections` | `client.Cosmos.SearchCollections.List()` | 1 credit |
 | `cosmos.search_posts` | `client.Cosmos.SearchPosts.List()` | 1 credit |
 | `facebook.ad` | `client.Facebook.Ad.Get()` | 1 credit |
 | `facebook.ad_transcript` | `client.Facebook.AdTranscript.Get()` | 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |

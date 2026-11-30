@@ -2936,6 +2936,90 @@ func (s *CosmosProfileService) Get(ctx context.Context, params CosmosProfilePara
 	return get[Profile](ctx, s.t, "/v1/cosmos/profile", params.query(), opts)
 }
 
+// CosmosSearchCollectionsParams are the params of cosmos.search_collections (GET /v1/cosmos/search_collections).
+type CosmosSearchCollectionsParams struct {
+	// Required. Words to find in Cosmos collection titles, such as architecture or mid-century modern; case doesn't
+	// matter. Or a link to Cosmos's collection search (cosmos.so/search/collections/<words>). At most 300
+	// characters. Example: architecture
+	Query string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 100. Default: 100.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p CosmosSearchCollectionsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("query", p.Query)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting cosmos.search_collections with these params (set its optional members on
+// the result).
+func (p CosmosSearchCollectionsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "cosmos.search_collections", Params: params}
+}
+
+// CosmosSearchCollectionsService is cosmos.search_collections: Collections by keyword with exact counts.
+type CosmosSearchCollectionsService struct{ t *transport }
+
+// List fetches one page of cosmos.search_collections: Collections by keyword with exact counts.
+//
+// Searches Cosmos's public collections by keyword, a page at a time, in Cosmos's best-match order. Each has its
+// title, link, cover, owner, exact element and follower counts, collaborators, sub-collection count and last
+// change. A query no collection title matches is an empty page.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 100 items per page (Cosmos's best match for the query (its search ranking)); `page.next_cursor`
+// continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *CosmosSearchCollectionsService) List(ctx context.Context, params CosmosSearchCollectionsParams, opts ...Option) (*ListResponse[Playlist], error) {
+	return list[Playlist](ctx, s.t, "/v1/cosmos/search_collections", params.query(), opts)
+}
+
+// Iterate walks every page of cosmos.search_collections, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *CosmosSearchCollectionsService) Iterate(ctx context.Context, params CosmosSearchCollectionsParams, guards IterateOptions, opts ...Option) *Pager[Playlist] {
+	return iterate[Playlist](ctx, s.t, "/v1/cosmos/search_collections", params.query(), 1, guards, opts)
+}
+
 // CosmosSearchPostsKind is a value of cosmos.search_posts's kind param.
 type CosmosSearchPostsKind string
 
@@ -3094,6 +3178,8 @@ type CosmosService struct {
 	Posts *CosmosPostsService
 	// Profile is cosmos.profile: Exact followers, elements and collections.
 	Profile *CosmosProfileService
+	// SearchCollections is cosmos.search_collections: Collections by keyword with exact counts.
+	SearchCollections *CosmosSearchCollectionsService
 	// SearchPosts is cosmos.search_posts: Saved pictures, videos and products by keyword.
 	SearchPosts *CosmosSearchPostsService
 }
