@@ -409,6 +409,15 @@ func TestIterateGuards(t *testing.T) {
 	if got := collect(p); len(got) != 0 || p.StopReason() != StopMaxCredits {
 		t.Errorf("no budget: %v %q", got, p.StopReason())
 	}
+	// A page whose price an opt-in param raises (fill=true) counts at its base without it, at its ceiling with it.
+	h.mock.reply(page(end))
+	for fill, want := range map[string]string{"false": StopEnd, "true": StopMaxCredits} {
+		q := url.Values{"fill": {fill}}
+		p = iterate[int](ctx, h.t, "/v1/test/list", q, pagePrice(q, 1, map[string]int{"fill": 5}), IterateOptions{MaxCredits: Int(4)}, nil)
+		if collect(p); p.StopReason() != want {
+			t.Errorf("fill=%s under 4 credits: %q, want %q", fill, p.StopReason(), want)
+		}
+	}
 	// A zero limit stops at once (as in the other SDKs); nil is no limit.
 	requests := len(h.mock.reqs())
 	for _, g := range []IterateOptions{{MaxCredits: Int(0)}, {MaxPages: Int(0)}} {

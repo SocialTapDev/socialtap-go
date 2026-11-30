@@ -10,21 +10,21 @@ import "context"
 // search and get live data back in one schema. Failed requests are free. Available now: activity on GitHub; ads
 // on Facebook, Google, LinkedIn and TikTok; albums on Apple Music and Spotify; comments on Bluesky, Facebook,
 // GitHub, Hacker News, Instagram, LinkedIn, Reddit, Rumble, Snapchat, Threads, TikTok, X and YouTube;
-// communities on Facebook, LinkedIn, Reddit and X; contribution calendars on GitHub; downloads on TikTok;
-// effects on TikTok; embeds on Instagram; engagement stats on Facebook, Instagram, LinkedIn, Reddit, Rumble,
-// TikTok, X and YouTube; events on Facebook; hashtags on Instagram and TikTok; issues on GitHub; jobs on Hacker
-// News and LinkedIn; livestreams on TikTok, Twitch and X; offers on Amazon; places on Facebook and Instagram;
-// playlists on Amazon, Apple Music, Instagram, Pinterest, Spotify, TikTok, X and YouTube; podcasts on Spotify;
-// posts on Amazon, Apple Music, Bluesky, Facebook, Hacker News, Instagram, Kick, Kwai, LinkedIn, Pinterest,
+// communities on Facebook, LinkedIn, Reddit and X; contribution calendars on GitHub; downloads on TikTok and
+// YouTube; effects on TikTok; embeds on Instagram; engagement stats on Facebook, Instagram, LinkedIn, Reddit,
+// Rumble, TikTok, X and YouTube; events on Facebook; hashtags on Instagram and TikTok; issues on GitHub; jobs on
+// Hacker News and LinkedIn; livestreams on TikTok, Twitch and X; offers on Amazon; places on Facebook and
+// Instagram; playlists on Amazon, Apple Music, Instagram, Pinterest, Spotify, TikTok, X and YouTube; podcasts on
+// Spotify; posts on Amazon, Apple Music, Bluesky, Facebook, Hacker News, Instagram, Kick, Kwai, LinkedIn,
+// Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X
+// and YouTube; products on Amazon, Facebook and TikTok Shop; profiles on Amazon, Apple Music, Bluesky, Facebook,
+// GitHub, Google, Hacker News, Instagram, Komi, Kwai, LinkedIn, Linkme, Linktree, Lnk.Bio, Pillar, Pinterest,
 // Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X and YouTube;
-// products on Amazon, Facebook and TikTok Shop; profiles on Amazon, Apple Music, Bluesky, Facebook, GitHub,
-// Google, Hacker News, Instagram, Komi, Kwai, LinkedIn, Linkme, Linktree, Lnk.Bio, Pillar, Pinterest, Reddit,
-// Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X and YouTube; readmes
-// on GitHub; relationships on X; releases on GitHub; repositories on GitHub; reviews on Amazon and TikTok Shop;
-// sounds on Instagram and TikTok; suggestions on Google, Instagram, TikTok and YouTube; topics on Instagram and
-// Pinterest; transcripts on Facebook, Instagram, Kick, LinkedIn, Reddit, Rumble, TikTok, Twitch, X and YouTube;
-// trends on Instagram and Pinterest; usernames on Instagram; web pages on Pinterest; web results on Facebook,
-// Instagram, LinkedIn, Telegram, TikTok and X.
+// readmes on GitHub; relationships on X; releases on GitHub; repositories on GitHub; reviews on Amazon and
+// TikTok Shop; sounds on Instagram and TikTok; suggestions on Google, Instagram, TikTok and YouTube; topics on
+// Instagram and Pinterest; transcripts on Facebook, Instagram, Kick, LinkedIn, Reddit, Rumble, TikTok, Twitch, X
+// and YouTube; trends on Instagram and Pinterest; usernames on Instagram; web pages on Pinterest; web results on
+// Facebook, Instagram, LinkedIn, Telegram, TikTok and X.
 type Client struct {
 	t *transport
 	// Amazon endpoints.
@@ -146,7 +146,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.TruthSocial = &TruthSocialService{Post: &TruthSocialPostService{t}, Posts: &TruthSocialPostsService{t}, Profile: &TruthSocialProfileService{t}}
 	c.Twitch = &TwitchService{Profile: &TwitchProfileService{t}, Schedule: &TwitchScheduleService{t}, Transcript: &TwitchTranscriptService{t}, Video: &TwitchVideoService{t}, Videos: &TwitchVideosService{t}}
 	c.X = &XService{Comments: &XCommentsService{t}, Community: &XCommunityService{t}, CommunityPosts: &XCommunityPostsService{t}, Engagement: &XEngagementService{t}, Friendship: &XFriendshipService{t}, List: &XListService{t}, ListFollowers: &XListFollowersService{t}, Post: &XPostService{t}, Posts: &XPostsService{t}, Profile: &XProfileService{t}, ProfileMentions: &XProfileMentionsService{t}, SearchCommunities: &XSearchCommunitiesService{t}, SearchHashtags: &XSearchHashtagsService{t}, SearchPosts: &XSearchPostsService{t}, SearchProfiles: &XSearchProfilesService{t}, Space: &XSpaceService{t}, Transcript: &XTranscriptService{t}}
-	c.YouTube = &YouTubeService{ChannelPosts: &YouTubeChannelPostsService{t}, Comments: &YouTubeCommentsService{t}, Engagement: &YouTubeEngagementService{t}, HashtagPosts: &YouTubeHashtagPostsService{t}, Playlist: &YouTubePlaylistService{t}, PlaylistPosts: &YouTubePlaylistPostsService{t}, Playlists: &YouTubePlaylistsService{t}, Post: &YouTubePostService{t}, PostRelatedPosts: &YouTubePostRelatedPostsService{t}, Posts: &YouTubePostsService{t}, Profile: &YouTubeProfileService{t}, Replies: &YouTubeRepliesService{t}, SearchPlaylists: &YouTubeSearchPlaylistsService{t}, SearchPosts: &YouTubeSearchPostsService{t}, SearchProfiles: &YouTubeSearchProfilesService{t}, SearchSuggestions: &YouTubeSearchSuggestionsService{t}, SoundPosts: &YouTubeSoundPostsService{t}, TopPosts: &YouTubeTopPostsService{t}, Transcript: &YouTubeTranscriptService{t}, TrendingPosts: &YouTubeTrendingPostsService{t}}
+	c.YouTube = &YouTubeService{ChannelPosts: &YouTubeChannelPostsService{t}, Comments: &YouTubeCommentsService{t}, Download: &YouTubeDownloadService{t}, Engagement: &YouTubeEngagementService{t}, HashtagPosts: &YouTubeHashtagPostsService{t}, Playlist: &YouTubePlaylistService{t}, PlaylistPosts: &YouTubePlaylistPostsService{t}, Playlists: &YouTubePlaylistsService{t}, Post: &YouTubePostService{t}, PostRelatedPosts: &YouTubePostRelatedPostsService{t}, Posts: &YouTubePostsService{t}, Profile: &YouTubeProfileService{t}, Replies: &YouTubeRepliesService{t}, SearchPlaylists: &YouTubeSearchPlaylistsService{t}, SearchPosts: &YouTubeSearchPostsService{t}, SearchProfiles: &YouTubeSearchProfilesService{t}, SearchSuggestions: &YouTubeSearchSuggestionsService{t}, SoundPosts: &YouTubeSoundPostsService{t}, TopPosts: &YouTubeTopPostsService{t}, Transcript: &YouTubeTranscriptService{t}, TrendingPosts: &YouTubeTrendingPostsService{t}}
 	c.Account = &AccountService{t}
 	c.Usage = &UsageService{t: t, Rate: &UsageRateService{t}}
 	c.CreditTransactions = &CreditTransactionsService{t}

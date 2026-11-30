@@ -4504,12 +4504,13 @@ func (s *FacebookSearchGroupsService) List(ctx context.Context, params FacebookS
 }
 
 // Iterate walks every page of facebook.search_groups, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
+// not fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *FacebookSearchGroupsService) Iterate(ctx context.Context, params FacebookSearchGroupsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_groups", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_groups", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // FacebookSearchListingsSort is a value of facebook.search_listings's sort param.
@@ -4936,12 +4937,13 @@ func (s *FacebookSearchPostsService) List(ctx context.Context, params FacebookSe
 }
 
 // Iterate walks every page of facebook.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
+// fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *FacebookSearchPostsService) Iterate(ctx context.Context, params FacebookSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_posts", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_posts", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // FacebookSearchProfilesAccountType is a value of facebook.search_profiles's account_type param.
@@ -5060,12 +5062,13 @@ func (s *FacebookSearchProfilesService) List(ctx context.Context, params Faceboo
 }
 
 // Iterate walks every page of facebook.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
+// not fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *FacebookSearchProfilesService) Iterate(ctx context.Context, params FacebookSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_profiles", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // FacebookTranscriptTranscribeAudio is a value of facebook.transcript's transcribe_audio param.
@@ -10470,12 +10473,13 @@ func (s *InstagramSearchPlacesService) List(ctx context.Context, params Instagra
 }
 
 // Iterate walks every page of instagram.search_places, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
+// not fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *InstagramSearchPlacesService) Iterate(ctx context.Context, params InstagramSearchPlacesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_places", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_places", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // InstagramSearchPostsParams are the params of instagram.search_posts (GET /v1/instagram/search_posts).
@@ -10674,12 +10678,13 @@ func (s *InstagramSearchProfilesService) List(ctx context.Context, params Instag
 }
 
 // Iterate walks every page of instagram.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
+// not fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *InstagramSearchProfilesService) Iterate(ctx context.Context, params InstagramSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_profiles", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // InstagramSearchSoundsFill is a value of instagram.search_sounds's fill param.
@@ -10782,12 +10787,13 @@ func (s *InstagramSearchSoundsService) List(ctx context.Context, params Instagra
 }
 
 // Iterate walks every page of instagram.search_sounds, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
+// not fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *InstagramSearchSoundsService) Iterate(ctx context.Context, params InstagramSearchSoundsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_sounds", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_sounds", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // InstagramSearchSuggestionsParams are the params of instagram.search_suggestions (GET /v1/instagram/search_suggestions).
@@ -13841,12 +13847,13 @@ func (s *LinkedInSearchPostsService) List(ctx context.Context, params LinkedInSe
 }
 
 // Iterate walks every page of linkedin.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
+// fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *LinkedInSearchPostsService) Iterate(ctx context.Context, params LinkedInSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/linkedin/search_posts", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/linkedin/search_posts", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // LinkedInSearchProfilesAccountType is a value of linkedin.search_profiles's account_type param.
@@ -13967,12 +13974,13 @@ func (s *LinkedInSearchProfilesService) List(ctx context.Context, params LinkedI
 }
 
 // Iterate walks every page of linkedin.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
+// not fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *LinkedInSearchProfilesService) Iterate(ctx context.Context, params LinkedInSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/linkedin/search_profiles", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/linkedin/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // LinkedInTranscriptTranscribeAudio is a value of linkedin.transcript's transcribe_audio param.
@@ -19032,12 +19040,13 @@ func (s *TelegramSearchChannelsService) List(ctx context.Context, params Telegra
 }
 
 // Iterate walks every page of telegram.search_channels, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
+// not fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TelegramSearchChannelsService) Iterate(ctx context.Context, params TelegramSearchChannelsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/telegram/search_channels", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/telegram/search_channels", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // TelegramService groups the Telegram endpoints. Telegram channels, groups and bots with their subscriber or
@@ -21408,12 +21417,13 @@ func (s *TikTokSearchHashtagsService) List(ctx context.Context, params TikTokSea
 }
 
 // Iterate walks every page of tiktok.search_hashtags, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
+// not fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TikTokSearchHashtagsService) Iterate(ctx context.Context, params TikTokSearchHashtagsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_hashtags", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_hashtags", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // TikTokSearchPostsParams are the params of tiktok.search_posts (GET /v1/tiktok/search_posts).
@@ -21616,12 +21626,13 @@ func (s *TikTokSearchProfilesService) List(ctx context.Context, params TikTokSea
 }
 
 // Iterate walks every page of tiktok.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
+// not fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TikTokSearchProfilesService) Iterate(ctx context.Context, params TikTokSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_profiles", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // TikTokSearchSoundsFill is a value of tiktok.search_sounds's fill param.
@@ -21723,12 +21734,13 @@ func (s *TikTokSearchSoundsService) List(ctx context.Context, params TikTokSearc
 }
 
 // Iterate walks every page of tiktok.search_sounds, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
+// fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TikTokSearchSoundsService) Iterate(ctx context.Context, params TikTokSearchSoundsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_sounds", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_sounds", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // TikTokSearchSuggestionsParams are the params of tiktok.search_suggestions (GET /v1/tiktok/search_suggestions).
@@ -21922,12 +21934,13 @@ func (s *TikTokSearchTopService) List(ctx context.Context, params TikTokSearchTo
 }
 
 // Iterate walks every page of tiktok.search_top, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
+// fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TikTokSearchTopService) Iterate(ctx context.Context, params TikTokSearchTopParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_top", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_top", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // TikTokSoundParams are the params of tiktok.sound (GET /v1/tiktok/sound).
@@ -24863,12 +24876,13 @@ func (s *XSearchCommunitiesService) List(ctx context.Context, params XSearchComm
 }
 
 // Iterate walks every page of x.search_communities, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
+// fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *XSearchCommunitiesService) Iterate(ctx context.Context, params XSearchCommunitiesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/x/search_communities", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/x/search_communities", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // XSearchHashtagsParams are the params of x.search_hashtags (GET /v1/x/search_hashtags).
@@ -25073,12 +25087,13 @@ func (s *XSearchPostsService) List(ctx context.Context, params XSearchPostsParam
 }
 
 // Iterate walks every page of x.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
+// fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *XSearchPostsService) Iterate(ctx context.Context, params XSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/x/search_posts", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/x/search_posts", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // XSearchProfilesFill is a value of x.search_profiles's fill param.
@@ -25180,12 +25195,13 @@ func (s *XSearchProfilesService) List(ctx context.Context, params XSearchProfile
 }
 
 // Iterate walks every page of x.search_profiles, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 51 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
+// fetched when it could take the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *XSearchProfilesService) Iterate(ctx context.Context, params XSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/x/search_profiles", params.query(), 51, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/x/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
 }
 
 // XSpaceParams are the params of x.space (GET /v1/x/space).
@@ -25595,6 +25611,68 @@ func (s *YouTubeCommentsService) Iterate(ctx context.Context, params YouTubeComm
 	return iterate[Comment](ctx, s.t, "/v1/youtube/comments", params.query(), 1, guards, opts)
 }
 
+// YouTubeDownloadParams are the params of youtube.download (GET /v1/youtube/download).
+type YouTubeDownloadParams struct {
+	// Required. A YouTube video, short or live link (youtube.com/watch?v=<id>, youtu.be/<id>, /shorts/<id>,
+	// /live/<id>, /embed/<id>, /v/<id>, /e/<id>, an attribution_link; m., music., gaming. or youtube-nocookie.com
+	// hosts) or an 11-character video ID. At most 2048 characters. Example:
+	// https://www.youtube.com/shorts/3cWm9B_0_kI
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p YouTubeDownloadParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.download with these params (set its optional members on the
+// result).
+func (p YouTubeDownloadParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.download", Params: params}
+}
+
+// YouTubeDownloadService is youtube.download: MP4 and audio files of shorts and videos.
+type YouTubeDownloadService struct{ t *transport }
+
+// Get fetches youtube.download: MP4 and audio files of shorts and videos.
+//
+// Returns direct download links for a public YouTube short, video or live replay, from its link or video ID. You
+// get an MP4 with sound, the sharpest video stream and the audio streams, each with its size, resolution, codec
+// and link expiry. The title, channel and publish time come too, and every link is checked to download whole.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubeDownloadService) Get(ctx context.Context, params YouTubeDownloadParams, opts ...Option) (*Response[Download], error) {
+	return get[Download](ctx, s.t, "/v1/youtube/download", params.query(), opts)
+}
+
 // YouTubeEngagementTab is a value of youtube.engagement's tab param.
 type YouTubeEngagementTab string
 
@@ -25786,8 +25864,9 @@ func (s *YouTubeHashtagPostsService) Iterate(ctx context.Context, params YouTube
 // YouTubePlaylistParams are the params of youtube.playlist (GET /v1/youtube/playlist).
 type YouTubePlaylistParams struct {
 	// Required. A YouTube playlist: its link (youtube.com/playlist?list=…, also on m. and music.youtube.com), its
-	// embed (youtube.com/embed/videoseries?list=…) or its list ID (PL…, a channel's uploads UU…, an album OLAK5uy_…,
-	// YouTube Music's RDCLAK5uy_…). At most 2048 characters. Example:
+	// embed (youtube.com/embed/videoseries?list=…), a video's link opened in it (watch?v=…&list=…,
+	// youtu.be/…?list=…) or its list ID (PL…, a channel's uploads UU…, an album OLAK5uy_…, YouTube Music's
+	// RDCLAK5uy_…). At most 2048 characters. Example:
 	// https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI
 	URL string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
@@ -25848,8 +25927,9 @@ func (s *YouTubePlaylistService) Get(ctx context.Context, params YouTubePlaylist
 // YouTubePlaylistPostsParams are the params of youtube.playlist_posts (GET /v1/youtube/playlist_posts).
 type YouTubePlaylistPostsParams struct {
 	// Required. A YouTube playlist: its link (youtube.com/playlist?list=…, also on m. and music.youtube.com), its
-	// embed (youtube.com/embed/videoseries?list=…) or its list ID (PL…, a channel's uploads UU…, an album OLAK5uy_…,
-	// YouTube Music's RDCLAK5uy_…). At most 2048 characters. Example:
+	// embed (youtube.com/embed/videoseries?list=…), a video's link opened in it (watch?v=…&list=…,
+	// youtu.be/…?list=…) or its list ID (PL…, a channel's uploads UU…, an album OLAK5uy_…, YouTube Music's
+	// RDCLAK5uy_…). At most 2048 characters. Example:
 	// https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI
 	URL string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
@@ -26038,6 +26118,11 @@ type YouTubePostParams struct {
 	// 11-character video ID; or a community post link (/post/<id>, or a Posts tab's ?lb=<id>). At most 2048
 	// characters. Example: https://www.youtube.com/watch?v=dQw4w9WgXcQ
 	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). The title and
+	// description in this language, each one the uploader translated; otherwise the video's own. One of YouTube's
+	// languages (en, es, pt, ja, ko, zh-TW, …). language is set to it when the description comes back translated,
+	// and is null otherwise. Example: es
+	Lang *string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
 	MaxAge *int
@@ -26054,6 +26139,9 @@ type YouTubePostParams struct {
 func (p YouTubePostParams) query() url.Values {
 	q := url.Values{}
 	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
 	if p.MaxAge != nil {
 		q.Set("max_age", strconv.Itoa(*p.MaxAge))
 	}
@@ -26080,11 +26168,9 @@ type YouTubePostService struct{ t *transport }
 
 // Get fetches youtube.post: Video, short or community post with exact counts.
 //
-// Returns a public YouTube video, short or live stream with its exact view, like and comment counts. It also has
-// the title, description with its hashtags and links, exact publish time, length, thumbnail, the channel and any
-// collaborating channels, and YouTube's category, tags, chapters and stream times. is_sponsored is YouTube's
-// paid-promotion label; the sponsor is named only in the description. A community post's link returns the post:
-// its text, images, poll or quiz, and exact counts.
+// Returns a public YouTube video, short or live stream with its exact view, like and comment counts. It adds the
+// title, description, publish time, length, spoken language, channel, collaborators, tags, chapters and
+// YouTube's paid-promotion label. A community post's link returns the post with its images and poll.
 //
 // Cost: 1 credit. Failed requests and cache hits are free.
 //
@@ -26093,6 +26179,15 @@ type YouTubePostService struct{ t *transport }
 func (s *YouTubePostService) Get(ctx context.Context, params YouTubePostParams, opts ...Option) (*Response[Post], error) {
 	return get[Post](ctx, s.t, "/v1/youtube/post", params.query(), opts)
 }
+
+// YouTubePostRelatedPostsFill is a value of youtube.post_related_posts's fill param.
+type YouTubePostRelatedPostsFill string
+
+// Values of YouTubePostRelatedPostsFill.
+const (
+	YouTubePostRelatedPostsFillTrue  YouTubePostRelatedPostsFill = "true"
+	YouTubePostRelatedPostsFillFalse YouTubePostRelatedPostsFill = "false"
+)
 
 // YouTubePostRelatedPostsParams are the params of youtube.post_related_posts (GET /v1/youtube/post_related_posts).
 type YouTubePostRelatedPostsParams struct {
@@ -26108,6 +26203,10 @@ type YouTubePostRelatedPostsParams struct {
 	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Only videos uploaded before this
 	// time (exclusive); each page is filtered. Example: 2026-10-08
 	Until *string
+	// true reads each video on the page for its exact published_at, views, likes, comments, description, length,
+	// category and tags, at a higher price. One it can't read stays as listed, named in a partial_data warning. One
+	// of: true, false. Example: true
+	Fill *YouTubePostRelatedPostsFill
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
 	MaxAge *int
@@ -26134,6 +26233,9 @@ func (p YouTubePostRelatedPostsParams) query() url.Values {
 	}
 	if p.Until != nil {
 		q.Set("until", *p.Until)
+	}
+	if p.Fill != nil {
+		q.Set("fill", string(*p.Fill))
 	}
 	if p.MaxAge != nil {
 		q.Set("max_age", strconv.Itoa(*p.MaxAge))
@@ -26169,11 +26271,12 @@ type YouTubePostRelatedPostsService struct{ t *transport }
 // List fetches one page of youtube.post_related_posts: Videos YouTube recommends next, with views.
 //
 // Returns the videos YouTube recommends beside a video, short or live stream, from its link or ID, a page at a
-// time. Each has its title, view count, upload time, length, channel with its handle and verification badge, and
-// whether it is live now. A deleted video returns not_found, a private or age-restricted one
-// private_or_unavailable.
+// time. Each has its title, view count, upload time, length, channel and whether it is live now, and with
+// fill=true its likes, comments, description and exact counts. A deleted video returns not_found, a private or
+// age-restricted one private_or_unavailable.
 //
-// Cost per page: 1 credit. Failed requests and cache hits are free.
+// Cost per page: 1 credit + 1 per started group of 15 videos filled in (with fill=true). Failed requests and
+// cache hits are free.
 //
 // Lists up to 50 items per page (YouTube's up-next order for a signed-out viewer, which changes between
 // requests); `page.next_cursor` continues the list. An empty page with has_more is not the end.
@@ -26185,12 +26288,14 @@ func (s *YouTubePostRelatedPostsService) List(ctx context.Context, params YouTub
 }
 
 // Iterate walks every page of youtube.post_related_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 5 with fill=true and is
+// not fetched when it could take the total over).
 //
-// Cost per page: 1 credit. Failed requests and cache hits are free.
+// Cost per page: 1 credit + 1 per started group of 15 videos filled in (with fill=true). Failed requests and
+// cache hits are free.
 func (s *YouTubePostRelatedPostsService) Iterate(ctx context.Context, params YouTubePostRelatedPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/youtube/post_related_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/post_related_posts", q, pagePrice(q, 1, map[string]int{"fill": 5}), guards, opts)
 }
 
 // YouTubePostsTab is a value of youtube.posts's tab param.
@@ -26211,6 +26316,15 @@ const (
 	YouTubePostsSortNewest  YouTubePostsSort = "newest"
 	YouTubePostsSortPopular YouTubePostsSort = "popular"
 	YouTubePostsSortOldest  YouTubePostsSort = "oldest"
+)
+
+// YouTubePostsFill is a value of youtube.posts's fill param.
+type YouTubePostsFill string
+
+// Values of YouTubePostsFill.
+const (
+	YouTubePostsFillTrue  YouTubePostsFill = "true"
+	YouTubePostsFillFalse YouTubePostsFill = "false"
 )
 
 // YouTubePostsParams are the params of youtube.posts (GET /v1/youtube/posts).
@@ -26235,6 +26349,10 @@ type YouTubePostsParams struct {
 	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Not with tab=shorts. Example:
 	// 2026-10-08
 	Until *string
+	// true reads each video on the page for its exact published_at, views, likes, comments, description, length,
+	// category and tags, at a higher price. One it can't read stays as listed, named in a partial_data warning. One
+	// of: true, false. Example: true
+	Fill *YouTubePostsFill
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
 	MaxAge *int
@@ -26267,6 +26385,9 @@ func (p YouTubePostsParams) query() url.Values {
 	}
 	if p.Until != nil {
 		q.Set("until", *p.Until)
+	}
+	if p.Fill != nil {
+		q.Set("fill", string(*p.Fill))
 	}
 	if p.MaxAge != nil {
 		q.Set("max_age", strconv.Itoa(*p.MaxAge))
@@ -26301,11 +26422,12 @@ type YouTubePostsService struct{ t *transport }
 // List fetches one page of youtube.posts: Videos, shorts and live streams of a channel.
 //
 // Returns a public YouTube channel's videos, shorts or live streams, a page at a time, newest, oldest or most
-// viewed first. Each has its link, title, thumbnail and view count, exact for videos and streams, and videos
-// their length and upload day. The newest 15, or the 15 most viewed, also have exact upload times, likes and
-// descriptions.
+// viewed first. Each has its link, title, thumbnail and view count, and videos their length and upload day. The
+// newest or most viewed 15 also have exact upload times, likes and descriptions, and with fill=true every video
+// has them.
 //
-// Cost per page: 1 credit. Failed requests and cache hits are free.
+// Cost per page: 1 credit + 1 per started group of 15 videos filled in (with fill=true). Failed requests and
+// cache hits are free.
 //
 // Lists up to 48 items per page (newest first); `page.next_cursor` continues the list. An empty page with
 // has_more is not the end.
@@ -26317,12 +26439,14 @@ func (s *YouTubePostsService) List(ctx context.Context, params YouTubePostsParam
 }
 
 // Iterate walks every page of youtube.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 5 with fill=true and is not
+// fetched when it could take the total over).
 //
-// Cost per page: 1 credit. Failed requests and cache hits are free.
+// Cost per page: 1 credit + 1 per started group of 15 videos filled in (with fill=true). Failed requests and
+// cache hits are free.
 func (s *YouTubePostsService) Iterate(ctx context.Context, params YouTubePostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/youtube/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/posts", q, pagePrice(q, 1, map[string]int{"fill": 5}), guards, opts)
 }
 
 // YouTubeProfileParams are the params of youtube.profile (GET /v1/youtube/profile).
@@ -26934,9 +27058,9 @@ func (s *YouTubeSearchSuggestionsService) Iterate(ctx context.Context, params Yo
 
 // YouTubeSoundPostsParams are the params of youtube.sound_posts (GET /v1/youtube/sound_posts).
 type YouTubeSoundPostsParams struct {
-	// Required. A YouTube sound link (youtube.com/source/<id>/shorts, the page a Short's sound opens, with or
-	// without ?bp=) or the sound's ID: the 11-character ID of the video its audio comes from. Not a Short's link. At
-	// most 2048 characters. Example: https://www.youtube.com/source/nmzVcXXOD2g/shorts
+	// Required. A YouTube sound link (youtube.com/source/<id>/shorts, with or without ?bp=), its ID, or a Short's or
+	// video's link, read as the sound it uses. A sound's ID is its source video's 11-character ID. At most 2048
+	// characters. Example: https://www.youtube.com/source/nmzVcXXOD2g/shorts
 	URL string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -26992,9 +27116,9 @@ type YouTubeSoundPostsService struct{ t *transport }
 
 // List fetches one page of youtube.sound_posts: Shorts that use a sound, with views and channels.
 //
-// Returns the YouTube Shorts that use a sound, a page at a time, in YouTube's order, from the sound's link or
-// ID. Each Short has its title, hashtags, channel ID and view count, and names the sound with its title and
-// page.
+// Returns the YouTube Shorts that use a sound, a page at a time, in YouTube's order, from the sound's link or ID
+// or a Short's link. Each Short has its title, hashtags, channel ID and view count, and names the sound with its
+// title and page.
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 //
@@ -27168,7 +27292,8 @@ type YouTubeTranscriptParams struct {
 	URL string
 	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). The caption track's
 	// language: the creator's track in it, else the auto-generated one (en matches en-US). One the video lacks
-	// returns no_transcript listing those it has; nothing is translated. Omit for the spoken language. Example: en
+	// returns no_transcript listing those it has; nothing is translated. Omit for the original audio's language
+	// where YouTube marks it, else the uploader's default track; never a dub's. Example: en
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
@@ -27343,15 +27468,18 @@ func (s *YouTubeTrendingPostsService) Iterate(ctx context.Context, params YouTub
 
 // YouTubeService groups the YouTube endpoints. Public YouTube channel profiles with subscriber counts, and
 // posts: any video, short or live stream with exact view, like and comment counts, or a channel's uploads,
-// newest or most popular first. Get a video's timed transcript, from its captions or its audio, and its comments
-// a page at a time. Engagement adds a channel's views per upload, median views and posting cadence. Read any
-// public playlist or podcast with its owner, video count and exact views. Search YouTube by keyword for videos,
-// shorts and live streams, or for channels, and get the suggestions its search box shows for a query.
+// newest or most popular first. Get a video's timed transcript, from its captions or its audio, its comments a
+// page at a time, and downloads of its files. Engagement adds a channel's views per upload, median views and
+// posting cadence. Read any public playlist or podcast with its owner, video count and exact views. Search
+// YouTube by keyword for videos, shorts and live streams, or for channels, and get the suggestions its search
+// box shows for a query.
 type YouTubeService struct {
 	// ChannelPosts is youtube.channel_posts: Community posts of a channel: text, images, polls.
 	ChannelPosts *YouTubeChannelPostsService
 	// Comments is youtube.comments: Newest or top first, with likes and reply counts.
 	Comments *YouTubeCommentsService
+	// Download is youtube.download: MP4 and audio files of shorts and videos.
+	Download *YouTubeDownloadService
 	// Engagement is youtube.engagement: Views per upload, cadence and outlier videos.
 	Engagement *YouTubeEngagementService
 	// HashtagPosts is youtube.hashtag_posts: Videos and shorts under a hashtag with exact views.

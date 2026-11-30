@@ -930,6 +930,20 @@ func (p *pager[T, P]) allRawSeq() iter.Seq2[json.RawMessage, error] {
 // EndReason say what happened.
 type Pager[T any] struct{ p pager[T, *ListResponse[T]] }
 
+// pagePrice is the most one page can cost for query q: base, or an opt-in param's ceiling (optIn: param → credits;
+// fill=true) when q sets it to anything but off (the API's "", false, 0, no).
+func pagePrice(q url.Values, base int, optIn map[string]int) int {
+	most := base
+	for name, credits := range optIn {
+		switch strings.ToLower(strings.TrimSpace(q.Get(name))) {
+		case "", "false", "0", "no":
+		default:
+			most = max(most, credits)
+		}
+	}
+	return most
+}
+
 func iterate[T any](ctx context.Context, t *transport, path string, q url.Values, pagePrice int, guards IterateOptions, opts []Option) *Pager[T] {
 	view := func(r *ListResponse[T]) pageView[T] {
 		return pageView[T]{r.Data, r.Raw, r.Page, r.Credits.Charged, r.endReason}

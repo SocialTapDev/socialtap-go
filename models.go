@@ -3539,6 +3539,41 @@ type Profile struct {
 	UnknownFields []string `json:"unknown_fields"`
 }
 
+type SoundMetrics struct {
+	// Posts using the sound (TikTok videos, Instagram and Facebook reels, YouTube Shorts), as the platform counts
+	// them.
+	PostCount *int64 `json:"post_count"`
+}
+
+type SoundRef struct {
+	// Platform-native sound ID, the one the platform's sound endpoints take (the sound's id); null when the post
+	// names its sound without one.
+	ID *string `json:"id"`
+	// The sound's page, listing the posts that use it; null where the platform shows none logged out (Facebook,
+	// Kwai, Snapchat). Format: uri.
+	URL *string `json:"url"`
+	// The sound's name as the platform shows it: a track's title, an original sound's generated or given name
+	// ("original sound - <name>", a YouTube video's own audio named for its video). Null when the post doesn't name
+	// it.
+	Title *string `json:"title"`
+	// Who the platform credits for the sound: a track's artist(s) as one display string, or the creator's name for
+	// an original sound.
+	AuthorName *string `json:"author_name"`
+	// The platform accounts behind author_name, in the platform's order; [] when none is linked (see
+	// unknown_fields).
+	Authors []ProfileRef `json:"authors"`
+	// An original sound a creator uploaded or recorded (false: a catalogue or licensed track).
+	IsOriginal *bool `json:"is_original"`
+	// Length of the audio the platform serves for the sound, in milliseconds.
+	DurationMS *int64 `json:"duration_ms"`
+	// Cover art or thumbnail image URL. Platform CDN URLs can expire within hours. Format: uri.
+	CoverURL *string `json:"cover_url"`
+	// Audio file URL; signed links expire within hours; null when not exposed. Format: uri.
+	PlayURL *string `json:"play_url"`
+	// The sound's counts at fetch time, where the post's answer shows them; null = not shown.
+	Metrics SoundMetrics `json:"metrics"`
+}
+
 type TikTokPostLocation struct {
 	// Place ID.
 	ID *string `json:"id"`
@@ -3570,8 +3605,6 @@ type TikTokPostMusic struct {
 }
 
 type TikTokPostBoard struct {
-	// Position on the requested board (1 = top).
-	Rank *int64 `json:"rank"`
 	// End of the board's window (Creative Center's latest published day). Format: date-time.
 	PeriodEndAt *string `json:"period_end_at"`
 	// Views in the board's window, paid and organic.
@@ -3601,7 +3634,7 @@ type TikTokPostSpecific struct {
 	IsAiGenerated *bool `json:"is_ai_generated"`
 	// The tagged place; null when none.
 	Location *TikTokPostLocation `json:"location"`
-	// The post's sound.
+	// The post's sound, as post.sound also gives it.
 	Music *TikTokPostMusic `json:"music"`
 	// The author's exact follower count; null when the source does not state it.
 	AuthorFollowerCount *int64 `json:"author_follower_count"`
@@ -3672,18 +3705,6 @@ type YouTubePlaylistRef struct {
 	VideoCount *int64 `json:"video_count"`
 }
 
-type YouTubeSound struct {
-	// The sound's ID: the ID of the video its audio comes from, the short's own for its original sound.
-	ID *string `json:"id"`
-	// The sound's name: a song's title; a video's own audio is Original Sound in the Shorts player and its video's
-	// title on the sound's page.
-	Title *string `json:"title"`
-	// The sound's page on YouTube, listing the Shorts that use it. Format: uri.
-	URL *string `json:"url"`
-	// The short's own audio, not a song or another video's sound.
-	IsOriginal *bool `json:"is_original"`
-}
-
 type YouTubePostSpecific struct {
 	// YouTube category (Music, Gaming, …), in English.
 	Category *string `json:"category"`
@@ -3709,6 +3730,10 @@ type YouTubePostSpecific struct {
 	ScheduledStartAt *string `json:"scheduled_start_at"`
 	// The channel's subscriber count, rounded by YouTube (in approximate_fields); null when hidden.
 	AuthorSubscriberCount *int64 `json:"author_subscriber_count"`
+	// The language spoken in the video, BCP-47: its original audio track's, else that of YouTube's automatic
+	// captions. Null where YouTube states neither (music without speech, no captions) and where the player isn't
+	// read (a list's videos). language is the text's.
+	AudioLanguage *string `json:"audio_language"`
 	// A community post edited after it went up; null on a video.
 	IsEdited *bool `json:"is_edited"`
 	// The poll or quiz of a community post; null when it has none.
@@ -3722,11 +3747,6 @@ type YouTubePostSpecific struct {
 	// null when it shares none, or the post it shares is no longer available. text is the sharing channel's own
 	// words.
 	SharedPost *YouTubeEmbeddedPost `json:"shared_post"`
-	// A short's sound, as the Shorts player shows it; null on other videos and where the source does not show it.
-	Sound *YouTubeSound `json:"sound"`
-	// Position on the requested chart (1 = top); null off a chart, and on a chart whose answer hides some of its
-	// videos.
-	Rank *int64 `json:"rank"`
 }
 
 type RumbleCaptionTrack struct {
@@ -3840,15 +3860,6 @@ type FacebookLink struct {
 	ImageURL *string `json:"image_url"`
 }
 
-type FacebookPostMusic struct {
-	// Facebook's ID of the sound.
-	ID *string `json:"id"`
-	// The sound's title as the reel shows it ("National Geographic · Original audio" for a creator's own).
-	Title *string `json:"title"`
-	// The creator's own audio (false: a track from Facebook's library).
-	IsOriginal *bool `json:"is_original"`
-}
-
 type FacebookPostGroup struct {
 	// The group's numeric ID.
 	ID string `json:"id"`
@@ -3885,8 +3896,6 @@ type FacebookPostSpecific struct {
 	SharedPost *FacebookSharedPost `json:"shared_post"`
 	// The link card a post shares (an article, a site, an event); null when none.
 	Link *FacebookLink `json:"link"`
-	// The sound a reel credits; null when the post credits none, or the endpoint can't see it.
-	Music *FacebookPostMusic `json:"music"`
 	// The group the post was published in; null when it is not a group's post.
 	Group *FacebookPostGroup `json:"group"`
 	// The item for sale a group's post lists; null when it lists none, or none any more (a listing taken down: see
@@ -4520,18 +4529,6 @@ type SoundcloudPostSpecific struct {
 	AuthorFollowerCount *int64 `json:"author_follower_count"`
 }
 
-type SnapchatSound struct {
-	// Snapchat's ID of the sound.
-	ID *string `json:"id"`
-	// The sound's title (Original Sound for a poster's own).
-	Title *string `json:"title"`
-	// Who or what the sound credits: a track's artist, the username behind an original sound, or the track an
-	// original sound contains. Null when it names no account.
-	Subtitle *string `json:"subtitle"`
-	// The sound's cover image. Format: uri.
-	ThumbnailURL *string `json:"thumbnail_url"`
-}
-
 type SnapchatLensCredit struct {
 	// The Lens's ID.
 	ID *string `json:"id"`
@@ -4575,29 +4572,10 @@ type SnapchatPostSpecific struct {
 	Transcript *string `json:"transcript"`
 	// Snapchat's timed transcript of the Snap, a WebVTT file; null when it has none. Format: uri.
 	TranscriptURL *string `json:"transcript_url"`
-	// The sound it uses; null when it credits none.
-	Sound *SnapchatSound `json:"sound"`
 	// The Lens it was made with; null when it credits none.
 	Lens *SnapchatLensCredit `json:"lens"`
 	// The place it was tagged at; null when it names none.
 	Place *SnapchatPlaceCredit `json:"place"`
-}
-
-type KwaiMusic struct {
-	// Sound ID.
-	ID *string `json:"id"`
-	// Sound title; null on most original sounds, which Kwai leaves untitled.
-	Title *string `json:"title"`
-	// Who Kwai credits for the sound.
-	AuthorName *string `json:"author_name"`
-	// An original sound a creator uploaded (false: a catalogue track).
-	IsOriginal *bool `json:"is_original"`
-	// Sound length in milliseconds.
-	DurationMS *int64 `json:"duration_ms"`
-	// Sound cover image URL. Format: uri.
-	CoverURL *string `json:"cover_url"`
-	// Audio file URL. Format: uri.
-	PlayURL *string `json:"play_url"`
 }
 
 type KwaiTaggedAccount struct {
@@ -4630,8 +4608,6 @@ type KwaiDuetSource struct {
 }
 
 type KwaiPostSpecific struct {
-	// The post's sound; null when Kwai names none.
-	Music *KwaiMusic `json:"music"`
 	// The author's numeric user ID, also accepted as a handle; null when the source does not state it (author.id,
 	// the account's encrypted ID, is always the same account).
 	AuthorUserID *string `json:"author_user_id"`
@@ -4813,8 +4789,6 @@ type ApplemusicPostSpecific struct {
 	// The Apple Music store this answer is from, as a lowercase country code (us, jp): titles, availability and
 	// links differ by store.
 	Storefront *string `json:"storefront"`
-	// Position on the requested chart (1 = top); null off a chart.
-	Rank *int64 `json:"rank"`
 	// Who Apple credits for it, as one display string (Lady Gaga & Bradley Cooper), which can name more people than
 	// author and coauthors link.
 	ArtistName *string `json:"artist_name"`
@@ -4959,9 +4933,6 @@ type HackernewsPollOption struct {
 type HackernewsPostSpecific struct {
 	// A poll's options in the poll's own order, each with its points; [] for every other story.
 	PollOptions []HackernewsPollOption `json:"poll_options"`
-	// Position in the requested feed when it was read (1 = first: the front page's top story, the newest story on
-	// new); null outside a feed.
-	Rank *int64 `json:"rank"`
 }
 
 type PostPlatformSpecific struct {
@@ -5052,12 +5023,18 @@ type Post struct {
 	Hashtags []string `json:"hashtags"`
 	// Mentioned or tagged usernames without @; [] if none.
 	Mentions []string `json:"mentions"`
+	// The sound the post uses (a TikTok sound, a reel's audio, a YouTube Short's sound), with the ID the platform's
+	// sound endpoints take; null when it uses none or the source does not show it.
+	Sound *SoundRef `json:"sound"`
 	// Pinned to the author's profile.
 	IsPinned *bool `json:"is_pinned"`
 	// Labeled as a paid partnership or branded content.
 	IsSponsored *bool `json:"is_sponsored"`
 	// Marked adult or sensitive by the platform.
 	IsNSFW *bool `json:"is_nsfw"`
+	// Position on the requested board, chart or feed when it was read, 1 = top; null when the answer is not a board,
+	// or does not place the post on it.
+	Rank *int64 `json:"rank"`
 	// Counts at fetch time; null = not shown, 0 = zero.
 	Metrics PostMetrics `json:"metrics"`
 	// Fields only this platform has, under its ID (platform_specific.<platform>); each null when unknown.
@@ -6974,12 +6951,6 @@ type StreamingLink struct {
 	Service string `json:"service"`
 	// The track's public page on the service. Format: uri.
 	URL string `json:"url"`
-}
-
-type SoundMetrics struct {
-	// Posts using the sound (TikTok videos, Instagram and Facebook reels, YouTube Shorts), as the platform counts
-	// them.
-	PostCount *int64 `json:"post_count"`
 }
 
 type TikTokMatchedSong struct {

@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.622.43). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.623.44). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -387,14 +387,15 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `x.transcript` | `client.X.Transcript.Get()` | 1 credit (captions) or 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
 | `youtube.channel_posts` | `client.YouTube.ChannelPosts.List()` | 1 credit |
 | `youtube.comments` | `client.YouTube.Comments.List()` | 1 credit |
+| `youtube.download` | `client.YouTube.Download.Get()` | 1 credit |
 | `youtube.engagement` | `client.YouTube.Engagement.Get()` | 1 credit |
 | `youtube.hashtag_posts` | `client.YouTube.HashtagPosts.List()` | 1 credit |
 | `youtube.playlist` | `client.YouTube.Playlist.Get()` | 1 credit |
 | `youtube.playlist_posts` | `client.YouTube.PlaylistPosts.List()` | 1 credit |
 | `youtube.playlists` | `client.YouTube.Playlists.List()` | 1 credit |
 | `youtube.post` | `client.YouTube.Post.Get()` | 1 credit |
-| `youtube.post_related_posts` | `client.YouTube.PostRelatedPosts.List()` | 1 credit |
-| `youtube.posts` | `client.YouTube.Posts.List()` | 1 credit |
+| `youtube.post_related_posts` | `client.YouTube.PostRelatedPosts.List()` | 1 credit + 1 per started group of 15 videos filled in (with fill=true) |
+| `youtube.posts` | `client.YouTube.Posts.List()` | 1 credit + 1 per started group of 15 videos filled in (with fill=true) |
 | `youtube.profile` | `client.YouTube.Profile.Get()` | 1 credit |
 | `youtube.replies` | `client.YouTube.Replies.List()` | 1 credit |
 | `youtube.search_playlists` | `client.YouTube.SearchPlaylists.List()` | 1 credit |
@@ -659,10 +660,10 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_community` | Community by link |
 | `get_product` | Product by link |
 | `get_album` | Album by link |
+| `get_download` | Download by link |
 | `get_sound` | Sound by link |
 | `get_topic` | Topic by link |
 | `get_contributions` | Contributions by handle |
-| `get_download` | Download by link |
 | `get_effect` | Effect by link |
 | `get_embed` | Embed by link |
 | `get_event` | Event by link |
