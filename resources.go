@@ -29571,7 +29571,7 @@ func (s *UsageService) Iterate(ctx context.Context, params UsageListParams, guar
 
 // CreditTransactionsListParams are the params of credit_transactions.list (GET /v1/credit_transactions).
 type CreditTransactionsListParams struct {
-	// Query param. Only this kind. Known values: grant, promo, purchase, plan, usage, adjustment.
+	// Query param. Only this kind. Known values: grant, promo, purchase, plan, usage, adjustment, affiliate.
 	Type *string
 	// Query param. Created at or after: RFC 3339 or a date (UTC).
 	Since *string
