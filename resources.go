@@ -21410,6 +21410,68 @@ func (s *TikTokAdService) Get(ctx context.Context, params TikTokAdParams, opts .
 	return get[Ad](ctx, s.t, "/v1/tiktok/ad", params.query(), opts)
 }
 
+// TikTokAudienceParams are the params of tiktok.audience (GET /v1/tiktok/audience).
+type TikTokAudienceParams struct {
+	// Required. A TikTok username, with or without the @, a profile link (tiktok.com/@<username>,
+	// tiktok.com/share/user/<id>), a numeric user ID or a secUid (MS4wLjABAAAA…). Not a vm.tiktok.com share link. At
+	// most 2048 characters. Example: nasa
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p TikTokAudienceParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting tiktok.audience with these params (set its optional members on the
+// result).
+func (p TikTokAudienceParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "tiktok.audience", Params: params}
+}
+
+// TikTokAudienceService is tiktok.audience: Audience countries of an account, from its followers.
+type TikTokAudienceService struct{ t *transport }
+
+// Get fetches tiktok.audience: Audience countries of an account, from its followers.
+//
+// Returns where a public TikTok account's followers are: the countries of a sample of its newest followers,
+// ranked, with each one's share. It takes a username, profile link, user ID or secUid. Each follower's country
+// is the region TikTok attributes to their account, and the answer lists every sampled follower with its
+// country, so the estimate can be checked.
+//
+// Cost: 5 credits. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *TikTokAudienceService) Get(ctx context.Context, params TikTokAudienceParams, opts ...Option) (*Response[Audience], error) {
+	return get[Audience](ctx, s.t, "/v1/tiktok/audience", params.query(), opts)
+}
+
 // TikTokCommentParams are the params of tiktok.comment (GET /v1/tiktok/comment).
 type TikTokCommentParams struct {
 	// Required. A TikTok post link (tiktok.com/@user/video/<id>, /@user/photo/<id>, m.tiktok.com/v/<id>.html, an
@@ -24564,16 +24626,18 @@ func (s *TikTokTrendingPostsService) Iterate(ctx context.Context, params TikTokT
 }
 
 // TikTokService groups the TikTok endpoints. Public TikTok profiles with exact follower counts, videos and photo
-// posts with their views and likes, comments and transcripts. You also get engagement rates, playlists, effects,
-// LIVE rooms, watermark-free downloads and what's trending by country. Search videos, hashtags and sounds by
-// keyword, get the search box's suggestions for a partial query, and find accounts by keyword, niche or place in
-// a search engine's web results. TikTok Ad Library: Ads shown in Europe from TikTok's public ad library, looked
-// up by link or ID or searched by keyword or advertiser. Each ad has its advertiser and who paid, text, media,
-// landing page, days shown, reach, targeting and takedowns. Creative Center's Top Ads board adds the
-// best-performing ads by market, the US included.
+// posts with their views and likes, comments and transcripts. You also get engagement rates, audience countries,
+// playlists, effects, LIVE rooms, watermark-free downloads and what's trending by country. Search videos,
+// hashtags and sounds by keyword, get the search box's suggestions for a partial query, and find accounts by
+// keyword, niche or place in a search engine's web results. TikTok Ad Library: Ads shown in Europe from TikTok's
+// public ad library, looked up by link or ID or searched by keyword or advertiser. Each ad has its advertiser
+// and who paid, text, media, landing page, days shown, reach, targeting and takedowns. Creative Center's Top Ads
+// board adds the best-performing ads by market, the US included.
 type TikTokService struct {
 	// Ad is tiktok.ad: Targeting, reach by country and takedowns.
 	Ad *TikTokAdService
+	// Audience is tiktok.audience: Audience countries of an account, from its followers.
+	Audience *TikTokAudienceService
 	// Comment is tiktok.comment: Comment or reply with its likes and author.
 	Comment *TikTokCommentService
 	// Comments is tiktok.comments: Top-level comments with exact like and reply counts.

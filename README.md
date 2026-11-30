@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.642.45). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.643.45). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -341,6 +341,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `threads.search_posts` | `client.Threads.SearchPosts.List()` | 1 credit |
 | `threads.search_profiles` | `client.Threads.SearchProfiles.List()` | 1 credit |
 | `tiktok.ad` | `client.TikTok.Ad.Get()` | 1 credit |
+| `tiktok.audience` | `client.TikTok.Audience.Get()` | 5 credits |
 | `tiktok.comment` | `client.TikTok.Comment.Get()` | 1 credit |
 | `tiktok.comments` | `client.TikTok.Comments.List()` | 1 credit |
 | `tiktok.download` | `client.TikTok.Download.Get()` | 1 credit |
@@ -684,6 +685,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_download` | Download by link |
 | `get_sound` | Sound by link |
 | `get_topic` | Topic by link |
+| `get_audience` | Audience by handle |
 | `get_contributions` | Contributions by handle |
 | `get_effect` | Effect by link |
 | `get_embed` | Embed by link |

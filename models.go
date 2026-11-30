@@ -873,6 +873,71 @@ type Album struct {
 	UnknownFields []string `json:"unknown_fields"`
 }
 
+type AudienceCountryMetrics struct {
+	// Sampled accounts located in this country.
+	AccountCount int64 `json:"account_count"`
+}
+
+type AudienceCountry struct {
+	// ISO 3166-1 alpha-2 country code, upper case.
+	CountryCode string `json:"country_code"`
+	// Share of the located accounts in this country, as a fraction (0.25 = 25%): the estimate of this country's
+	// share of the audience.
+	Share float64 `json:"share"`
+	// The country's count in the sample.
+	Metrics AudienceCountryMetrics `json:"metrics"`
+}
+
+type AudienceMember struct {
+	// The sampled account.
+	Account ProfileRef `json:"account"`
+	// ISO 3166-1 alpha-2 country the platform attributes to the account. Null for a private account, one with no
+	// public post, or a read that failed (meta.warnings has partial_data).
+	CountryCode *string `json:"country_code"`
+}
+
+type AudienceMetrics struct {
+	// The account's followers, the audience the sample is drawn from; null when the platform does not state it.
+	FollowerCount *int64 `json:"follower_count"`
+	// Accounts in the sample (sample[]).
+	SampledAccountCount int64 `json:"sampled_account_count"`
+	// Sampled accounts whose country is known: the size of the sample countries[] is computed from.
+	LocatedAccountCount int64 `json:"located_account_count"`
+}
+
+type AudiencePlatformSpecific struct {
+}
+
+// Audience is the audience resource: Where an account's followers are: the countries of a sample of its
+// followers, ranked, with each country's share, and the sample itself.
+type Audience struct {
+	// Platform ID (tiktok, …).
+	Platform string `json:"platform"`
+	// Platform-native ID of the account whose audience this is (equals account.id).
+	ID string `json:"id"`
+	// Canonical profile URL of the account (equals account.url). Format: uri.
+	URL string `json:"url"`
+	// The account whose audience this is.
+	Account ProfileRef `json:"account"`
+	// What the sample is drawn from: recent_followers, the account's newest followers in the order the platform
+	// lists them. New values may be added. Known values: recent_followers.
+	Basis string `json:"basis"`
+	// Countries of the sampled accounts with a known country, most first (ties by code), counted over
+	// metrics.located_account_count accounts: the estimate of where the audience is. [] when none is known.
+	Countries []AudienceCountry `json:"countries"`
+	// The sampled accounts, in the order the platform lists them, each with its country where known.
+	Sample []AudienceMember `json:"sample"`
+	// The sample's size and the account's audience size.
+	Metrics AudienceMetrics `json:"metrics"`
+	// Fields only this platform has, under its ID (platform_specific.<platform>); each null when unknown.
+	PlatformSpecific AudiencePlatformSpecific `json:"platform_specific"`
+	// JSON paths of estimates: countries when the sample is smaller than the audience (its shares estimate the whole
+	// audience's from the sample). [] when the sample is every follower.
+	ApproximateFields []string `json:"approximate_fields"`
+	// JSON paths of lists whose [] means unknown, not none; countries and sample are always known, so always [].
+	UnknownFields []string `json:"unknown_fields"`
+}
+
 type CommentMetrics struct {
 	// Likes or upvotes; never negative.
 	LikeCount *int64 `json:"like_count"`

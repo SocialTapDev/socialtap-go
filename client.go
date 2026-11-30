@@ -8,24 +8,24 @@ import "context"
 //
 // SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a
 // search and get live data back in one schema. Failed requests are free. Available now: activity on Fandom and
-// GitHub; ads on Facebook, Google, LinkedIn and TikTok; albums on Apple Music and Spotify; comments on Bluesky,
-// Facebook, Fandom, GitHub, Hacker News, Instagram, LinkedIn, Reddit, Rumble, Snapchat, Threads, TikTok, X and
-// YouTube; communities on Facebook, Fandom, LinkedIn, Reddit and X; contribution calendars on GitHub; downloads
-// on TikTok and YouTube; effects on TikTok; embeds on Instagram; engagement stats on Facebook, Instagram,
-// LinkedIn, Reddit, Rumble, TikTok, X and YouTube; events on Facebook; hashtags on Instagram and TikTok; issues
-// on GitHub; jobs on Hacker News and LinkedIn; livestreams on TikTok, Twitch and X; offers on Amazon; places on
-// Facebook and Instagram; playlists on Amazon, Apple Music, Cosmos, Instagram, Pinterest, Spotify, TikTok, X and
-// YouTube; podcasts on Spotify; posts on Amazon, Apple Music, Bluesky, Cosmos, Facebook, Fandom, Hacker News,
-// Instagram, Kick, Kwai, LinkedIn, Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads,
-// TikTok, Truth Social, Twitch, X and YouTube; products on Amazon, Facebook and TikTok Shop; profiles on Amazon,
-// Apple Music, Bluesky, Cosmos, Facebook, GitHub, Google, Hacker News, Instagram, Komi, Kwai, LinkedIn, Linkme,
-// Linktree, Lnk.Bio, Pillar, Pinterest, Reddit, Rumble, Snapchat, SoundCloud, Spotify, Telegram, Threads,
-// TikTok, Truth Social, Twitch, X and YouTube; readmes on GitHub; relationships on X; releases on GitHub;
-// repositories on GitHub; reviews on Amazon and TikTok Shop; sounds on Instagram and TikTok; suggestions on
-// Google, Instagram, TikTok and YouTube; topics on Instagram and Pinterest; transcripts on Facebook, Instagram,
-// Kick, LinkedIn, Reddit, Rumble, TikTok, Twitch, X and YouTube; trends on Instagram and Pinterest; usernames on
-// Instagram; web pages on Pinterest; web results on Facebook, Instagram, LinkedIn, Telegram, TikTok, X and Yelp;
-// wiki pages on Fandom.
+// GitHub; ads on Facebook, Google, LinkedIn and TikTok; albums on Apple Music and Spotify; audiences on TikTok;
+// comments on Bluesky, Facebook, Fandom, GitHub, Hacker News, Instagram, LinkedIn, Reddit, Rumble, Snapchat,
+// Threads, TikTok, X and YouTube; communities on Facebook, Fandom, LinkedIn, Reddit and X; contribution
+// calendars on GitHub; downloads on TikTok and YouTube; effects on TikTok; embeds on Instagram; engagement stats
+// on Facebook, Instagram, LinkedIn, Reddit, Rumble, TikTok, X and YouTube; events on Facebook; hashtags on
+// Instagram and TikTok; issues on GitHub; jobs on Hacker News and LinkedIn; livestreams on TikTok, Twitch and X;
+// offers on Amazon; places on Facebook and Instagram; playlists on Amazon, Apple Music, Cosmos, Instagram,
+// Pinterest, Spotify, TikTok, X and YouTube; podcasts on Spotify; posts on Amazon, Apple Music, Bluesky, Cosmos,
+// Facebook, Fandom, Hacker News, Instagram, Kick, Kwai, LinkedIn, Pinterest, Reddit, Rumble, Snapchat,
+// SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X and YouTube; products on Amazon,
+// Facebook and TikTok Shop; profiles on Amazon, Apple Music, Bluesky, Cosmos, Facebook, GitHub, Google, Hacker
+// News, Instagram, Komi, Kwai, LinkedIn, Linkme, Linktree, Lnk.Bio, Pillar, Pinterest, Reddit, Rumble, Snapchat,
+// SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X and YouTube; readmes on GitHub;
+// relationships on X; releases on GitHub; repositories on GitHub; reviews on Amazon and TikTok Shop; sounds on
+// Instagram and TikTok; suggestions on Google, Instagram, TikTok and YouTube; topics on Instagram and Pinterest;
+// transcripts on Facebook, Instagram, Kick, LinkedIn, Reddit, Rumble, TikTok, Twitch, X and YouTube; trends on
+// Instagram and Pinterest; usernames on Instagram; web pages on Pinterest; web results on Facebook, Instagram,
+// LinkedIn, Telegram, TikTok, X and Yelp; wiki pages on Fandom.
 type Client struct {
 	t *transport
 	// Amazon endpoints.
@@ -150,7 +150,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Spotify = &SpotifyService{Album: &SpotifyAlbumService{t}, Artist: &SpotifyArtistService{t}, Playlist: &SpotifyPlaylistService{t}, PlaylistTracks: &SpotifyPlaylistTracksService{t}, Podcast: &SpotifyPodcastService{t}, PodcastEpisodes: &SpotifyPodcastEpisodesService{t}, SearchAlbums: &SpotifySearchAlbumsService{t}, SearchArtists: &SpotifySearchArtistsService{t}, SearchPlaylists: &SpotifySearchPlaylistsService{t}, SearchPodcasts: &SpotifySearchPodcastsService{t}, SearchTracks: &SpotifySearchTracksService{t}, Track: &SpotifyTrackService{t}}
 	c.Telegram = &TelegramService{Channel: &TelegramChannelService{t}, ChannelPosts: &TelegramChannelPostsService{t}, Post: &TelegramPostService{t}, SearchChannels: &TelegramSearchChannelsService{t}}
 	c.Threads = &ThreadsService{Comments: &ThreadsCommentsService{t}, Post: &ThreadsPostService{t}, Posts: &ThreadsPostsService{t}, Profile: &ThreadsProfileService{t}, SearchPosts: &ThreadsSearchPostsService{t}, SearchProfiles: &ThreadsSearchProfilesService{t}}
-	c.TikTok = &TikTokService{Ad: &TikTokAdService{t}, Comment: &TikTokCommentService{t}, Comments: &TikTokCommentsService{t}, Download: &TikTokDownloadService{t}, Effect: &TikTokEffectService{t}, EffectPosts: &TikTokEffectPostsService{t}, Engagement: &TikTokEngagementService{t}, Followers: &TikTokFollowersService{t}, Following: &TikTokFollowingService{t}, Hashtag: &TikTokHashtagService{t}, HashtagPosts: &TikTokHashtagPostsService{t}, LikedPosts: &TikTokLikedPostsService{t}, Live: &TikTokLiveService{t}, PlacePosts: &TikTokPlacePostsService{t}, PlaylistPosts: &TikTokPlaylistPostsService{t}, Playlists: &TikTokPlaylistsService{t}, Post: &TikTokPostService{t}, Posts: &TikTokPostsService{t}, Profile: &TikTokProfileService{t}, Replies: &TikTokRepliesService{t}, SearchAds: &TikTokSearchAdsService{t}, SearchHashtags: &TikTokSearchHashtagsService{t}, SearchPosts: &TikTokSearchPostsService{t}, SearchProfiles: &TikTokSearchProfilesService{t}, SearchSounds: &TikTokSearchSoundsService{t}, SearchSuggestions: &TikTokSearchSuggestionsService{t}, SearchTop: &TikTokSearchTopService{t}, Sound: &TikTokSoundService{t}, SoundPosts: &TikTokSoundPostsService{t}, TopAds: &TikTokTopAdsService{t}, TopPosts: &TikTokTopPostsService{t}, Transcript: &TikTokTranscriptService{t}, TrendingHashtags: &TikTokTrendingHashtagsService{t}, TrendingPosts: &TikTokTrendingPostsService{t}}
+	c.TikTok = &TikTokService{Ad: &TikTokAdService{t}, Audience: &TikTokAudienceService{t}, Comment: &TikTokCommentService{t}, Comments: &TikTokCommentsService{t}, Download: &TikTokDownloadService{t}, Effect: &TikTokEffectService{t}, EffectPosts: &TikTokEffectPostsService{t}, Engagement: &TikTokEngagementService{t}, Followers: &TikTokFollowersService{t}, Following: &TikTokFollowingService{t}, Hashtag: &TikTokHashtagService{t}, HashtagPosts: &TikTokHashtagPostsService{t}, LikedPosts: &TikTokLikedPostsService{t}, Live: &TikTokLiveService{t}, PlacePosts: &TikTokPlacePostsService{t}, PlaylistPosts: &TikTokPlaylistPostsService{t}, Playlists: &TikTokPlaylistsService{t}, Post: &TikTokPostService{t}, Posts: &TikTokPostsService{t}, Profile: &TikTokProfileService{t}, Replies: &TikTokRepliesService{t}, SearchAds: &TikTokSearchAdsService{t}, SearchHashtags: &TikTokSearchHashtagsService{t}, SearchPosts: &TikTokSearchPostsService{t}, SearchProfiles: &TikTokSearchProfilesService{t}, SearchSounds: &TikTokSearchSoundsService{t}, SearchSuggestions: &TikTokSearchSuggestionsService{t}, SearchTop: &TikTokSearchTopService{t}, Sound: &TikTokSoundService{t}, SoundPosts: &TikTokSoundPostsService{t}, TopAds: &TikTokTopAdsService{t}, TopPosts: &TikTokTopPostsService{t}, Transcript: &TikTokTranscriptService{t}, TrendingHashtags: &TikTokTrendingHashtagsService{t}, TrendingPosts: &TikTokTrendingPostsService{t}}
 	c.TikTokShop = &TikTokShopService{Product: &TikTokShopProductService{t}, Products: &TikTokShopProductsService{t}, Reviews: &TikTokShopReviewsService{t}, SearchProducts: &TikTokShopSearchProductsService{t}}
 	c.TruthSocial = &TruthSocialService{Post: &TruthSocialPostService{t}, Posts: &TruthSocialPostsService{t}, Profile: &TruthSocialProfileService{t}}
 	c.Twitch = &TwitchService{Profile: &TwitchProfileService{t}, Schedule: &TwitchScheduleService{t}, Transcript: &TwitchTranscriptService{t}, Video: &TwitchVideoService{t}, Videos: &TwitchVideosService{t}}
