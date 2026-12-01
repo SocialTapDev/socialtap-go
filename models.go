@@ -8525,10 +8525,12 @@ type UsageLatency struct {
 
 type UsageResult struct {
 	// Endpoint ID; null unless grouped by endpoint, and for requests refused before any work (a 402 or 429 with no
-	// charge, or while the API was paused), which count per account.
+	// charge, or while the API was paused), which count per account. An hour keeps 1024 key, endpoint, outcome and
+	// surface groups: past them, requests count with endpoint null.
 	Endpoint *string `json:"endpoint"`
 	// Key ID; null unless grouped by api_key_id, and for requests refused before any work (a 402 or 429 with no
-	// charge, or while the API was paused), which count per account; spend_limit_reached keeps its key.
+	// charge, or while the API was paused), which count per account; spend_limit_reached keeps its key. In an hour
+	// past 1024 groups and a quarter as many again, requests count with api_key_id null too.
 	APIKeyID *string `json:"api_key_id"`
 	// ok, or the error code the requests ended with; null unless grouped by status.
 	Status *string `json:"status"`
