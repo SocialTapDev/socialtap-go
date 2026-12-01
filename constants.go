@@ -5,7 +5,7 @@ package socialtap
 import "time"
 
 // Version is the SDK version: 1.<contract facts>.<generator revision> (sdk/README.md).
-const Version = "1.644.45"
+const Version = "1.654.54"
 
 // clientName is what this SDK sends as its User-Agent's product and its MCP clientInfo name (catalog clients).
 const clientName = "socialtap-go"
@@ -80,6 +80,9 @@ const (
 	// CodeUnknownEndpoint (HTTP 404): No endpoint or route has this path: a typo, an endpoint this platform does not
 	// have yet, or a path outside the API. Nothing was fetched or charged.
 	CodeUnknownEndpoint ErrorCode = "unknown_endpoint"
+	// CodeNotCached (HTTP 504): The request was sent with Cache-Control: only-if-cached and no cached answer was
+	// within its max-age (or the longest an answer is kept). Nothing was fetched or charged.
+	CodeNotCached ErrorCode = "not_cached"
 	// CodeNotFound (HTTP 404): The item does not exist or was deleted. On GET /v1/requests/{id}/response: the
 	// response was not kept (details.reason says why).
 	CodeNotFound ErrorCode = "not_found"
@@ -122,7 +125,7 @@ var errorCodes = map[ErrorCode]errorInfo{
 	CodeInvalidInput:               {400, false, "Fix the parameter named in param as the message says. For a link of the wrong kind, call an endpoint listed in details.endpoints, when there is one."},
 	CodeInvalidCursor:              {400, false, "Repeat the original request without cursor to start the list again."},
 	CodeUnauthorized:               {401, false, "Send a valid API key in the x-api-key header. No key yet? A person gets one at details.signup_url; an AI agent follows details.agent_auth_url."},
-	CodeForbidden:                  {403, false, "Act on details.reason. suspended: contact support. scope: use a key with details.required_scope. previous_secret: use the new secret. key_expired or key_revoked: create a new key. ip_not_allowed: call from an allowed IP."},
+	CodeForbidden:                  {403, false, "Act on details.reason. suspended: contact support. scope: use a key with details.required_scope. previous_secret: use the new secret. key_expired or key_revoked: create a new key. ip_not_allowed: call from an allowed IP. not_confirmed: ask your user before calling again."},
 	CodeInsufficientCredits:        {402, false, "Have a person buy credits at details.purchase_url (details.options lists the plans and packs with their prices; details.checkout makes a checkout link for a pack), then repeat the request. Do not retry automatically."},
 	CodeSpendLimitReached:          {402, false, "Wait until details.resets_at, or raise the key's spend limit (PATCH /v1/api_keys/{id}). Do not retry automatically."},
 	CodeRateLimited:                {429, true, "Wait the seconds in the retry-after header, then retry. If your steady traffic needs more, ask support to raise the ceiling; without an API key, send one."},
@@ -133,6 +136,7 @@ var errorCodes = map[ErrorCode]errorInfo{
 	CodeIdempotencyKeyInProgress:   {409, true, "Retry after the seconds in the retry-after header to get that request's result."},
 	CodeJobNotFound:                {404, false, "Check the job ID. Finished jobs are kept for a limited time."},
 	CodeUnknownEndpoint:            {404, false, "Call details.suggestion when it is set (the path you most likely meant); otherwise pick one from details.endpoints. Do not retry the same path."},
+	CodeNotCached:                  {504, false, "Repeat the request without only-if-cached to read the platform live, at the endpoint's price."},
 	CodeNotFound:                   {404, false, "Check the link or ID. Do not retry."},
 	CodePrivateOrUnavailable:       {403, false, "Only public items can be fetched. Do not retry."},
 	CodeNoTranscript:               {404, false, "Do not retry. If the platform offers other languages, try one with lang."},
@@ -168,7 +172,7 @@ var (
 	ErrUnauthorized = &codeError{CodeUnauthorized}
 	// ErrForbidden matches forbidden errors. Remediation: Act on details.reason. suspended: contact support. scope:
 	// use a key with details.required_scope. previous_secret: use the new secret. key_expired or key_revoked: create
-	// a new key. ip_not_allowed: call from an allowed IP.
+	// a new key. ip_not_allowed: call from an allowed IP. not_confirmed: ask your user before calling again.
 	ErrForbidden = &codeError{CodeForbidden}
 	// ErrInsufficientCredits matches insufficient_credits errors. Remediation: Have a person buy credits at
 	// details.purchase_url (details.options lists the plans and packs with their prices; details.checkout makes a
@@ -202,6 +206,9 @@ var (
 	// ErrUnknownEndpoint matches unknown_endpoint errors. Remediation: Call details.suggestion when it is set (the
 	// path you most likely meant); otherwise pick one from details.endpoints. Do not retry the same path.
 	ErrUnknownEndpoint = &codeError{CodeUnknownEndpoint}
+	// ErrNotCached matches not_cached errors. Remediation: Repeat the request without only-if-cached to read the
+	// platform live, at the endpoint's price.
+	ErrNotCached = &codeError{CodeNotCached}
 	// ErrNotFound matches not_found errors. Remediation: Check the link or ID. Do not retry.
 	ErrNotFound = &codeError{CodeNotFound}
 	// ErrPrivateOrUnavailable matches private_or_unavailable errors. Remediation: Only public items can be fetched.
@@ -254,6 +261,7 @@ var sentinels = map[ErrorCode]error{
 	CodeIdempotencyKeyInProgress:   ErrIdempotencyKeyInProgress,
 	CodeJobNotFound:                ErrJobNotFound,
 	CodeUnknownEndpoint:            ErrUnknownEndpoint,
+	CodeNotCached:                  ErrNotCached,
 	CodeNotFound:                   ErrNotFound,
 	CodePrivateOrUnavailable:       ErrPrivateOrUnavailable,
 	CodeNoTranscript:               ErrNoTranscript,

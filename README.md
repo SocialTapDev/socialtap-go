@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.644.45). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.654.54). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -477,6 +477,7 @@ case err != nil:
 | `idempotency_key_in_progress` | `ErrIdempotencyKeyInProgress` | 409 | yes |
 | `job_not_found` | `ErrJobNotFound` | 404 | no |
 | `unknown_endpoint` | `ErrUnknownEndpoint` | 404 | no |
+| `not_cached` | `ErrNotCached` | 504 | no |
 | `not_found` | `ErrNotFound` | 404 | no |
 | `private_or_unavailable` | `ErrPrivateOrUnavailable` | 403 | no |
 | `no_transcript` | `ErrNoTranscript` | 404 | no |
@@ -626,6 +627,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_playlist` | Playlist by link |
 | `search` | Search by query |
 | `call_endpoint` | Call any endpoint |
+| `batch` | Several inputs in one call |
 | `search_docs` | Search the docs |
 | `read_doc` | Read a docs page |
 | `get_account` | Get account balance |

@@ -29908,6 +29908,10 @@ type APIKeysCreateParams struct {
 	// Optional (left out unless set: Value or Null). Default: none; made with an API key, that key's own (a key
 	// never creates a looser one).
 	SpendLimit Optional[SpendLimit]
+	// Optional (left out unless set: Value or Null). Credits: an MCP call that could cost more than this asks the
+	// person to confirm first, or stops free in a client that can't ask unless the call sets max_credits. Default:
+	// the creating key's (none from the dashboard); a key with one can't set it higher or remove it.
+	ConfirmAbove Optional[int]
 	// Optional (left out unless set: Value or Null). RFC 3339, in the future. Default: never; made with an API key,
 	// that key's expiry (never later). Format: date-time.
 	ExpiresAt Optional[string]
@@ -29922,6 +29926,7 @@ func (p APIKeysCreateParams) body() map[string]any {
 	p.Mode.put(body, "mode")
 	p.Scopes.put(body, "scopes")
 	p.SpendLimit.put(body, "spend_limit")
+	p.ConfirmAbove.put(body, "confirm_above")
 	p.ExpiresAt.put(body, "expires_at")
 	p.IPAllowlist.put(body, "ip_allowlist")
 	return body
@@ -29955,6 +29960,9 @@ type APIKeysUpdateParams struct {
 	Scopes Optional[[]string]
 	// Optional (left out unless set: Value or Null). New spend limit; null removes it.
 	SpendLimit Optional[SpendLimit]
+	// Optional (left out unless set: Value or Null). New confirmation threshold in credits; null removes it. A key
+	// with one of its own can't set it higher or remove it.
+	ConfirmAbove Optional[int]
 	// Optional (left out unless set: Value or Null). New expiry (RFC 3339, in the future); null: never expires.
 	// Format: date-time.
 	ExpiresAt Optional[string]
@@ -29967,6 +29975,7 @@ func (p APIKeysUpdateParams) body() map[string]any {
 	p.Name.put(body, "name")
 	p.Scopes.put(body, "scopes")
 	p.SpendLimit.put(body, "spend_limit")
+	p.ConfirmAbove.put(body, "confirm_above")
 	p.ExpiresAt.put(body, "expires_at")
 	p.IPAllowlist.put(body, "ip_allowlist")
 	return body

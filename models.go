@@ -8426,6 +8426,9 @@ type APIKey struct {
 	Scopes []string `json:"scopes"`
 	// The key's spend limit and what it used this interval; null when the key has none.
 	SpendLimit *SpendLimitState `json:"spend_limit"`
+	// Credits: an MCP call that could cost more than this asks the person to confirm first in a client that can ask
+	// (MCP elicitation), and in one that can't stops free unless the call sets max_credits. Null: none asks.
+	ConfirmAbove *int64 `json:"confirm_above"`
 	// When the key stops working, RFC 3339 UTC; null when it never expires. Format: date-time.
 	ExpiresAt *string `json:"expires_at"`
 	// IP addresses or CIDR ranges (IPv4 or IPv6) the key works from; [] = any.
@@ -8896,6 +8899,9 @@ type APIKeyCreated struct {
 	Scopes []string `json:"scopes"`
 	// The key's spend limit and what it used this interval; null when the key has none.
 	SpendLimit *SpendLimitState `json:"spend_limit"`
+	// Credits: an MCP call that could cost more than this asks the person to confirm first in a client that can ask
+	// (MCP elicitation), and in one that can't stops free unless the call sets max_credits. Null: none asks.
+	ConfirmAbove *int64 `json:"confirm_above"`
 	// When the key stops working, RFC 3339 UTC; null when it never expires. Format: date-time.
 	ExpiresAt *string `json:"expires_at"`
 	// IP addresses or CIDR ranges (IPv4 or IPv6) the key works from; [] = any.
@@ -8951,6 +8957,9 @@ type APIKeyRevoked struct {
 	Scopes []string `json:"scopes"`
 	// The key's spend limit and what it used this interval; null when the key has none.
 	SpendLimit *SpendLimitState `json:"spend_limit"`
+	// Credits: an MCP call that could cost more than this asks the person to confirm first in a client that can ask
+	// (MCP elicitation), and in one that can't stops free unless the call sets max_credits. Null: none asks.
+	ConfirmAbove *int64 `json:"confirm_above"`
 	// When the key stops working, RFC 3339 UTC; null when it never expires. Format: date-time.
 	ExpiresAt *string `json:"expires_at"`
 	// IP addresses or CIDR ranges (IPv4 or IPv6) the key works from; [] = any.
