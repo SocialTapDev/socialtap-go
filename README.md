@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.666.59). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.672.59). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -212,7 +212,10 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `google.search_advertisers` | `client.Google.SearchAdvertisers.List()` | 1 credit |
 | `google.search_suggestions` | `client.Google.SearchSuggestions.List()` | 1 credit |
 | `googlemaps.place` | `client.GoogleMaps.Place.Get()` | 1 credit |
+| `googlemaps.place_photos` | `client.GoogleMaps.PlacePhotos.List()` | 1 credit |
+| `googlemaps.place_posts` | `client.GoogleMaps.PlacePosts.List()` | 1 credit |
 | `googlemaps.place_reviews` | `client.GoogleMaps.PlaceReviews.List()` | 1 credit |
+| `googlemaps.search_places` | `client.GoogleMaps.SearchPlaces.List()` | 1 credit |
 | `hackernews.comment` | `client.HackerNews.Comment.Get()` | 1 credit |
 | `hackernews.comments` | `client.HackerNews.Comments.List()` | 1 credit |
 | `hackernews.feed_stories` | `client.HackerNews.FeedStories.List()` | 1 credit |
@@ -655,18 +658,19 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_community_posts` | Community posts |
 | `list_playlist_posts` | Playlist posts |
 | `list_hashtag_posts` | Hashtag posts |
+| `list_place_posts` | Place posts |
 | `list_sound_posts` | Sound posts |
 | `list_top_posts` | Top posts |
 | `list_trending_posts` | Trending posts |
 | `list_channel_posts` | Channel posts of a profile |
 | `list_liked_posts` | Liked posts of a profile |
-| `list_place_posts` | Place posts |
 | `list_reels` | Reels of a profile |
 | `list_community_recent_posts` | Community recent posts |
 | `list_effect_posts` | Effect posts |
 | `list_feed_posts` | Feed posts |
 | `list_photos` | Photos of a profile |
 | `list_pins` | Pins of a profile |
+| `list_place_photos` | Place photos |
 | `list_playlist_stories` | Playlist stories |
 | `list_playlist_tracks` | Playlist tracks |
 | `list_podcast_episodes` | Podcast episodes |

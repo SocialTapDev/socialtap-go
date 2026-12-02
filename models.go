@@ -5245,6 +5245,33 @@ type FandomPostSpecific struct {
 	Links []string `json:"links"`
 }
 
+type GoogleMapsPostSpecific struct {
+	// Posted by the business itself (from its Google Business Profile); false for a visitor's photo or Google's
+	// Street View; null when Google doesn't say.
+	IsByOwner *bool `json:"is_by_owner"`
+	// Latitude of where the photo or video was taken, as Google places it; null when unknown.
+	Latitude *float64 `json:"latitude"`
+	// Longitude of where the photo or video was taken, as Google places it; null when unknown.
+	Longitude *float64 `json:"longitude"`
+	// When the owner's event begins or offer becomes valid, RFC 3339 UTC; null for a photo or a plain update.
+	// Format: date-time.
+	StartsAt *string `json:"starts_at"`
+	// When the owner's event ends or offer expires, RFC 3339 UTC; null for a photo or a plain update. Format:
+	// date-time.
+	EndsAt *string `json:"ends_at"`
+	// What the update's button does: book, order, shop, learn_more, view_offer or call. New values may be added;
+	// null when it has none. Known values: book, order, shop, learn_more, view_offer, call.
+	ActionType *string `json:"action_type"`
+	// The update's button as Google words it in English, such as Learn more or Call now.
+	ActionLabel *string `json:"action_label"`
+	// The number the update's Call now button dials, in E.164 form (+15123910011).
+	Phone *string `json:"phone"`
+	// The offer's coupon code, when the owner gave one.
+	CouponCode *string `json:"coupon_code"`
+	// The offer's terms and conditions, as the owner wrote them.
+	OfferTerms *string `json:"offer_terms"`
+}
+
 type PostPlatformSpecific struct {
 	// A TikTok post's own fields.
 	Tiktok *TikTokPostSpecific `json:"tiktok,omitempty"`
@@ -5294,6 +5321,8 @@ type PostPlatformSpecific struct {
 	Cosmos *CosmosPostSpecific `json:"cosmos,omitempty"`
 	// A Fandom Discussions post's own fields.
 	Fandom *FandomPostSpecific `json:"fandom,omitempty"`
+	// A Google Maps photo's, video's or owner's update's own fields.
+	Googlemaps *GoogleMapsPostSpecific `json:"googlemaps,omitempty"`
 }
 
 // Post is the post resource: Public posts (videos, reels, shorts, photos, carousels, tweets and text) with their

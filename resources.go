@@ -9748,6 +9748,174 @@ func (s *GoogleMapsPlaceService) Get(ctx context.Context, params GoogleMapsPlace
 	return get[Place](ctx, s.t, "/v1/googlemaps/place", params.query(), opts)
 }
 
+// GoogleMapsPlacePhotosParams are the params of googlemaps.place_photos (GET /v1/googlemaps/place_photos).
+type GoogleMapsPlacePhotosParams struct {
+	// Required. A Google Maps place link (google.com/maps/place/…, maps.app.goo.gl/… share links,
+	// maps.google.com/?cid=…, g.page/…), or the place's ID: a place ID (ChIJ…), feature ID (0x…:0x…) or CID. At most
+	// 2048 characters. Example: https://maps.google.com/?cid=3545819340560108778
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 10. Default: 10.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p GoogleMapsPlacePhotosParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting googlemaps.place_photos with these params (set its optional members on the
+// result).
+func (p GoogleMapsPlacePhotosParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "googlemaps.place_photos", Params: params}
+}
+
+// GoogleMapsPlacePhotosService is googlemaps.place_photos: Place photos and videos at full size, with dates.
+type GoogleMapsPlacePhotosService struct{ t *transport }
+
+// List fetches one page of googlemaps.place_photos: Place photos and videos at full size, with dates.
+//
+// Returns a Google Maps place's photos, videos and Street View panoramas, page by page, from its Maps link,
+// share link, place ID, feature ID or CID. Each comes at full size with a video's stream and length, the hour it
+// was added, where it was taken and whether the business posted it.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 10 items per page (Google's order for the place's photos (its All tab), not by date);
+// `page.next_cursor` continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *GoogleMapsPlacePhotosService) List(ctx context.Context, params GoogleMapsPlacePhotosParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/googlemaps/place_photos", params.query(), opts)
+}
+
+// Iterate walks every page of googlemaps.place_photos, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *GoogleMapsPlacePhotosService) Iterate(ctx context.Context, params GoogleMapsPlacePhotosParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/googlemaps/place_photos", params.query(), 1, guards, opts)
+}
+
+// GoogleMapsPlacePostsParams are the params of googlemaps.place_posts (GET /v1/googlemaps/place_posts).
+type GoogleMapsPlacePostsParams struct {
+	// Required. A Google Maps place link (google.com/maps/place/…, maps.app.goo.gl/… share links,
+	// maps.google.com/?cid=…, g.page/…), or the place's ID: a place ID (ChIJ…), feature ID (0x…:0x…) or CID. At most
+	// 2048 characters. Example: ChIJYaVdffBYwokRnTOoCzCq9mE
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 10. Default: 10.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p GoogleMapsPlacePostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting googlemaps.place_posts with these params (set its optional members on the
+// result).
+func (p GoogleMapsPlacePostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "googlemaps.place_posts", Params: params}
+}
+
+// GoogleMapsPlacePostsService is googlemaps.place_posts: A business's owner posts, events and offers.
+type GoogleMapsPlacePostsService struct{ t *transport }
+
+// List fetches one page of googlemaps.place_posts: A business's owner posts, events and offers.
+//
+// Returns the updates a business posts on its Google Maps profile, newest first, from its Maps link, share link,
+// place ID, feature ID or CID. Each has its text, pictures or video, the exact time it was posted, its button
+// and link, an event's or offer's dates and an offer's coupon code and terms.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 10 items per page (newest first); `page.next_cursor` continues the list. An empty page with
+// has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *GoogleMapsPlacePostsService) List(ctx context.Context, params GoogleMapsPlacePostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/googlemaps/place_posts", params.query(), opts)
+}
+
+// Iterate walks every page of googlemaps.place_posts, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *GoogleMapsPlacePostsService) Iterate(ctx context.Context, params GoogleMapsPlacePostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	return iterate[Post](ctx, s.t, "/v1/googlemaps/place_posts", params.query(), 1, guards, opts)
+}
+
 // GoogleMapsPlaceReviewsSort is a value of googlemaps.place_reviews's sort param.
 type GoogleMapsPlaceReviewsSort string
 
@@ -9882,15 +10050,143 @@ func (s *GoogleMapsPlaceReviewsService) Iterate(ctx context.Context, params Goog
 	return iterate[Review](ctx, s.t, "/v1/googlemaps/place_reviews", params.query(), 1, guards, opts)
 }
 
+// GoogleMapsSearchPlacesParams are the params of googlemaps.search_places (GET /v1/googlemaps/search_places).
+type GoogleMapsSearchPlacesParams struct {
+	// Required. What to look for, as typed into Google Maps: a kind of place (pizza, dentist), a business's name or
+	// an address. Or a Maps search link (google.com/maps/search/<query>/@<lat>,<lng>,<zoom>z,
+	// /maps/search/?api=1&query=<query>). At most 500 characters. Example: pizza
+	Query string
+	// Where to search, as you would name it on a map: a city, neighborhood, postcode or address (Austin, TX; Milano,
+	// Italy). Every search needs location, or lat and lng. At most 200 characters. Example: Austin, TX
+	Location *string
+	// Latitude of the map's center, in degrees, with lng: Google ranks places on that map. Instead of location.
+	// Range: -90 to 90. Example: 40.7222
+	Lat *float64
+	// Longitude of the map's center, in degrees, with lat. Range: -180 to 180. Example: -73.9874
+	Lng *float64
+	// The map's zoom around lat and lng, as in Maps links: 10 a city, 14 a district, 17 a few streets. A smaller map
+	// lists places closer to its center. Range: 3 to 21. Default: 14. Example: 14
+	Zoom *int
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). The language of the
+	// places' categories, hours and attributes: a BCP-47 tag such as en, de or ja (Google's hl). Default: en.
+	// Example: en
+	Lang *string
+	// Region: an ISO 3166-1 alpha-2 country code such as US or BR (case-insensitive). The country Google answers for
+	// (its gl): an ISO 3166-1 alpha-2 code such as US or DE. Default: US. Example: US
+	Country *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 20. Default: 20.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p GoogleMapsSearchPlacesParams) query() url.Values {
+	q := url.Values{}
+	q.Set("query", p.Query)
+	if p.Location != nil {
+		q.Set("location", *p.Location)
+	}
+	if p.Lat != nil {
+		q.Set("lat", strconv.FormatFloat(*p.Lat, 'f', -1, 64))
+	}
+	if p.Lng != nil {
+		q.Set("lng", strconv.FormatFloat(*p.Lng, 'f', -1, 64))
+	}
+	if p.Zoom != nil {
+		q.Set("zoom", strconv.Itoa(*p.Zoom))
+	}
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Country != nil {
+		q.Set("country", *p.Country)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting googlemaps.search_places with these params (set its optional members on
+// the result).
+func (p GoogleMapsSearchPlacesParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "googlemaps.search_places", Params: params}
+}
+
+// GoogleMapsSearchPlacesService is googlemaps.search_places: Businesses by keyword and location, with ratings.
+type GoogleMapsSearchPlacesService struct{ t *transport }
+
+// List fetches one page of googlemaps.search_places: Businesses by keyword and location, with ratings.
+//
+// Returns the places a Google Maps search lists for your words in a location or around a point, in Google's
+// order. Each has its place ID, address, coordinates, phone, website, categories, rating and review count,
+// weekly hours, photos and whether it is claimed or closed. A search for one business's name returns that place
+// alone.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 20 items per page (Google Maps' ranking for the map: most relevant first); `page.next_cursor`
+// continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *GoogleMapsSearchPlacesService) List(ctx context.Context, params GoogleMapsSearchPlacesParams, opts ...Option) (*ListResponse[Place], error) {
+	return list[Place](ctx, s.t, "/v1/googlemaps/search_places", params.query(), opts)
+}
+
+// Iterate walks every page of googlemaps.search_places, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *GoogleMapsSearchPlacesService) Iterate(ctx context.Context, params GoogleMapsSearchPlacesParams, guards IterateOptions, opts ...Option) *Pager[Place] {
+	return iterate[Place](ctx, s.t, "/v1/googlemaps/search_places", params.query(), 1, guards, opts)
+}
+
 // GoogleMapsService groups the Google Maps endpoints. Places from Google Maps: a business, landmark or area by
 // its Maps link, place ID or CID, with its address, coordinates, phone, website, categories, rating and star
-// counts, opening hours, photos and whether it is claimed or closed, and its reviews with their exact dates,
-// stars, photos and the owner's replies.
+// counts, opening hours, photos and whether it is claimed or closed. Its reviews come with their exact dates,
+// stars, photos and the owner's replies, and its photos and videos as posts, at full size, with the hour each
+// was added.
 type GoogleMapsService struct {
 	// Place is googlemaps.place: Business details, rating, hours and star counts.
 	Place *GoogleMapsPlaceService
+	// PlacePhotos is googlemaps.place_photos: Place photos and videos at full size, with dates.
+	PlacePhotos *GoogleMapsPlacePhotosService
+	// PlacePosts is googlemaps.place_posts: A business's owner posts, events and offers.
+	PlacePosts *GoogleMapsPlacePostsService
 	// PlaceReviews is googlemaps.place_reviews: Place reviews with exact dates, photos and replies.
 	PlaceReviews *GoogleMapsPlaceReviewsService
+	// SearchPlaces is googlemaps.search_places: Businesses by keyword and location, with ratings.
+	SearchPlaces *GoogleMapsSearchPlacesService
 }
 
 // HackerNewsCommentParams are the params of hackernews.comment (GET /v1/hackernews/comment).
