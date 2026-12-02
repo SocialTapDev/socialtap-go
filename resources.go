@@ -30022,8 +30022,8 @@ type RequestsListParams struct {
 	APIKeyID *string
 	// Query param. ok (answered with data), error (any failure), or one error code (not_found).
 	Outcome *string
-	// Query param. Only requests that reached the API this way: rest (an HTTP request), mcp (an MCP tool call) or
-	// job (a request of a job). Known values: rest, mcp, job.
+	// Query param. Only requests that reached the API this way: rest (an HTTP request), mcp (an MCP tool call), job
+	// (a request of a job) or monitor (a monitor's run). Known values: rest, mcp, job, monitor.
 	Surface *string
 	// Query param. Made at or after: RFC 3339 or a date (UTC).
 	Since *string
@@ -30555,6 +30555,400 @@ func (s *JobsService) CreateAndWait(ctx context.Context, params JobsCreateParams
 		out.Results = append(out.Results, item)
 	}
 	return out, nil
+}
+
+// MonitorsRunsListParams are the params of monitors.runs.list (GET /v1/monitors/{id}/runs).
+type MonitorsRunsListParams struct {
+	// Query param. Only runs in this status. Known values: running, succeeded, failed.
+	Status *string
+	// Query param. Runs per page. Default: the maximum.
+	Limit *int
+	// Query param. page.next_cursor of the previous page; omit to start from the newest.
+	Cursor *string
+}
+
+func (p MonitorsRunsListParams) query() url.Values {
+	q := url.Values{}
+	if p.Status != nil {
+		q.Set("status", *p.Status)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// MonitorsRunsService is the monitors.runs routes (monitors.runs.list).
+type MonitorsRunsService struct{ t *transport }
+
+// List fetches one page of monitors.runs.list: List a monitor's runs, newest first.
+//
+// Returns a monitor's runs, newest first, each with what it found, its credits and its error. Kept
+// {runs_retention_s}.
+//
+// Free; needs an API key with the `jobs:read` scope (GET /v1/monitors/{id}/runs).
+//
+// One page; `page.next_cursor` continues the list (or use iterate).
+func (s *MonitorsRunsService) List(ctx context.Context, id string, params MonitorsRunsListParams, opts ...Option) (*RouteListResponse[MonitorRun], error) {
+	return callList[MonitorRun](ctx, s.t, "GET", "/v1/monitors/"+url.PathEscape(id)+"/runs", params.query(), nil, false, opts)
+}
+
+// Iterate walks every page of monitors.runs.list (starting at params.Cursor when set): `for item, err := range
+// pager.All()`. Guard: MaxPages.
+func (s *MonitorsRunsService) Iterate(ctx context.Context, id string, params MonitorsRunsListParams, guards IterateOptions, opts ...Option) *RoutePager[MonitorRun] {
+	return iterateRoute[MonitorRun](ctx, s.t, "/v1/monitors/"+url.PathEscape(id)+"/runs", params.query(), guards, opts)
+}
+
+// MonitorsChangesListParams are the params of monitors.changes.list (GET /v1/monitors/{id}/changes).
+type MonitorsChangesListParams struct {
+	// Query param. Only changes detected after this time (RFC 3339): what happened since you last looked. Format:
+	// date-time.
+	Since *string
+	// Query param. Only changes of this kind. Known values: new, changed.
+	Kind *string
+	// Query param. Changes per page. Default: the maximum.
+	Limit *int
+	// Query param. page.next_cursor of the previous page; omit to start from the newest.
+	Cursor *string
+}
+
+func (p MonitorsChangesListParams) query() url.Values {
+	q := url.Values{}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Kind != nil {
+		q.Set("kind", *p.Kind)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// MonitorsChangesService is the monitors.changes routes (monitors.changes.list).
+type MonitorsChangesService struct{ t *transport }
+
+// List fetches one page of monitors.changes.list: List what a monitor found, newest first.
+//
+// Returns a monitor's changes, newest first: each new item, and each item whose watched fields changed, with the
+// item as that run read it. since returns what was found after a time (what happened since you last looked).
+// Kept {changes_retention_s}.
+//
+// Free; needs an API key with the `jobs:read` scope (GET /v1/monitors/{id}/changes).
+//
+// One page; `page.next_cursor` continues the list (or use iterate).
+func (s *MonitorsChangesService) List(ctx context.Context, id string, params MonitorsChangesListParams, opts ...Option) (*RouteListResponse[MonitorChange], error) {
+	return callList[MonitorChange](ctx, s.t, "GET", "/v1/monitors/"+url.PathEscape(id)+"/changes", params.query(), nil, false, opts)
+}
+
+// Iterate walks every page of monitors.changes.list (starting at params.Cursor when set): `for item, err :=
+// range pager.All()`. Guard: MaxPages.
+func (s *MonitorsChangesService) Iterate(ctx context.Context, id string, params MonitorsChangesListParams, guards IterateOptions, opts ...Option) *RoutePager[MonitorChange] {
+	return iterateRoute[MonitorChange](ctx, s.t, "/v1/monitors/"+url.PathEscape(id)+"/changes", params.query(), guards, opts)
+}
+
+// MonitorsCreateParams are the params of monitors.create (POST /v1/monitors).
+type MonitorsCreateParams struct {
+	// Required. The endpoint ID (youtube.posts, instagram.profile): a list (each run finds new items) or a single
+	// item (each run checks its watched fields). Its reference page says whether it can be monitored.
+	Endpoint string
+	// Required. The endpoint's query params, as you would send them to it (strings, numbers or booleans). Leave out
+	// cursor and fields.
+	Params map[string]any
+	// Required. Seconds between runs: whole minutes, from 5 minutes (1 hour until the account has paid) to 30 days.
+	// Each run is charged as one request of the endpoint per page it reads.
+	IntervalS int
+	// Optional (left out unless set: Value or Null). Your label for it.
+	Name Optional[string]
+	// Optional (left out unless set: Value or Null). Fields to watch: on a list, changes to items already seen are
+	// reported too; a single item needs at least one. Up to 16.
+	Watch Optional[[]MonitorWatchRule]
+	// Optional (left out unless set: Value or Null). baseline (default): the first run only remembers what is there.
+	// report: it reports every item it finds as new. Known values: baseline, report.
+	FirstRun Optional[string]
+	// Optional (left out unless set: Value or Null). Lists only: the most pages a run reads, walking on only while
+	// every item of a page is new (default 1). Each page is charged.
+	PagesPerRun Optional[int]
+	// Optional (left out unless set: Value or Null). Accept a cached answer up to this many seconds old (free), like
+	// the endpoints' max_age. Default: always fresh.
+	MaxAge Optional[int]
+	// Optional (left out unless set: Value or Null). An https URL that receives this monitor's events
+	// (monitor.changed, monitor.paused), signed per Standard Webhooks: the monitor's own webhook, deleted with it.
+	WebhookURL Optional[string]
+	// Optional (left out unless set: Value or Null). The secret that signs its webhook (whsec_ and 24 to 64 random
+	// bytes, base64). Default: one SocialTap makes, shown only in this answer.
+	WebhookSecret Optional[string]
+	// Optional (left out unless set: Value or Null). Email the account's owner what it finds, at most once per 1
+	// hour (default false).
+	Email Optional[bool]
+	// Optional (left out unless set: Value or Null). Up to 16 string pairs of your own, returned with the monitor
+	// and in its events.
+	Metadata Optional[map[string]string]
+}
+
+func (p MonitorsCreateParams) body() map[string]any {
+	body := map[string]any{}
+	body["endpoint"] = p.Endpoint
+	body["params"] = p.Params
+	body["interval_s"] = p.IntervalS
+	p.Name.put(body, "name")
+	p.Watch.put(body, "watch")
+	p.FirstRun.put(body, "first_run")
+	p.PagesPerRun.put(body, "pages_per_run")
+	p.MaxAge.put(body, "max_age")
+	p.WebhookURL.put(body, "webhook_url")
+	p.WebhookSecret.put(body, "webhook_secret")
+	p.Email.put(body, "email")
+	p.Metadata.put(body, "metadata")
+	return body
+}
+
+// MonitorsListParams are the params of monitors.list (GET /v1/monitors).
+type MonitorsListParams struct {
+	// Query param. Only monitors in this status. Known values: active, paused.
+	Status *string
+	// Query param. Only monitors of this endpoint ID.
+	Endpoint *string
+	// Query param. Monitors per page. Default: the maximum.
+	Limit *int
+	// Query param. page.next_cursor of the previous page; omit to start from the newest.
+	Cursor *string
+}
+
+func (p MonitorsListParams) query() url.Values {
+	q := url.Values{}
+	if p.Status != nil {
+		q.Set("status", *p.Status)
+	}
+	if p.Endpoint != nil {
+		q.Set("endpoint", *p.Endpoint)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// MonitorsUpdateParams are the params of monitors.update (PATCH /v1/monitors/{id}).
+type MonitorsUpdateParams struct {
+	// Optional (left out unless set: Value or Null). Your label; an empty string removes it.
+	Name Optional[string]
+	// Optional (left out unless set: Value or Null). Seconds between runs (as on create).
+	IntervalS Optional[int]
+	// Optional (left out unless set: Value or Null). Replaces the watched fields. A newly watched field is compared
+	// from its first value.
+	Watch Optional[[]MonitorWatchRule]
+	// Optional (left out unless set: Value or Null). Lists only: the most pages a run reads.
+	PagesPerRun Optional[int]
+	// Optional (left out unless set: Value or Null). Seconds a cached answer may be old; 0 for always fresh.
+	MaxAge Optional[int]
+	// Optional (left out unless set: Value or Null). paused stops its runs; active resumes it, from the key (or the
+	// dashboard) that resumes it. Known values: active, paused.
+	Status Optional[string]
+	// Optional (left out unless set: Value or Null). Its own webhook's URL; an empty string removes the webhook.
+	WebhookURL Optional[string]
+	// Optional (left out unless set: Value or Null). A new signing secret of yours (whsec_…); the previous one keeps
+	// signing for an hour.
+	WebhookSecret Optional[string]
+	// Optional (left out unless set: Value or Null). Email the owner what it finds.
+	Email Optional[bool]
+	// Optional (left out unless set: Value or Null). Replaces your metadata; left out, it stays.
+	Metadata Optional[map[string]string]
+}
+
+func (p MonitorsUpdateParams) body() map[string]any {
+	body := map[string]any{}
+	p.Name.put(body, "name")
+	p.IntervalS.put(body, "interval_s")
+	p.Watch.put(body, "watch")
+	p.PagesPerRun.put(body, "pages_per_run")
+	p.MaxAge.put(body, "max_age")
+	p.Status.put(body, "status")
+	p.WebhookURL.put(body, "webhook_url")
+	p.WebhookSecret.put(body, "webhook_secret")
+	p.Email.put(body, "email")
+	p.Metadata.put(body, "metadata")
+	return body
+}
+
+// MonitorsRunParams are the params of monitors.run (POST /v1/monitors/{id}/run).
+type MonitorsRunParams struct {
+	// Query param. Seconds to wait for the run to end before answering: the run as it is then.
+	Wait *int
+}
+
+func (p MonitorsRunParams) query() url.Values {
+	q := url.Values{}
+	if p.Wait != nil {
+		q.Set("wait", strconv.Itoa(*p.Wait))
+	}
+	return q
+}
+
+// MonitorsService is the monitors routes (monitors.create, monitors.list, monitors.get, monitors.update, monitors.delete, monitors.run).
+type MonitorsService struct {
+	t *transport
+	// Runs is the monitors.runs routes (monitors.runs.list).
+	Runs *MonitorsRunsService
+	// Changes is the monitors.changes routes (monitors.changes.list).
+	Changes *MonitorsChangesService
+}
+
+// Create calls monitors.create: Create a monitor.
+//
+// Runs an endpoint on a schedule and records what changed: on a list, the items it hadn't seen (and changes to
+// watched fields of those it had); on a single item, its watched fields. Each run is charged as a direct request
+// of the endpoint, per page it reads; failed runs are free. Read what it finds with GET
+// /v1/monitors/{id}/changes, the monitor.changed event, its own webhook_url or email. Its first run starts at
+// once; later runs keep to its interval, aligned to the clock (POST /v1/monitors/{id}/run runs it now). An
+// account has at most {max_monitors} monitors ({unpaid_max_monitors} until it has paid).
+//
+// Free; needs an API key with the `jobs` scope (POST /v1/monitors).
+//
+// Sends an Idempotency-Key (yours, or a new UUID reused by this call's retries), so it is retried like a GET and
+// a retry never repeats the work.
+func (s *MonitorsService) Create(ctx context.Context, params MonitorsCreateParams, opts ...Option) (*RouteResponse[Monitor], error) {
+	return call[Monitor](ctx, s.t, "POST", "/v1/monitors", nil, params.body(), true, opts)
+}
+
+// List fetches one page of monitors.list: List monitors, newest first.
+//
+// Returns the account's monitors, newest first, each with its latest run.
+//
+// Free; needs an API key with the `jobs:read` scope (GET /v1/monitors).
+//
+// One page; `page.next_cursor` continues the list (or use iterate).
+func (s *MonitorsService) List(ctx context.Context, params MonitorsListParams, opts ...Option) (*RouteListResponse[Monitor], error) {
+	return callList[Monitor](ctx, s.t, "GET", "/v1/monitors", params.query(), nil, false, opts)
+}
+
+// Iterate walks every page of monitors.list (starting at params.Cursor when set): `for item, err := range
+// pager.All()`. Guard: MaxPages.
+func (s *MonitorsService) Iterate(ctx context.Context, params MonitorsListParams, guards IterateOptions, opts ...Option) *RoutePager[Monitor] {
+	return iterateRoute[Monitor](ctx, s.t, "/v1/monitors", params.query(), guards, opts)
+}
+
+// Get calls monitors.get: Get a monitor.
+//
+// Returns a monitor with its latest run and totals.
+//
+// Free; needs an API key with the `jobs:read` scope (GET /v1/monitors/{id}).
+func (s *MonitorsService) Get(ctx context.Context, id string, opts ...Option) (*RouteResponse[Monitor], error) {
+	return call[Monitor](ctx, s.t, "GET", "/v1/monitors/"+url.PathEscape(id), nil, nil, false, opts)
+}
+
+// Update calls monitors.update: Update, pause or resume a monitor.
+//
+// Changes a monitor's interval, watched fields, webhook, email or metadata, or pauses and resumes it (status);
+// fields left out keep their value. Its endpoint and params never change: create another monitor. Resuming it
+// binds it to the key (or dashboard) that resumed it.
+//
+// Free; needs an API key with the `jobs` scope (PATCH /v1/monitors/{id}).
+func (s *MonitorsService) Update(ctx context.Context, id string, params MonitorsUpdateParams, opts ...Option) (*RouteResponse[Monitor], error) {
+	return call[Monitor](ctx, s.t, "PATCH", "/v1/monitors/"+url.PathEscape(id), nil, params.body(), false, opts)
+}
+
+// Delete calls monitors.delete: Delete a monitor.
+//
+// Deletes a monitor, its runs, its changes and its own webhook. A run in progress finishes and is charged.
+//
+// Free; needs an API key with the `jobs` scope (DELETE /v1/monitors/{id}).
+func (s *MonitorsService) Delete(ctx context.Context, id string, opts ...Option) (*RouteResponse[Deleted], error) {
+	return call[Deleted](ctx, s.t, "DELETE", "/v1/monitors/"+url.PathEscape(id), nil, nil, false, opts)
+}
+
+// Run calls monitors.run: Run a monitor now.
+//
+// Starts a run now, charged like a scheduled one; the schedule doesn't move. A monitor runs one run at a time:
+// while one is running, the answer is that run. wait waits for it to end.
+//
+// Free; needs an API key with the `jobs` scope (POST /v1/monitors/{id}/run).
+//
+// It may answer 202 (accepted: the work continues) with the same body; the result's status tells.
+//
+// Sends an Idempotency-Key (yours, or a new UUID reused by this call's retries), so it is retried like a GET and
+// a retry never repeats the work.
+func (s *MonitorsService) Run(ctx context.Context, id string, params MonitorsRunParams, opts ...Option) (*RouteResponse[MonitorRun], error) {
+	return call[MonitorRun](ctx, s.t, "POST", "/v1/monitors/"+url.PathEscape(id)+"/run", params.query(), nil, true, opts)
+}
+
+// MonitorRunsChangesListParams are the params of monitor_runs.changes.list (GET /v1/monitor_runs/{id}/changes).
+type MonitorRunsChangesListParams struct {
+	// Query param. Changes per page. Default: the maximum.
+	Limit *int
+	// Query param. page.next_cursor of the previous page; omit to start from the first.
+	Cursor *string
+}
+
+func (p MonitorRunsChangesListParams) query() url.Values {
+	q := url.Values{}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// MonitorRunsChangesService is the monitor_runs.changes routes (monitor_runs.changes.list).
+type MonitorRunsChangesService struct{ t *transport }
+
+// List fetches one page of monitor_runs.changes.list: List a run's changes.
+//
+// Returns the changes one run found, in the order it found them.
+//
+// Free; needs an API key with the `jobs:read` scope (GET /v1/monitor_runs/{id}/changes).
+//
+// One page; `page.next_cursor` continues the list (or use iterate).
+func (s *MonitorRunsChangesService) List(ctx context.Context, id string, params MonitorRunsChangesListParams, opts ...Option) (*RouteListResponse[MonitorChange], error) {
+	return callList[MonitorChange](ctx, s.t, "GET", "/v1/monitor_runs/"+url.PathEscape(id)+"/changes", params.query(), nil, false, opts)
+}
+
+// Iterate walks every page of monitor_runs.changes.list (starting at params.Cursor when set): `for item, err :=
+// range pager.All()`. Guard: MaxPages.
+func (s *MonitorRunsChangesService) Iterate(ctx context.Context, id string, params MonitorRunsChangesListParams, guards IterateOptions, opts ...Option) *RoutePager[MonitorChange] {
+	return iterateRoute[MonitorChange](ctx, s.t, "/v1/monitor_runs/"+url.PathEscape(id)+"/changes", params.query(), guards, opts)
+}
+
+// MonitorRunsGetParams are the params of monitor_runs.get (GET /v1/monitor_runs/{id}).
+type MonitorRunsGetParams struct {
+	// Query param. Seconds to wait for the run to end before answering: the run as it is then.
+	Wait *int
+}
+
+func (p MonitorRunsGetParams) query() url.Values {
+	q := url.Values{}
+	if p.Wait != nil {
+		q.Set("wait", strconv.Itoa(*p.Wait))
+	}
+	return q
+}
+
+// MonitorRunsService is the monitor_runs routes (monitor_runs.get).
+type MonitorRunsService struct {
+	t *transport
+	// Changes is the monitor_runs.changes routes (monitor_runs.changes.list).
+	Changes *MonitorRunsChangesService
+}
+
+// Get calls monitor_runs.get: Get a monitor run (free to poll).
+//
+// Returns one run of a monitor. Polling is free, and wait long-polls until it ends.
+//
+// Free; needs an API key with the `jobs:read` scope (GET /v1/monitor_runs/{id}).
+func (s *MonitorRunsService) Get(ctx context.Context, id string, params MonitorRunsGetParams, opts ...Option) (*RouteResponse[MonitorRun], error) {
+	return call[MonitorRun](ctx, s.t, "GET", "/v1/monitor_runs/"+url.PathEscape(id), params.query(), nil, false, opts)
 }
 
 // WebhookEndpointsDeliveriesListParams are the params of webhook_endpoints.deliveries.list (GET /v1/webhook_endpoints/{id}/deliveries).

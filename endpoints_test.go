@@ -567,7 +567,7 @@ func TestEventTypedData(t *testing.T) {
 func TestRouteAccountGet(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"api_key\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"available\":1,\"balance\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"email\":\"x\",\"free_credits_skipped\":\"disposable_address\",\"id\":\"x\",\"keep_response_bodies\":true,\"low_balance_threshold\":1,\"max_rps\":1,\"object\":\"account\",\"plan\":\"x\",\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"api_key\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"available\":1,\"balance\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"email\":\"x\",\"free_credits_skipped\":\"disposable_address\",\"id\":\"x\",\"keep_response_bodies\":true,\"low_balance_threshold\":1,\"max_rps\":1,\"monitor_min_interval_s\":1,\"object\":\"account\",\"plan\":\"x\",\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -599,7 +599,7 @@ func TestRouteAccountGet(t *testing.T) {
 func TestRouteAccountUpdate(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"api_key\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"available\":1,\"balance\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"email\":\"x\",\"free_credits_skipped\":\"disposable_address\",\"id\":\"x\",\"keep_response_bodies\":true,\"low_balance_threshold\":1,\"max_rps\":1,\"object\":\"account\",\"plan\":\"x\",\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"api_key\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"available\":1,\"balance\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"email\":\"x\",\"free_credits_skipped\":\"disposable_address\",\"id\":\"x\",\"keep_response_bodies\":true,\"low_balance_threshold\":1,\"max_rps\":1,\"monitor_min_interval_s\":1,\"object\":\"account\",\"plan\":\"x\",\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1587,10 +1587,443 @@ func TestRouteJobsCancel(t *testing.T) {
 	}
 }
 
+func TestRouteMonitorsCreate(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":{\"api_key_id\":\"x\",\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"email\":true,\"endpoint\":\"x\",\"first_run\":\"baseline\",\"id\":\"x\",\"interval_s\":1,\"kind\":\"list\",\"last_run\":{\"changes\":{\"changed\":1,\"new\":1},\"credits_charged\":1,\"error\":{\"charged\":true,\"code\":\"x\",\"details\":{\"k\":{}},\"doc_url\":\"x\",\"message\":\"x\",\"param\":\"x\",\"remediation\":\"x\",\"request_id\":\"x\",\"retryable\":true,\"status\":1},\"finished_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"monitor_run\",\"pages\":1,\"request_ids\":[\"x\"],\"started_at\":\"2030-01-01T00:00:00Z\",\"status\":\"running\",\"trigger\":\"schedule\"},\"max_age\":1,\"metadata\":{\"k\":\"x\"},\"name\":\"x\",\"next_run_at\":\"2030-01-01T00:00:00Z\",\"object\":\"monitor\",\"pages_per_run\":1,\"params\":{\"k\":{}},\"paused_reason\":\"user\",\"status\":\"active\",\"totals\":{\"changes\":1,\"credits_charged\":1,\"runs\":1},\"updated_at\":\"2030-01-01T00:00:00Z\",\"watch\":[{\"above\":1.5,\"below\":1.5,\"field\":\"x\",\"min_change\":1.5,\"min_change_percent\":1.5}],\"webhook_endpoint_id\":\"x\",\"webhook_secret\":\"x\",\"webhook_url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 201, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.Monitors.Create(ctx, MonitorsCreateParams{Endpoint: "x", Params: map[string]any{"k": map[string]any{}}, IntervalS: 300, Name: Value("x"), Watch: Value([]MonitorWatchRule{MonitorWatchRule{Field: "x", MinChange: Ptr(1.5), MinChangePercent: Ptr(1.5), Above: Ptr(1.5), Below: Ptr(1.5)}}), FirstRun: Value("baseline"), PagesPerRun: Value(1), MaxAge: Value(1), WebhookURL: Value("x"), WebhookSecret: Value("x"), Email: Value(true), Metadata: Value(map[string]string{"k": "x"})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	if res.StatusCode != 201 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "POST" || reqs[0].RawPath != "/v1/monitors" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); len(k) != 36 {
+		t.Errorf("idempotency key %q", k)
+	}
+	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"email\":true,\"endpoint\":\"x\",\"first_run\":\"baseline\",\"interval_s\":300,\"max_age\":1,\"metadata\":{\"k\":\"x\"},\"name\":\"x\",\"pages_per_run\":1,\"params\":{\"k\":{}},\"watch\":[{\"above\":1.5,\"below\":1.5,\"field\":\"x\",\"min_change\":1.5,\"min_change_percent\":1.5}],\"webhook_secret\":\"x\",\"webhook_url\":\"x\"}")
+}
+
+func TestRouteMonitorsList(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":[{\"api_key_id\":\"x\",\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"email\":true,\"endpoint\":\"x\",\"first_run\":\"baseline\",\"id\":\"x\",\"interval_s\":1,\"kind\":\"list\",\"last_run\":{\"changes\":{\"changed\":1,\"new\":1},\"credits_charged\":1,\"error\":{\"charged\":true,\"code\":\"x\",\"details\":{\"k\":{}},\"doc_url\":\"x\",\"message\":\"x\",\"param\":\"x\",\"remediation\":\"x\",\"request_id\":\"x\",\"retryable\":true,\"status\":1},\"finished_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"monitor_run\",\"pages\":1,\"request_ids\":[\"x\"],\"started_at\":\"2030-01-01T00:00:00Z\",\"status\":\"running\",\"trigger\":\"schedule\"},\"max_age\":1,\"metadata\":{\"k\":\"x\"},\"name\":\"x\",\"next_run_at\":\"2030-01-01T00:00:00Z\",\"object\":\"monitor\",\"pages_per_run\":1,\"params\":{\"k\":{}},\"paused_reason\":\"user\",\"status\":\"active\",\"totals\":{\"changes\":1,\"credits_charged\":1,\"runs\":1},\"updated_at\":\"2030-01-01T00:00:00Z\",\"watch\":[{\"above\":1.5,\"below\":1.5,\"field\":\"x\",\"min_change\":1.5,\"min_change_percent\":1.5}],\"webhook_endpoint_id\":\"x\",\"webhook_secret\":\"x\",\"webhook_url\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":\"end\",\"has_more\":false,\"next_cursor\":null,\"next_cursor_expires_at\":null}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.Monitors.List(ctx, MonitorsListParams{Status: Ptr("active"), Endpoint: Ptr("x"), Limit: Ptr(1), Cursor: Ptr("x")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	sameJSON(t, res.Page, string(env.Page))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "GET" || reqs[0].RawPath != "/v1/monitors" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); k != "" {
+		t.Errorf("idempotency key %q", k)
+	}
+	if got := reqs[0].Query.Get("status"); got != "active" {
+		t.Errorf("status = %q", got)
+	}
+	if got := reqs[0].Query.Get("endpoint"); got != "x" {
+		t.Errorf("endpoint = %q", got)
+	}
+	if got := reqs[0].Query.Get("limit"); got != "1" {
+		t.Errorf("limit = %q", got)
+	}
+	if got := reqs[0].Query.Get("cursor"); got != "x" {
+		t.Errorf("cursor = %q", got)
+	}
+	if len(reqs[0].Body) != 0 {
+		t.Errorf("body: %s", reqs[0].Body)
+	}
+
+	more := "{\"data\":[{\"api_key_id\":\"x\",\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"email\":true,\"endpoint\":\"x\",\"first_run\":\"baseline\",\"id\":\"x\",\"interval_s\":1,\"kind\":\"list\",\"last_run\":{\"changes\":{\"changed\":1,\"new\":1},\"credits_charged\":1,\"error\":{\"charged\":true,\"code\":\"x\",\"details\":{\"k\":{}},\"doc_url\":\"x\",\"message\":\"x\",\"param\":\"x\",\"remediation\":\"x\",\"request_id\":\"x\",\"retryable\":true,\"status\":1},\"finished_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"monitor_run\",\"pages\":1,\"request_ids\":[\"x\"],\"started_at\":\"2030-01-01T00:00:00Z\",\"status\":\"running\",\"trigger\":\"schedule\"},\"max_age\":1,\"metadata\":{\"k\":\"x\"},\"name\":\"x\",\"next_run_at\":\"2030-01-01T00:00:00Z\",\"object\":\"monitor\",\"pages_per_run\":1,\"params\":{\"k\":{}},\"paused_reason\":\"user\",\"status\":\"active\",\"totals\":{\"changes\":1,\"credits_charged\":1,\"runs\":1},\"updated_at\":\"2030-01-01T00:00:00Z\",\"watch\":[{\"above\":1.5,\"below\":1.5,\"field\":\"x\",\"min_change\":1.5,\"min_change_percent\":1.5}],\"webhook_endpoint_id\":\"x\",\"webhook_secret\":\"x\",\"webhook_url\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":null,\"has_more\":true,\"next_cursor\":\"c1.next\",\"next_cursor_expires_at\":\"2030-01-01T00:00:00Z\"}}"
+	m.reply(mockReply{text: more}, mockReply{text: reply})
+	pager := c.Monitors.Iterate(ctx, MonitorsListParams{Status: Ptr("active"), Endpoint: Ptr("x"), Limit: Ptr(1), Cursor: Ptr("x")}, IterateOptions{})
+	n := 0
+	for _, err := range pager.All() {
+		if err != nil {
+			t.Fatal(err)
+		}
+		n++
+	}
+	if n != 2 || pager.PagesFetched() != 2 || pager.StopReason() != StopEnd {
+		t.Errorf("iterate: %d items, %d pages, %q", n, pager.PagesFetched(), pager.StopReason())
+	}
+	if r := m.reqs(); r[2].Query.Get("cursor") != "c1.next" {
+		t.Errorf("cursor: %v", r[2].Query)
+	}
+}
+
+func TestRouteMonitorsGet(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":{\"api_key_id\":\"x\",\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"email\":true,\"endpoint\":\"x\",\"first_run\":\"baseline\",\"id\":\"x\",\"interval_s\":1,\"kind\":\"list\",\"last_run\":{\"changes\":{\"changed\":1,\"new\":1},\"credits_charged\":1,\"error\":{\"charged\":true,\"code\":\"x\",\"details\":{\"k\":{}},\"doc_url\":\"x\",\"message\":\"x\",\"param\":\"x\",\"remediation\":\"x\",\"request_id\":\"x\",\"retryable\":true,\"status\":1},\"finished_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"monitor_run\",\"pages\":1,\"request_ids\":[\"x\"],\"started_at\":\"2030-01-01T00:00:00Z\",\"status\":\"running\",\"trigger\":\"schedule\"},\"max_age\":1,\"metadata\":{\"k\":\"x\"},\"name\":\"x\",\"next_run_at\":\"2030-01-01T00:00:00Z\",\"object\":\"monitor\",\"pages_per_run\":1,\"params\":{\"k\":{}},\"paused_reason\":\"user\",\"status\":\"active\",\"totals\":{\"changes\":1,\"credits_charged\":1,\"runs\":1},\"updated_at\":\"2030-01-01T00:00:00Z\",\"watch\":[{\"above\":1.5,\"below\":1.5,\"field\":\"x\",\"min_change\":1.5,\"min_change_percent\":1.5}],\"webhook_endpoint_id\":\"x\",\"webhook_secret\":\"x\",\"webhook_url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.Monitors.Get(ctx, "id 1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "GET" || reqs[0].RawPath != "/v1/monitors/id%201" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); k != "" {
+		t.Errorf("idempotency key %q", k)
+	}
+	if len(reqs[0].Body) != 0 {
+		t.Errorf("body: %s", reqs[0].Body)
+	}
+}
+
+func TestRouteMonitorsUpdate(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":{\"api_key_id\":\"x\",\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"email\":true,\"endpoint\":\"x\",\"first_run\":\"baseline\",\"id\":\"x\",\"interval_s\":1,\"kind\":\"list\",\"last_run\":{\"changes\":{\"changed\":1,\"new\":1},\"credits_charged\":1,\"error\":{\"charged\":true,\"code\":\"x\",\"details\":{\"k\":{}},\"doc_url\":\"x\",\"message\":\"x\",\"param\":\"x\",\"remediation\":\"x\",\"request_id\":\"x\",\"retryable\":true,\"status\":1},\"finished_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"monitor_run\",\"pages\":1,\"request_ids\":[\"x\"],\"started_at\":\"2030-01-01T00:00:00Z\",\"status\":\"running\",\"trigger\":\"schedule\"},\"max_age\":1,\"metadata\":{\"k\":\"x\"},\"name\":\"x\",\"next_run_at\":\"2030-01-01T00:00:00Z\",\"object\":\"monitor\",\"pages_per_run\":1,\"params\":{\"k\":{}},\"paused_reason\":\"user\",\"status\":\"active\",\"totals\":{\"changes\":1,\"credits_charged\":1,\"runs\":1},\"updated_at\":\"2030-01-01T00:00:00Z\",\"watch\":[{\"above\":1.5,\"below\":1.5,\"field\":\"x\",\"min_change\":1.5,\"min_change_percent\":1.5}],\"webhook_endpoint_id\":\"x\",\"webhook_secret\":\"x\",\"webhook_url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.Monitors.Update(ctx, "id 1", MonitorsUpdateParams{Name: Value("x"), IntervalS: Value(300), Watch: Value([]MonitorWatchRule{MonitorWatchRule{Field: "x", MinChange: Ptr(1.5), MinChangePercent: Ptr(1.5), Above: Ptr(1.5), Below: Ptr(1.5)}}), PagesPerRun: Value(1), MaxAge: Value(1), Status: Value("active"), WebhookURL: Value("x"), WebhookSecret: Value("x"), Email: Value(true), Metadata: Value(map[string]string{"k": "x"})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "PATCH" || reqs[0].RawPath != "/v1/monitors/id%201" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); k != "" {
+		t.Errorf("idempotency key %q", k)
+	}
+	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"email\":true,\"interval_s\":300,\"max_age\":1,\"metadata\":{\"k\":\"x\"},\"name\":\"x\",\"pages_per_run\":1,\"status\":\"active\",\"watch\":[{\"above\":1.5,\"below\":1.5,\"field\":\"x\",\"min_change\":1.5,\"min_change_percent\":1.5}],\"webhook_secret\":\"x\",\"webhook_url\":\"x\"}")
+}
+
+func TestRouteMonitorsDelete(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":{\"deleted\":true,\"id\":\"x\",\"object\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.Monitors.Delete(ctx, "id 1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "DELETE" || reqs[0].RawPath != "/v1/monitors/id%201" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); k != "" {
+		t.Errorf("idempotency key %q", k)
+	}
+	if len(reqs[0].Body) != 0 {
+		t.Errorf("body: %s", reqs[0].Body)
+	}
+}
+
+func TestRouteMonitorsRun(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":{\"changes\":{\"changed\":1,\"new\":1},\"credits_charged\":1,\"error\":{\"charged\":true,\"code\":\"x\",\"details\":{\"k\":{}},\"doc_url\":\"x\",\"message\":\"x\",\"param\":\"x\",\"remediation\":\"x\",\"request_id\":\"x\",\"retryable\":true,\"status\":1},\"finished_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"monitor_run\",\"pages\":1,\"request_ids\":[\"x\"],\"started_at\":\"2030-01-01T00:00:00Z\",\"status\":\"running\",\"trigger\":\"schedule\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.Monitors.Run(ctx, "id 1", MonitorsRunParams{Wait: Ptr(1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "POST" || reqs[0].RawPath != "/v1/monitors/id%201/run" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); len(k) != 36 {
+		t.Errorf("idempotency key %q", k)
+	}
+	if got := reqs[0].Query.Get("wait"); got != "1" {
+		t.Errorf("wait = %q", got)
+	}
+	if len(reqs[0].Body) != 0 {
+		t.Errorf("body: %s", reqs[0].Body)
+	}
+}
+
+func TestRouteMonitorsRunsList(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":[{\"changes\":{\"changed\":1,\"new\":1},\"credits_charged\":1,\"error\":{\"charged\":true,\"code\":\"x\",\"details\":{\"k\":{}},\"doc_url\":\"x\",\"message\":\"x\",\"param\":\"x\",\"remediation\":\"x\",\"request_id\":\"x\",\"retryable\":true,\"status\":1},\"finished_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"monitor_run\",\"pages\":1,\"request_ids\":[\"x\"],\"started_at\":\"2030-01-01T00:00:00Z\",\"status\":\"running\",\"trigger\":\"schedule\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":\"end\",\"has_more\":false,\"next_cursor\":null,\"next_cursor_expires_at\":null}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.Monitors.Runs.List(ctx, "id 1", MonitorsRunsListParams{Status: Ptr("running"), Limit: Ptr(1), Cursor: Ptr("x")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	sameJSON(t, res.Page, string(env.Page))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "GET" || reqs[0].RawPath != "/v1/monitors/id%201/runs" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); k != "" {
+		t.Errorf("idempotency key %q", k)
+	}
+	if got := reqs[0].Query.Get("status"); got != "running" {
+		t.Errorf("status = %q", got)
+	}
+	if got := reqs[0].Query.Get("limit"); got != "1" {
+		t.Errorf("limit = %q", got)
+	}
+	if got := reqs[0].Query.Get("cursor"); got != "x" {
+		t.Errorf("cursor = %q", got)
+	}
+	if len(reqs[0].Body) != 0 {
+		t.Errorf("body: %s", reqs[0].Body)
+	}
+
+	more := "{\"data\":[{\"changes\":{\"changed\":1,\"new\":1},\"credits_charged\":1,\"error\":{\"charged\":true,\"code\":\"x\",\"details\":{\"k\":{}},\"doc_url\":\"x\",\"message\":\"x\",\"param\":\"x\",\"remediation\":\"x\",\"request_id\":\"x\",\"retryable\":true,\"status\":1},\"finished_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"monitor_run\",\"pages\":1,\"request_ids\":[\"x\"],\"started_at\":\"2030-01-01T00:00:00Z\",\"status\":\"running\",\"trigger\":\"schedule\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":null,\"has_more\":true,\"next_cursor\":\"c1.next\",\"next_cursor_expires_at\":\"2030-01-01T00:00:00Z\"}}"
+	m.reply(mockReply{text: more}, mockReply{text: reply})
+	pager := c.Monitors.Runs.Iterate(ctx, "id 1", MonitorsRunsListParams{Status: Ptr("running"), Limit: Ptr(1), Cursor: Ptr("x")}, IterateOptions{})
+	n := 0
+	for _, err := range pager.All() {
+		if err != nil {
+			t.Fatal(err)
+		}
+		n++
+	}
+	if n != 2 || pager.PagesFetched() != 2 || pager.StopReason() != StopEnd {
+		t.Errorf("iterate: %d items, %d pages, %q", n, pager.PagesFetched(), pager.StopReason())
+	}
+	if r := m.reqs(); r[2].Query.Get("cursor") != "c1.next" {
+		t.Errorf("cursor: %v", r[2].Query)
+	}
+}
+
+func TestRouteMonitorsChangesList(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":[{\"detected_at\":\"2030-01-01T00:00:00Z\",\"endpoint\":\"x\",\"fields\":[{\"after\":{},\"before\":{},\"field\":\"x\"}],\"id\":\"x\",\"item\":{},\"item_key\":\"x\",\"kind\":\"new\",\"monitor_id\":\"x\",\"object\":\"monitor_change\",\"run_id\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":\"end\",\"has_more\":false,\"next_cursor\":null,\"next_cursor_expires_at\":null}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.Monitors.Changes.List(ctx, "id 1", MonitorsChangesListParams{Since: Ptr("2030-01-01T00:00:00Z"), Kind: Ptr("new"), Limit: Ptr(1), Cursor: Ptr("x")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	sameJSON(t, res.Page, string(env.Page))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "GET" || reqs[0].RawPath != "/v1/monitors/id%201/changes" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); k != "" {
+		t.Errorf("idempotency key %q", k)
+	}
+	if got := reqs[0].Query.Get("since"); got != "2030-01-01T00:00:00Z" {
+		t.Errorf("since = %q", got)
+	}
+	if got := reqs[0].Query.Get("kind"); got != "new" {
+		t.Errorf("kind = %q", got)
+	}
+	if got := reqs[0].Query.Get("limit"); got != "1" {
+		t.Errorf("limit = %q", got)
+	}
+	if got := reqs[0].Query.Get("cursor"); got != "x" {
+		t.Errorf("cursor = %q", got)
+	}
+	if len(reqs[0].Body) != 0 {
+		t.Errorf("body: %s", reqs[0].Body)
+	}
+
+	more := "{\"data\":[{\"detected_at\":\"2030-01-01T00:00:00Z\",\"endpoint\":\"x\",\"fields\":[{\"after\":{},\"before\":{},\"field\":\"x\"}],\"id\":\"x\",\"item\":{},\"item_key\":\"x\",\"kind\":\"new\",\"monitor_id\":\"x\",\"object\":\"monitor_change\",\"run_id\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":null,\"has_more\":true,\"next_cursor\":\"c1.next\",\"next_cursor_expires_at\":\"2030-01-01T00:00:00Z\"}}"
+	m.reply(mockReply{text: more}, mockReply{text: reply})
+	pager := c.Monitors.Changes.Iterate(ctx, "id 1", MonitorsChangesListParams{Since: Ptr("2030-01-01T00:00:00Z"), Kind: Ptr("new"), Limit: Ptr(1), Cursor: Ptr("x")}, IterateOptions{})
+	n := 0
+	for _, err := range pager.All() {
+		if err != nil {
+			t.Fatal(err)
+		}
+		n++
+	}
+	if n != 2 || pager.PagesFetched() != 2 || pager.StopReason() != StopEnd {
+		t.Errorf("iterate: %d items, %d pages, %q", n, pager.PagesFetched(), pager.StopReason())
+	}
+	if r := m.reqs(); r[2].Query.Get("cursor") != "c1.next" {
+		t.Errorf("cursor: %v", r[2].Query)
+	}
+}
+
+func TestRouteMonitorRunsGet(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":{\"changes\":{\"changed\":1,\"new\":1},\"credits_charged\":1,\"error\":{\"charged\":true,\"code\":\"x\",\"details\":{\"k\":{}},\"doc_url\":\"x\",\"message\":\"x\",\"param\":\"x\",\"remediation\":\"x\",\"request_id\":\"x\",\"retryable\":true,\"status\":1},\"finished_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"monitor_run\",\"pages\":1,\"request_ids\":[\"x\"],\"started_at\":\"2030-01-01T00:00:00Z\",\"status\":\"running\",\"trigger\":\"schedule\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.MonitorRuns.Get(ctx, "id 1", MonitorRunsGetParams{Wait: Ptr(1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "GET" || reqs[0].RawPath != "/v1/monitor_runs/id%201" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); k != "" {
+		t.Errorf("idempotency key %q", k)
+	}
+	if got := reqs[0].Query.Get("wait"); got != "1" {
+		t.Errorf("wait = %q", got)
+	}
+	if len(reqs[0].Body) != 0 {
+		t.Errorf("body: %s", reqs[0].Body)
+	}
+}
+
+func TestRouteMonitorRunsChangesList(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":[{\"detected_at\":\"2030-01-01T00:00:00Z\",\"endpoint\":\"x\",\"fields\":[{\"after\":{},\"before\":{},\"field\":\"x\"}],\"id\":\"x\",\"item\":{},\"item_key\":\"x\",\"kind\":\"new\",\"monitor_id\":\"x\",\"object\":\"monitor_change\",\"run_id\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":\"end\",\"has_more\":false,\"next_cursor\":null,\"next_cursor_expires_at\":null}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.MonitorRuns.Changes.List(ctx, "id 1", MonitorRunsChangesListParams{Limit: Ptr(1), Cursor: Ptr("x")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	sameJSON(t, res.Page, string(env.Page))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "GET" || reqs[0].RawPath != "/v1/monitor_runs/id%201/changes" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); k != "" {
+		t.Errorf("idempotency key %q", k)
+	}
+	if got := reqs[0].Query.Get("limit"); got != "1" {
+		t.Errorf("limit = %q", got)
+	}
+	if got := reqs[0].Query.Get("cursor"); got != "x" {
+		t.Errorf("cursor = %q", got)
+	}
+	if len(reqs[0].Body) != 0 {
+		t.Errorf("body: %s", reqs[0].Body)
+	}
+
+	more := "{\"data\":[{\"detected_at\":\"2030-01-01T00:00:00Z\",\"endpoint\":\"x\",\"fields\":[{\"after\":{},\"before\":{},\"field\":\"x\"}],\"id\":\"x\",\"item\":{},\"item_key\":\"x\",\"kind\":\"new\",\"monitor_id\":\"x\",\"object\":\"monitor_change\",\"run_id\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":null,\"has_more\":true,\"next_cursor\":\"c1.next\",\"next_cursor_expires_at\":\"2030-01-01T00:00:00Z\"}}"
+	m.reply(mockReply{text: more}, mockReply{text: reply})
+	pager := c.MonitorRuns.Changes.Iterate(ctx, "id 1", MonitorRunsChangesListParams{Limit: Ptr(1), Cursor: Ptr("x")}, IterateOptions{})
+	n := 0
+	for _, err := range pager.All() {
+		if err != nil {
+			t.Fatal(err)
+		}
+		n++
+	}
+	if n != 2 || pager.PagesFetched() != 2 || pager.StopReason() != StopEnd {
+		t.Errorf("iterate: %d items, %d pages, %q", n, pager.PagesFetched(), pager.StopReason())
+	}
+	if r := m.reqs(); r[2].Query.Get("cursor") != "c1.next" {
+		t.Errorf("cursor: %v", r[2].Query)
+	}
+}
+
 func TestRouteWebhookEndpointsCreate(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1620,7 +2053,7 @@ func TestRouteWebhookEndpointsCreate(t *testing.T) {
 func TestRouteWebhookEndpointsList(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":[{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":\"end\",\"has_more\":false,\"next_cursor\":null,\"next_cursor_expires_at\":null}}"
+	reply := "{\"data\":[{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":\"end\",\"has_more\":false,\"next_cursor\":null,\"next_cursor_expires_at\":null}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1655,7 +2088,7 @@ func TestRouteWebhookEndpointsList(t *testing.T) {
 		t.Errorf("body: %s", reqs[0].Body)
 	}
 
-	more := "{\"data\":[{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":null,\"has_more\":true,\"next_cursor\":\"c1.next\",\"next_cursor_expires_at\":\"2030-01-01T00:00:00Z\"}}"
+	more := "{\"data\":[{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":null,\"has_more\":true,\"next_cursor\":\"c1.next\",\"next_cursor_expires_at\":\"2030-01-01T00:00:00Z\"}}"
 	m.reply(mockReply{text: more}, mockReply{text: reply})
 	pager := c.WebhookEndpoints.Iterate(ctx, WebhookEndpointsListParams{Limit: Ptr(1), Cursor: Ptr("x")}, IterateOptions{})
 	n := 0
@@ -1676,7 +2109,7 @@ func TestRouteWebhookEndpointsList(t *testing.T) {
 func TestRouteWebhookEndpointsGet(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1708,7 +2141,7 @@ func TestRouteWebhookEndpointsGet(t *testing.T) {
 func TestRouteWebhookEndpointsUpdate(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1770,7 +2203,7 @@ func TestRouteWebhookEndpointsDelete(t *testing.T) {
 func TestRouteWebhookEndpointsRotateSecret(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_user\":\"x\",\"description\":\"x\",\"disabled_reason\":\"gone\",\"events\":[\"x\"],\"id\":\"x\",\"monitor_id\":\"x\",\"object\":\"webhook_endpoint\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"secret\":\"x\",\"status\":\"enabled\",\"updated_at\":\"2030-01-01T00:00:00Z\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}

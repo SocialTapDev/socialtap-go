@@ -110,6 +110,10 @@ type Client struct {
 	APIKeys *APIKeysService
 	// Jobs is the jobs routes (jobs.create, jobs.list, jobs.get, jobs.cancel).
 	Jobs *JobsService
+	// Monitors is the monitors routes (monitors.create, monitors.list, monitors.get, monitors.update, monitors.delete, monitors.run).
+	Monitors *MonitorsService
+	// MonitorRuns is the monitor_runs routes (monitor_runs.get).
+	MonitorRuns *MonitorRunsService
 	// WebhookEndpoints is the webhook_endpoints routes (webhook_endpoints.create, webhook_endpoints.list, webhook_endpoints.get, webhook_endpoints.update, webhook_endpoints.delete, webhook_endpoints.rotate_secret, webhook_endpoints.test).
 	WebhookEndpoints *WebhookEndpointsService
 	// Events is the events routes (events.list, events.get, events.redeliver).
@@ -167,6 +171,8 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Requests = &RequestsService{t}
 	c.APIKeys = &APIKeysService{t}
 	c.Jobs = &JobsService{t: t, Results: &JobsResultsService{t}}
+	c.Monitors = &MonitorsService{t: t, Runs: &MonitorsRunsService{t}, Changes: &MonitorsChangesService{t}}
+	c.MonitorRuns = &MonitorRunsService{t: t, Changes: &MonitorRunsChangesService{t}}
 	c.WebhookEndpoints = &WebhookEndpointsService{t: t, Deliveries: &WebhookEndpointsDeliveriesService{t}}
 	c.Events = &EventsService{t}
 	c.NotificationPreferences = &NotificationPreferencesService{t}

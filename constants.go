@@ -5,7 +5,7 @@ package socialtap
 import "time"
 
 // Version is the SDK version: 1.<contract facts>.<generator revision> (sdk/README.md).
-const Version = "1.665.57"
+const Version = "1.666.59"
 
 // clientName is what this SDK sends as its User-Agent's product and its MCP clientInfo name (catalog clients).
 const clientName = "socialtap-go"
@@ -77,6 +77,9 @@ const (
 	// CodeJobNotFound (HTTP 404): The account has no job with this ID: the ID is wrong, or the job is past its
 	// retention.
 	CodeJobNotFound ErrorCode = "job_not_found"
+	// CodeMonitorNotFound (HTTP 404): The account has no monitor (or monitor run) with this ID: the ID is wrong, the
+	// monitor was deleted, or the run is past its retention.
+	CodeMonitorNotFound ErrorCode = "monitor_not_found"
 	// CodeUnknownEndpoint (HTTP 404): No endpoint or route has this path: a typo, an endpoint this platform does not
 	// have yet, or a path outside the API. Nothing was fetched or charged.
 	CodeUnknownEndpoint ErrorCode = "unknown_endpoint"
@@ -135,6 +138,7 @@ var errorCodes = map[ErrorCode]errorInfo{
 	CodeIdempotencyKeyReused:       {422, false, "Use a new key for a different request; reuse a key only to retry the identical one. For answer_expired, check what the first request created (GET /v1/api_keys, GET /v1/webhook_endpoints) before retrying under a new key."},
 	CodeIdempotencyKeyInProgress:   {409, true, "Retry after the seconds in the retry-after header to get that request's result."},
 	CodeJobNotFound:                {404, false, "Check the job ID. Finished jobs are kept for a limited time."},
+	CodeMonitorNotFound:            {404, false, "Check the ID: GET /v1/monitors lists the account's monitors."},
 	CodeUnknownEndpoint:            {404, false, "Call details.suggestion when it is set (the path you most likely meant); otherwise pick one from details.endpoints. Do not retry the same path."},
 	CodeNotCached:                  {504, false, "Repeat the request without only-if-cached to read the platform live, at the endpoint's price."},
 	CodeNotFound:                   {404, false, "Check the link or ID. Do not retry."},
@@ -203,6 +207,9 @@ var (
 	// ErrJobNotFound matches job_not_found errors. Remediation: Check the job ID. Finished jobs are kept for a
 	// limited time.
 	ErrJobNotFound = &codeError{CodeJobNotFound}
+	// ErrMonitorNotFound matches monitor_not_found errors. Remediation: Check the ID: GET /v1/monitors lists the
+	// account's monitors.
+	ErrMonitorNotFound = &codeError{CodeMonitorNotFound}
 	// ErrUnknownEndpoint matches unknown_endpoint errors. Remediation: Call details.suggestion when it is set (the
 	// path you most likely meant); otherwise pick one from details.endpoints. Do not retry the same path.
 	ErrUnknownEndpoint = &codeError{CodeUnknownEndpoint}
@@ -260,6 +267,7 @@ var sentinels = map[ErrorCode]error{
 	CodeIdempotencyKeyReused:       ErrIdempotencyKeyReused,
 	CodeIdempotencyKeyInProgress:   ErrIdempotencyKeyInProgress,
 	CodeJobNotFound:                ErrJobNotFound,
+	CodeMonitorNotFound:            ErrMonitorNotFound,
 	CodeUnknownEndpoint:            ErrUnknownEndpoint,
 	CodeNotCached:                  ErrNotCached,
 	CodeNotFound:                   ErrNotFound,

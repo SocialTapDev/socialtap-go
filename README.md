@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.665.57). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.666.59). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -478,6 +478,7 @@ case err != nil:
 | `idempotency_key_reused` | `ErrIdempotencyKeyReused` | 422 | no |
 | `idempotency_key_in_progress` | `ErrIdempotencyKeyInProgress` | 409 | yes |
 | `job_not_found` | `ErrJobNotFound` | 404 | no |
+| `monitor_not_found` | `ErrMonitorNotFound` | 404 | no |
 | `unknown_endpoint` | `ErrUnknownEndpoint` | 404 | no |
 | `not_cached` | `ErrNotCached` | 504 | no |
 | `not_found` | `ErrNotFound` | 404 | no |
@@ -563,6 +564,16 @@ fmt.Println(res.Data, res.Meta.RequestID)
 | `jobs.get` | `client.Jobs.Get(ctx, id, socialtap.JobsGetParams{...})` | `jobs:read` |
 | `jobs.results.list` | `client.Jobs.Results.List(ctx, id, socialtap.JobsResultsListParams{...})` | `jobs:read` |
 | `jobs.cancel` | `client.Jobs.Cancel(ctx, id)` | `jobs` |
+| `monitors.create` | `client.Monitors.Create(ctx, socialtap.MonitorsCreateParams{...})` | `jobs` |
+| `monitors.list` | `client.Monitors.List(ctx, socialtap.MonitorsListParams{...})` | `jobs:read` |
+| `monitors.get` | `client.Monitors.Get(ctx, id)` | `jobs:read` |
+| `monitors.update` | `client.Monitors.Update(ctx, id, socialtap.MonitorsUpdateParams{...})` | `jobs` |
+| `monitors.delete` | `client.Monitors.Delete(ctx, id)` | `jobs` |
+| `monitors.run` | `client.Monitors.Run(ctx, id, socialtap.MonitorsRunParams{...})` | `jobs` |
+| `monitors.runs.list` | `client.Monitors.Runs.List(ctx, id, socialtap.MonitorsRunsListParams{...})` | `jobs:read` |
+| `monitors.changes.list` | `client.Monitors.Changes.List(ctx, id, socialtap.MonitorsChangesListParams{...})` | `jobs:read` |
+| `monitor_runs.get` | `client.MonitorRuns.Get(ctx, id, socialtap.MonitorRunsGetParams{...})` | `jobs:read` |
+| `monitor_runs.changes.list` | `client.MonitorRuns.Changes.List(ctx, id, socialtap.MonitorRunsChangesListParams{...})` | `jobs:read` |
 | `webhook_endpoints.create` | `client.WebhookEndpoints.Create(ctx, socialtap.WebhookEndpointsCreateParams{...})` | `admin` |
 | `webhook_endpoints.list` | `client.WebhookEndpoints.List(ctx, socialtap.WebhookEndpointsListParams{...})` | `account:read` |
 | `webhook_endpoints.get` | `client.WebhookEndpoints.Get(ctx, id)` | `account:read` |
@@ -632,6 +643,11 @@ fmt.Println(r.IsError, string(r.Output))
 | `batch` | Several inputs in one call |
 | `search_docs` | Search the docs |
 | `read_doc` | Read a docs page |
+| `create_monitor` | Monitor an endpoint for changes |
+| `list_monitors` | List monitors |
+| `list_monitor_changes` | List what a monitor found |
+| `update_monitor` | Update, pause or resume a monitor |
+| `delete_monitor` | Delete a monitor |
 | `get_account` | Get account balance |
 | `buy_credits` | Buy credits (checkout link) |
 | `send_feedback` | Report a problem to SocialTap |

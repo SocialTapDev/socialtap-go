@@ -8652,6 +8652,9 @@ type Account struct {
 	// burst (RateLimit-Policy), requests fail with rate_limited (free). GET /v1/usage/rate shows how close you run;
 	// support raises it. Lower until the account's first payment, then lifted within a minute.
 	MaxRps int64 `json:"max_rps"`
+	// The shortest interval_s this account's monitors may have: longer until the account's first payment, then the
+	// paid minimum.
+	MonitorMinIntervalS int64 `json:"monitor_min_interval_s"`
 	// Whether each request's answer body is kept, for 7 days (GET /v1/requests/{id}/response); off by default.
 	KeepResponseBodies bool `json:"keep_response_bodies"`
 	// The key that made this request; null for a dashboard session.
@@ -9029,8 +9032,8 @@ type RequestLogEntry struct {
 	LatencyMS int64 `json:"latency_ms"`
 	// true when served from the cache.
 	Cached bool `json:"cached"`
-	// How it reached the API: rest (an HTTP request), mcp (an MCP tool call) or job (a request of a job). New values
-	// may be added.
+	// How it reached the API: rest (an HTTP request), mcp (an MCP tool call), job (a request of a job) or monitor (a
+	// monitor's run). New values may be added.
 	Surface string `json:"surface"`
 	// The client-request-id header it was sent with; null when none.
 	ClientRequestID *string `json:"client_request_id"`
@@ -9282,6 +9285,159 @@ type JobWaitResults struct {
 	ResultsPage *PageInfo `json:"results_page"`
 }
 
+type MonitorWatchRule struct {
+	// The field's path in the item, as fields= names it (metrics.follower_count, author.username); its endpoint's
+	// reference page lists them.
+	Field string `json:"field"`
+	// Numbers only: report it when it moved at least this much since the value last reported.
+	MinChange *float64 `json:"min_change"`
+	// Numbers only: report it when it moved at least this many percent of the value last reported.
+	MinChangePercent *float64 `json:"min_change_percent"`
+	// Numbers only: report it each time it rises above this (from at or below it).
+	Above *float64 `json:"above"`
+	// Numbers only: report it each time it falls below this (from at or above it).
+	Below *float64 `json:"below"`
+}
+
+type MonitorChangeCounts struct {
+	// Items it hadn't seen.
+	New int64 `json:"new"`
+	// Items whose watched fields changed.
+	Changed int64 `json:"changed"`
+}
+
+type MonitorRun struct {
+	// Always monitor_run. Known values: monitor_run.
+	Object string `json:"object"`
+	// The run ID (mrun_…).
+	ID        string `json:"id"`
+	MonitorID string `json:"monitor_id"`
+	// schedule, or manual (POST /v1/monitors/{id}/run). Known values: schedule, manual.
+	Trigger string `json:"trigger"`
+	// running, succeeded (whether or not it found changes) or failed (error says why; a failed run is free). Known
+	// values: running, succeeded, failed.
+	Status string `json:"status"`
+	// Pages it read.
+	Pages          int64 `json:"pages"`
+	CreditsCharged int64 `json:"credits_charged"`
+	// What it found.
+	Changes MonitorChangeCounts `json:"changes"`
+	// Exactly the endpoint's error object; null unless failed.
+	Error *ErrorDetail `json:"error"`
+	// The requests it made (the request log's IDs), one per page.
+	RequestIds []string `json:"request_ids"`
+	// Format: date-time.
+	StartedAt string `json:"started_at"`
+	// Null while it runs. Format: date-time.
+	FinishedAt *string `json:"finished_at"`
+}
+
+type MonitorTotals struct {
+	Runs int64 `json:"runs"`
+	// Changes it recorded (new items and changed ones).
+	Changes int64 `json:"changes"`
+	// Credits its runs were charged.
+	CreditsCharged int64 `json:"credits_charged"`
+}
+
+type Monitor struct {
+	// Always monitor. Known values: monitor.
+	Object string `json:"object"`
+	// The monitor ID (mon_…).
+	ID string `json:"id"`
+	// Your label; null when none.
+	Name *string `json:"name"`
+	// The endpoint it runs.
+	Endpoint string `json:"endpoint"`
+	// list: each run finds new items (and changes to watched fields of items it has seen). item: each run checks one
+	// item's watched fields. Known values: list, item.
+	Kind string `json:"kind"`
+	// The endpoint's params it runs with.
+	Params map[string]json.RawMessage `json:"params"`
+	// Seconds between runs.
+	IntervalS int64 `json:"interval_s"`
+	// The watched fields; [] when none.
+	Watch []MonitorWatchRule `json:"watch"`
+	// Known values: baseline, report.
+	FirstRun string `json:"first_run"`
+	// The most pages a run reads (1 for an item).
+	PagesPerRun int64 `json:"pages_per_run"`
+	// Seconds a cached answer may be old; null when runs are always fresh.
+	MaxAge *int64 `json:"max_age"`
+	// active: it runs on schedule. paused: it doesn't (paused_reason says why). Known values: active, paused.
+	Status string `json:"status"`
+	// Why it is paused: user (a person or key paused it), key_revoked, key_expired or key_forbidden (the key it runs
+	// as was revoked, expired or lost the endpoints scope: resume it from another key or the dashboard), failing
+	// (its runs failed for 1 day: last_run.error says why), endpoint_retired. Null while active. Known values: user,
+	// key_revoked, key_expired, key_forbidden, failing, endpoint_retired.
+	PausedReason *string `json:"paused_reason"`
+	// Its own webhook's URL; null when none.
+	WebhookURL *string `json:"webhook_url"`
+	// The webhook endpoint (we_…) that delivers to webhook_url: GET /v1/webhook_endpoints/{id}/deliveries lists its
+	// deliveries. Null when none.
+	WebhookEndpointID *string `json:"webhook_endpoint_id"`
+	// The secret SocialTap made to sign its webhook (whsec_…): only in the answer that made it. Store it.
+	WebhookSecret *string `json:"webhook_secret"`
+	// Whether the owner is emailed what it finds.
+	Email bool `json:"email"`
+	// Your metadata; {} when none.
+	Metadata map[string]string `json:"metadata"`
+	// The API key (key_…) its runs are charged to and limited by (its spend limit); the dashboard's own key for a
+	// monitor made in the dashboard.
+	APIKeyID *string `json:"api_key_id"`
+	// The person (GET /v1/members user_id) who created it in the dashboard, or whose API key created it. Null when
+	// no person did.
+	CreatedByUser *string `json:"created_by_user"`
+	// Format: date-time.
+	CreatedAt string `json:"created_at"`
+	// Format: date-time.
+	UpdatedAt string `json:"updated_at"`
+	// When it runs next; null while paused. Format: date-time.
+	NextRunAt *string `json:"next_run_at"`
+	// Its latest run; null before the first.
+	LastRun *MonitorRun `json:"last_run"`
+	// Its runs, changes and credits since it was created.
+	Totals MonitorTotals `json:"totals"`
+}
+
+type Deleted struct {
+	// The deleted object's type (webhook_endpoint, monitor).
+	Object string `json:"object"`
+	ID     string `json:"id"`
+	// Always true.
+	Deleted bool `json:"deleted"`
+}
+
+type MonitorFieldChange struct {
+	Field string `json:"field"`
+	// The value last reported (for above and below: last seen).
+	Before json.RawMessage `json:"before"`
+	// The value now.
+	After json.RawMessage `json:"after"`
+}
+
+type MonitorChange struct {
+	// Always monitor_change. Known values: monitor_change.
+	Object string `json:"object"`
+	// The change ID (mchg_…).
+	ID        string `json:"id"`
+	MonitorID string `json:"monitor_id"`
+	RunID     string `json:"run_id"`
+	// The monitor's endpoint: what item holds (its resource's schema).
+	Endpoint string `json:"endpoint"`
+	// new: an item the monitor hadn't seen. changed: watched fields changed (fields says which). Known values: new,
+	// changed.
+	Kind string `json:"kind"`
+	// The item's id (its url when it has none): what the monitor remembers it by.
+	ItemKey string `json:"item_key"`
+	// The item as the endpoint returned it in that run (a list's item, or the single item's data).
+	Item json.RawMessage `json:"item"`
+	// The watched fields that changed; [] for a new item.
+	Fields []MonitorFieldChange `json:"fields"`
+	// Format: date-time.
+	DetectedAt string `json:"detected_at"`
+}
+
 type WebhookEndpoint struct {
 	// Always webhook_endpoint. Known values: webhook_endpoint.
 	Object string `json:"object"`
@@ -9309,14 +9465,9 @@ type WebhookEndpoint struct {
 	// The person (GET /v1/members user_id) who created this endpoint in the dashboard, or whose API key created it.
 	// They may have left the account since. Null when no person did, or it is from before this was recorded.
 	CreatedByUser *string `json:"created_by_user"`
-}
-
-type Deleted struct {
-	// The deleted object's type (webhook_endpoint).
-	Object string `json:"object"`
-	ID     string `json:"id"`
-	// Always true.
-	Deleted bool `json:"deleted"`
+	// The monitor whose own webhook this is (its webhook_url): it receives only that monitor's events, is changed
+	// through PATCH /v1/monitors/{id} and is deleted with it. Null for an endpoint of the account.
+	MonitorID *string `json:"monitor_id"`
 }
 
 type Event struct {
@@ -9350,6 +9501,8 @@ const (
 	EventTypeAPIKeyCreated           = "api_key.created"
 	EventTypeAPIKeyRevoked           = "api_key.revoked"
 	EventTypeAPIKeySecretRotated     = "api_key.secret_rotated"
+	EventTypeMonitorChanged          = "monitor.changed"
+	EventTypeMonitorPaused           = "monitor.paused"
 	EventTypeWebhookTest             = "webhook.test"
 )
 
@@ -9359,6 +9512,7 @@ const (
 // EventTypeAutoTopupSkipped; *PlanEventData for EventTypePlanRenewed, EventTypePlanChanged,
 // EventTypePlanPaymentFailed, EventTypePlanEnded; *SpendLimitReachedData for EventTypeAPIKeySpendLimitReached;
 // *APIKeyEventData for EventTypeAPIKeyCreated, EventTypeAPIKeyRevoked, EventTypeAPIKeySecretRotated;
+// *MonitorChangedData for EventTypeMonitorChanged; *MonitorPausedData for EventTypeMonitorPaused;
 // *WebhookTestData for EventTypeWebhookTest. A type newer than this SDK returns Data as received
 // (json.RawMessage).
 func (e Event) TypedData() (any, error) {
@@ -9378,6 +9532,10 @@ func (e Event) TypedData() (any, error) {
 		out = new(SpendLimitReachedData)
 	case EventTypeAPIKeyCreated, EventTypeAPIKeyRevoked, EventTypeAPIKeySecretRotated:
 		out = new(APIKeyEventData)
+	case EventTypeMonitorChanged:
+		out = new(MonitorChangedData)
+	case EventTypeMonitorPaused:
+		out = new(MonitorPausedData)
 	case EventTypeWebhookTest:
 		out = new(WebhookTestData)
 	default:
@@ -9419,7 +9577,7 @@ type WebhookDelivery struct {
 }
 
 type NotificationPreference struct {
-	// The notification category. Known values: credits, spend_limits, jobs, api_keys, webhooks.
+	// The notification category. Known values: credits, spend_limits, jobs, api_keys, webhooks, monitors.
 	Category string `json:"category"`
 	// Whether the owner is emailed (default on); null when the category sends no email.
 	Email *bool `json:"email"`
@@ -9505,6 +9663,42 @@ type APIKeyEventData struct {
 	Prefix string `json:"prefix"`
 }
 
+type MonitorRef struct {
+	// The monitor (mon_…).
+	ID string `json:"id"`
+	// Its label; null when none.
+	Name     *string                    `json:"name"`
+	Endpoint string                     `json:"endpoint"`
+	Params   map[string]json.RawMessage `json:"params"`
+	Metadata map[string]string          `json:"metadata"`
+}
+
+type MonitorChangedData struct {
+	Monitor MonitorRef `json:"monitor"`
+	// The run (mrun_…) that found them.
+	RunID   string              `json:"run_id"`
+	Changes MonitorChangeCounts `json:"changes"`
+	// The keys of the items new or changed, up to 100.
+	ItemKeys []string `json:"item_keys"`
+	// GET this (with your API key) for the run's changes, items included.
+	URL string `json:"url"`
+	// The run's changes as JSON Lines (one monitor_change per line), signed: it works without the API key for 1 day
+	// after the event; url works as long as the changes are kept (30 days). Reading the event with a key without
+	// jobs:read, this is url instead.
+	ChangesURL string `json:"changes_url"`
+}
+
+type MonitorPausedData struct {
+	Monitor MonitorRef `json:"monitor"`
+	// Why SocialTap paused it (the monitor's paused_reason). Known values: key_revoked, key_expired, key_forbidden,
+	// failing, endpoint_retired.
+	Reason string `json:"reason"`
+	// The last run's error when it failed; null otherwise.
+	Error *ErrorDetail `json:"error"`
+	// GET this (with your API key) for the monitor; PATCH status active resumes it.
+	URL string `json:"url"`
+}
+
 type WebhookTestData struct {
 	WebhookEndpointID string `json:"webhook_endpoint_id"`
 }
@@ -9533,7 +9727,7 @@ type JobRequest struct {
 
 // NotificationPreferenceUpdate is part of a request body (optional fields are left out when nil or zero).
 type NotificationPreferenceUpdate struct {
-	// The notification category. Known values: credits, spend_limits, jobs, api_keys, webhooks.
+	// The notification category. Known values: credits, spend_limits, jobs, api_keys, webhooks, monitors.
 	Category string `json:"category"`
 	// Email on or off; only for a category that sends email (its email is not null).
 	Email *bool `json:"email,omitempty"`
