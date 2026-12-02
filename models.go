@@ -6242,6 +6242,24 @@ type Offer struct {
 	UnknownFields []string `json:"unknown_fields"`
 }
 
+type PlacePeriod struct {
+	// Opening time, 24-hour HH:MM, local to the place.
+	Open string `json:"open"`
+	// Closing time, 24-hour HH:MM, local to the place; 24:00 is midnight, and a time earlier than open is on the
+	// next day.
+	Close string `json:"close"`
+}
+
+type PlaceHours struct {
+	// The day of the week, in lower case English: monday, tuesday, wednesday, thursday, friday, saturday or sunday.
+	Day string `json:"day"`
+	// The day's hours as the platform writes them (8 AM–11 PM, Open 24 hours, Closed).
+	Hours *string `json:"hours"`
+	// The same hours as 24-hour times, one per opening; [] on a day it is closed or when the text is not a list of
+	// times.
+	Periods []PlacePeriod `json:"periods"`
+}
+
 type PlaceMetrics struct {
 	// Public posts tagged with the place, as the platform counts them.
 	PostCount *int64 `json:"post_count"`
@@ -6256,14 +6274,15 @@ type TikTokPlaceSpecific struct {
 	// TikTok's category from broadest to most specific (Food and Drink, Fast Food, Pizza Fast Food), repeats
 	// dropped; category is the last. [] when none (or unknown: see unknown_fields).
 	CategoryPath []string `json:"category_path"`
-	// ID of the place TikTok files this one under (the city of a venue); a TikTok place ID. Null for a top-level
-	// place or when unknown.
+	// ID of the place TikTok files this one under (the city of a venue), the same as parent.id; a TikTok place ID.
+	// Null for a top-level place or when unknown.
 	ParentID *string `json:"parent_id"`
-	// Name of the place in parent_id.
+	// Name of the place in parent_id, the same as parent.name.
 	ParentName *string `json:"parent_name"`
-	// Average TikTok review score out of 5 (metrics.review_count reviews behind it); null when the place is unrated.
+	// Average TikTok review score out of 5, the same value as rating; null when the place is unrated.
 	Rating *float64 `json:"rating"`
-	// True when a business has claimed the place on TikTok, false when none has; null when unknown.
+	// The same value as is_claimed: true when a business has claimed the place on TikTok, false when none has; null
+	// when unknown.
 	IsClaimed *bool `json:"is_claimed"`
 	// The highlight tags TikTok shows from reviews (Excellent service, Pleasant atmosphere); [] when none (or
 	// unknown: see unknown_fields).
@@ -6282,6 +6301,69 @@ type FacebookPlaceSpecific struct {
 	CheckinCount *int64 `json:"checkin_count"`
 }
 
+type GoogleMapsReviewTopic struct {
+	// The topic, as Google words it (pastrami).
+	Name string `json:"name"`
+	// Reviews that mention it, as Google counts them.
+	ReviewCount *int64 `json:"review_count"`
+}
+
+type GoogleMapsAttribute struct {
+	// Google's key for the attribute (/geo/type/establishment_poi/has_wheelchair_accessible_entrance), the same in
+	// every language.
+	ID *string `json:"id"`
+	// The About tab's section it is under, as Google names it (Accessibility, Service options).
+	Section *string `json:"section"`
+	// The attribute as Google words it (Wheelchair accessible entrance).
+	Name string `json:"name"`
+	// True when the place has it, false when Google lists it as missing (No wheelchair accessible entrance).
+	IsAvailable bool `json:"is_available"`
+}
+
+type GoogleMapsOtherHours struct {
+	// What the hours are for, as Google words it (Online service hours, Delivery, Pharmacy).
+	Label string `json:"label"`
+	// Those hours, a day each, Monday first, as opening_hours writes them.
+	OpeningHours []PlaceHours `json:"opening_hours"`
+}
+
+type GoogleMapsPlaceSpecific struct {
+	// Google's feature ID of the place (0x89c2598f7ff4aa09:0x313547e757cb8cea), the form Google Maps links carry;
+	// null when unknown.
+	FeatureID *string `json:"feature_id"`
+	// Google's customer ID of the place, the decimal number in maps.google.com/?cid= links (3545819340560108778);
+	// null when unknown.
+	Cid *string `json:"cid"`
+	// Google Knowledge Graph ID of the place (/m/03tx_h, /g/11…); null when it has none.
+	Kgmid *string `json:"kgmid"`
+	// Google's ID of the primary category (gcid:deli), the same in every language; null when unknown.
+	CategoryID *string `json:"category_id"`
+	// The address's street line (205 E Houston St), as Google writes it.
+	StreetAddress *string `json:"street_address"`
+	// The neighborhood or district Google files the place in (Manhattan).
+	Neighborhood *string `json:"neighborhood"`
+	// The place's global Plus Code (87G8P2C7+V2), an open location code.
+	PlusCode *string `json:"plus_code"`
+	// IANA time zone of the place (America/New_York), which opening_hours are local to.
+	TimeZone *string `json:"time_zone"`
+	// Google's price label as shown: a level ($$) or what people spend per person ($20–30); null when it shows none.
+	PriceText *string `json:"price_text"`
+	// Reviews per star, exact, as Google's rating histogram counts them; null when it shows none.
+	RatingDistribution *RatingDistribution `json:"rating_distribution"`
+	// The topics Google finds in the place's reviews, in its order, with how many reviews mention each; [] when none
+	// (or unknown: see unknown_fields).
+	ReviewTopics []GoogleMapsReviewTopic `json:"review_topics"`
+	// What Google's About tab says the place has or lacks (wheelchair accessible entrance, takeout), by section; []
+	// when none (or unknown: see unknown_fields).
+	Attributes []GoogleMapsAttribute `json:"attributes"`
+	// The link Google shows to reserve a table or book (the business's own booking page or a booking service's);
+	// null when it shows none. Format: uri.
+	ReservationURL *string `json:"reservation_url"`
+	// Hours Google lists besides opening_hours, each under its label (Online service hours, Delivery, Pharmacy), for
+	// the same week; [] when none (or unknown: see unknown_fields).
+	OtherHours []GoogleMapsOtherHours `json:"other_hours"`
+}
+
 type PlacePlatformSpecific struct {
 	// A TikTok POI's own fields.
 	Tiktok *TikTokPlaceSpecific `json:"tiktok,omitempty"`
@@ -6289,14 +6371,16 @@ type PlacePlatformSpecific struct {
 	Instagram *InstagramPlaceSpecific `json:"instagram,omitempty"`
 	// A Facebook place's own fields.
 	Facebook *FacebookPlaceSpecific `json:"facebook,omitempty"`
+	// A Google Maps place's own fields.
+	Googlemaps *GoogleMapsPlaceSpecific `json:"googlemaps,omitempty"`
 }
 
-// Place is the place resource: Locations posts are tagged with (venues, landmarks, areas), with their address,
-// coordinates and post count.
+// Place is the place resource: Places on a map or tagged in posts (venues, landmarks, areas), with their
+// address, coordinates, rating, opening hours and post count.
 type Place struct {
 	// Platform ID (tiktok, instagram, …).
 	Platform string `json:"platform"`
-	// Platform-native place ID (TikTok POI ID, Instagram location ID, Facebook Page ID).
+	// Platform-native place ID (TikTok POI ID, Instagram location ID, Facebook Page ID, Google place ID).
 	ID string `json:"id"`
 	// Place name as the platform shows it.
 	Name string `json:"name"`
@@ -6308,6 +6392,9 @@ type Place struct {
 	Type string `json:"type"`
 	// The platform's category label (Cafe, City, Pizza Fast Food), as shown; not normalized across platforms.
 	Category *string `json:"category"`
+	// Every category label the platform gives the place, primary first (category is the first), as shown; [] when it
+	// gives none (or unknown: see unknown_fields).
+	Categories []string `json:"categories"`
 	// The place's description or about text; null when none is shown.
 	Description *string `json:"description"`
 	// Address as the platform shows it: a street line on some platforms, the whole postal address or only the
@@ -6315,6 +6402,8 @@ type Place struct {
 	Address *string `json:"address"`
 	// City or locality, as shown.
 	City *string `json:"city"`
+	// State, province or region of the place's address, as shown (New York, FL, Bavaria).
+	Region *string `json:"region"`
 	// Postal or ZIP code.
 	PostalCode *string `json:"postal_code"`
 	// ISO 3166-1 alpha-2 country of the place.
@@ -6329,6 +6418,22 @@ type Place struct {
 	WebsiteURL *string `json:"website_url"`
 	// The business's price range, 1 (inexpensive, $) to 4 (expensive, $$$$); null when the platform shows none.
 	PriceRange *int64 `json:"price_range"`
+	// Average review score out of 5 (metrics.review_count reviews behind it), as the platform shows it; null when
+	// the place is unrated or the platform scores it another way.
+	Rating *float64 `json:"rating"`
+	// True when a business has claimed the place's page on the platform (it manages the listing), false when none
+	// has; null when unknown.
+	IsClaimed *bool `json:"is_claimed"`
+	// Operating or closed, for now or for good, as the platform marks it; null for an area or when unknown. New
+	// values may be added; treat unknown values as null. Known values: operational, temporarily_closed,
+	// permanently_closed.
+	BusinessStatus *string `json:"business_status"`
+	// The place's regular weekly hours, one entry per day the platform lists, Monday first, local to the place; []
+	// when it shows none (or unknown: see unknown_fields).
+	OpeningHours []PlaceHours `json:"opening_hours"`
+	// The place this one is inside or filed under on the platform (the market a stall is in, the city of a venue);
+	// null when none or unknown.
+	Parent *PlaceRef `json:"parent"`
 	// Pictures of the place the platform shows, in its order, each of type image; [] when none (or unknown: see
 	// unknown_fields). Platform CDN URLs can expire within hours: see expires_at.
 	Images []Media `json:"images"`
@@ -7223,51 +7328,120 @@ type Repository struct {
 	UnknownFields []string `json:"unknown_fields"`
 }
 
+type ReviewReply struct {
+	// The reply as plain text, as its author wrote it.
+	Text string `json:"text"`
+	// Who replied, as the platform shows them; every field null when it says only that the business's owner did.
+	Author ProfileRef `json:"author"`
+	// When the reply was posted, RFC 3339 UTC; null when not shown. Format: date-time.
+	PublishedAt *string `json:"published_at"`
+}
+
 type ReviewMetrics struct {
 	// Readers who marked the review helpful; null when the platform shows no such count.
 	HelpfulCount *int64 `json:"helpful_count"`
 }
 
-type ReviewPlatformSpecific struct {
+type GoogleMapsReviewer struct {
+	// Google shows the reviewer as a Local Guide; null when not shown.
+	IsLocalGuide *bool `json:"is_local_guide"`
+	// The reviewer's Local Guide level, 1 to 10; null when they are not a Local Guide or Google does not show it.
+	LocalGuideLevel *int64 `json:"local_guide_level"`
+	// Reviews the reviewer has posted on Google Maps, as shown beside their name.
+	ReviewCount *int64 `json:"review_count"`
+	// Photos the reviewer has posted on Google Maps, as shown beside their name.
+	PhotoCount *int64 `json:"photo_count"`
 }
 
-// Review is the review resource: Buyers' public reviews of a product, with their star rating, text, photos, the
-// variant bought and whether the purchase was verified.
+type GoogleMapsAspectRating struct {
+	// Google's own key for the aspect, the same in every language (GUIDED_DINING_FOOD_ASPECT).
+	Key string `json:"key"`
+	// The aspect as Google labels it, in the language asked for (Food).
+	Name string `json:"name"`
+	// The stars given, 1 to 5; null when Google shows the aspect without a score.
+	Rating *int64 `json:"rating"`
+}
+
+type GoogleMapsVisitDetail struct {
+	// Google's own key for the question, the same in every language (GUIDED_DINING_MEAL_TYPE).
+	Key string `json:"key"`
+	// The question as Google labels it, in the language asked for (Meal type).
+	Name string `json:"name"`
+	// The answers as Google shows them (Lunch; $30–40), several for a question that takes more than one.
+	Values []string `json:"values"`
+}
+
+type GoogleMapsReviewSpecific struct {
+	// The reviewer as Google describes them on the review: Local Guide badge and level, and their review and photo
+	// counts.
+	Author GoogleMapsReviewer `json:"author"`
+	// When the reviewer last edited the review, RFC 3339 UTC; null when it never was. Format: date-time.
+	EditedAt *string `json:"edited_at"`
+	// Google's machine translation of text into the language asked for; null when Google did not translate the
+	// review (it is already in that language, or has no text).
+	TranslatedText *string `json:"translated_text"`
+	// Google's machine translation of the owner's reply (replies[0].text) into the language asked for; null when
+	// Google did not translate it or there is no reply.
+	TranslatedReplyText *string `json:"translated_reply_text"`
+	// The site the review was written on, as Google names it (Google, Tripadvisor, …); null when not shown.
+	Origin *string `json:"origin"`
+	// Stars the reviewer gave parts of the visit (Food, Service, Atmosphere for a restaurant; Rooms, Location for a
+	// hotel), in Google's order; [] when none.
+	AspectRatings []GoogleMapsAspectRating `json:"aspect_ratings"`
+	// The reviewer's answers about the visit (order type, meal type, price per person, wait time, recommended
+	// dishes), in Google's order; [] when none.
+	VisitDetails []GoogleMapsVisitDetail `json:"visit_details"`
+}
+
+type ReviewPlatformSpecific struct {
+	// A Google Maps review's own fields.
+	Googlemaps *GoogleMapsReviewSpecific `json:"googlemaps,omitempty"`
+}
+
+// Review is the review resource: Public reviews of products and places: star rating, text, photos and reviewer,
+// plus the variant bought, the verified purchase mark and the owner's replies.
 type Review struct {
 	// Platform ID (tiktokshop, …).
 	Platform string `json:"platform"`
 	// Platform-native review ID (string).
 	ID string `json:"id"`
-	// ID of the product reviewed (equals product.id); null only for a review of something other than a product.
+	// ID of the product reviewed (equals product.id); null for a review of a place (see place).
 	ProductID *string `json:"product_id"`
+	// The place reviewed: its id (equals place.id), and on a reviewer's list of reviews its name, address and
+	// coordinates; null for a review of a product.
+	Place *PlaceRef `json:"place"`
 	// Permalink, when the platform has one (TikTok Shop reviews have none). Format: uri.
 	URL *string `json:"url"`
 	// Star rating, 1 to 5; null when the review gives none.
 	Rating *int64 `json:"rating"`
 	// The review's headline; null when it has none.
 	Title *string `json:"title"`
-	// Review body as plain text; null for a rating without text.
+	// Review body as plain text, as its author wrote it (never a machine translation); null for a rating without
+	// text.
 	Text *string `json:"text"`
-	// BCP-47 language of text, when the platform states it.
+	// BCP-47 language of text (the language its author wrote in), when the platform states it.
 	Language *string `json:"language"`
 	// The reviewing account, as the platform shows it (some platforms mask the name, e.g. G**a, and show no handle);
 	// every field null for an anonymous review.
 	Author ProfileRef `json:"author"`
 	// ID of the variant bought: one of the product's variants (TikTok Shop:
-	// product.platform_specific.tiktokshop.variants[].id).
+	// product.platform_specific.tiktokshop.variants[].id); null for a review of a place.
 	VariantID *string `json:"variant_id"`
-	// The variant bought, as the platform labels it (Color: Black).
+	// The variant bought, as the platform labels it (Color: Black); null for a review of a place.
 	VariantTitle *string `json:"variant_title"`
 	// Photos and videos attached to the review; [] when none.
 	Media []Media `json:"media"`
 	// ISO 3166-1 alpha-2 country the review was written in, as the platform states it.
 	CountryCode *string `json:"country_code"`
-	// The platform marks the reviewer as having bought the product through it.
+	// The platform marks the reviewer as having bought the product through it; null for a review of a place.
 	IsVerifiedPurchase *bool `json:"is_verified_purchase"`
 	// The platform marks the review as written in exchange for a free product or reward.
 	IsIncentivized *bool `json:"is_incentivized"`
 	// When the review was posted, RFC 3339 UTC. Format: date-time.
 	PublishedAt *string `json:"published_at"`
+	// The reviewed business's public replies to the review (the owner's, seller's or developer's), oldest first; []
+	// when none (or unknown: see unknown_fields).
+	Replies []ReviewReply `json:"replies"`
 	// Counts at fetch time; null = not shown, 0 = zero.
 	Metrics ReviewMetrics `json:"metrics"`
 	// Fields only this platform has, under its ID (platform_specific.<platform>); each null when unknown.

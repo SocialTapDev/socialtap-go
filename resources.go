@@ -9673,6 +9673,226 @@ type GoogleService struct {
 	SearchSuggestions *GoogleSearchSuggestionsService
 }
 
+// GoogleMapsPlaceParams are the params of googlemaps.place (GET /v1/googlemaps/place).
+type GoogleMapsPlaceParams struct {
+	// Required. A Google Maps place link (google.com/maps/place/…, maps.app.goo.gl/… share links,
+	// maps.google.com/?cid=…, g.page/…), or the place's ID: a place ID (ChIJ…), feature ID (0x…:0x…) or CID. At most
+	// 2048 characters. Example: https://maps.google.com/?cid=3545819340560108778
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). The language of the
+	// place's categories, hours, description and attributes: a BCP-47 tag such as en, de or pt-BR (Google's hl).
+	// Default: en. Example: en
+	Lang *string
+	// Region: an ISO 3166-1 alpha-2 country code such as US or BR (case-insensitive). The country Google answers for
+	// (its gl): an ISO 3166-1 alpha-2 code such as US or DE. Default: US. Example: US
+	Country *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p GoogleMapsPlaceParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Country != nil {
+		q.Set("country", *p.Country)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting googlemaps.place with these params (set its optional members on the
+// result).
+func (p GoogleMapsPlaceParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "googlemaps.place", Params: params}
+}
+
+// GoogleMapsPlaceService is googlemaps.place: Business details, rating, hours and star counts.
+type GoogleMapsPlaceService struct{ t *transport }
+
+// Get fetches googlemaps.place: Business details, rating, hours and star counts.
+//
+// Returns a Google Maps place (a business, landmark or area) from its Maps link, share link, place ID, feature
+// ID or CID. You get its address, coordinates, phone, website, categories and weekly hours. You also get its
+// rating with exact counts per star, whether it is claimed or closed, photos, review topics and all three of its
+// Google IDs.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *GoogleMapsPlaceService) Get(ctx context.Context, params GoogleMapsPlaceParams, opts ...Option) (*Response[Place], error) {
+	return get[Place](ctx, s.t, "/v1/googlemaps/place", params.query(), opts)
+}
+
+// GoogleMapsPlaceReviewsSort is a value of googlemaps.place_reviews's sort param.
+type GoogleMapsPlaceReviewsSort string
+
+// Values of GoogleMapsPlaceReviewsSort.
+const (
+	GoogleMapsPlaceReviewsSortRelevance  GoogleMapsPlaceReviewsSort = "relevance"
+	GoogleMapsPlaceReviewsSortNewest     GoogleMapsPlaceReviewsSort = "newest"
+	GoogleMapsPlaceReviewsSortRatingDesc GoogleMapsPlaceReviewsSort = "rating_desc"
+	GoogleMapsPlaceReviewsSortRatingAsc  GoogleMapsPlaceReviewsSort = "rating_asc"
+)
+
+// GoogleMapsPlaceReviewsParams are the params of googlemaps.place_reviews (GET /v1/googlemaps/place_reviews).
+type GoogleMapsPlaceReviewsParams struct {
+	// Required. A Google Maps place link (google.com/maps/place/…, maps.app.goo.gl/… share links,
+	// maps.google.com/?cid=…, g.page/…), or the place's ID: a place ID (ChIJ…), feature ID (0x…:0x…) or CID. At most
+	// 2048 characters. Example: https://maps.google.com/?cid=3545819340560108778
+	URL string
+	// Order of the results. relevance: Google's most relevant first (its default). newest: newest first.
+	// rating_desc: highest rating first. rating_asc: lowest rating first. contains and topic take relevance only.
+	// One of: relevance, newest, rating_desc, rating_asc. Default: relevance.
+	Sort *GoogleMapsPlaceReviewsSort
+	// Only reviews that mention these words, as Maps' Search reviews box finds them; with sort relevance only. At
+	// most 200 characters. Example: pastrami
+	Contains *string
+	// Only reviews about one of the place's review topics: its name as the Google Maps Place API returns it in
+	// platform_specific.googlemaps.review_topics (same lang), or Google's topic ID. Sort relevance only; not with
+	// contains. At most 100 characters. Example: pastrami
+	Topic *string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). The language Google
+	// translates reviews and replies into (platform_specific.googlemaps.translated_text; text stays as written), a
+	// BCP-47 tag such as en or pt-BR. Relevance also ranks reviews written in it first. Default: en. Example: en
+	Lang *string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 5. Default: 5.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p GoogleMapsPlaceReviewsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Sort != nil {
+		q.Set("sort", string(*p.Sort))
+	}
+	if p.Contains != nil {
+		q.Set("contains", *p.Contains)
+	}
+	if p.Topic != nil {
+		q.Set("topic", *p.Topic)
+	}
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting googlemaps.place_reviews with these params (set its optional members on
+// the result).
+func (p GoogleMapsPlaceReviewsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "googlemaps.place_reviews", Params: params}
+}
+
+// GoogleMapsPlaceReviewsService is googlemaps.place_reviews: Place reviews with exact dates, photos and replies.
+type GoogleMapsPlaceReviewsService struct{ t *transport }
+
+// List fetches one page of googlemaps.place_reviews: Place reviews with exact dates, photos and replies.
+//
+// Returns the reviews of a Google Maps place from its Maps link, share link, place ID, feature ID or CID. Sort
+// them as Maps does, or keep those with your words or one of its review topics. Each review has its exact time,
+// stars, text, Google's translation, photos and videos, the owner's reply and the reviewer's Local Guide level.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 5 items per page (Google's most relevant first); `page.next_cursor` continues the list. An empty
+// page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *GoogleMapsPlaceReviewsService) List(ctx context.Context, params GoogleMapsPlaceReviewsParams, opts ...Option) (*ListResponse[Review], error) {
+	return list[Review](ctx, s.t, "/v1/googlemaps/place_reviews", params.query(), opts)
+}
+
+// Iterate walks every page of googlemaps.place_reviews, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
+// it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *GoogleMapsPlaceReviewsService) Iterate(ctx context.Context, params GoogleMapsPlaceReviewsParams, guards IterateOptions, opts ...Option) *Pager[Review] {
+	return iterate[Review](ctx, s.t, "/v1/googlemaps/place_reviews", params.query(), 1, guards, opts)
+}
+
+// GoogleMapsService groups the Google Maps endpoints. Places from Google Maps: a business, landmark or area by
+// its Maps link, place ID or CID, with its address, coordinates, phone, website, categories, rating and star
+// counts, opening hours, photos and whether it is claimed or closed, and its reviews with their exact dates,
+// stars, photos and the owner's replies.
+type GoogleMapsService struct {
+	// Place is googlemaps.place: Business details, rating, hours and star counts.
+	Place *GoogleMapsPlaceService
+	// PlaceReviews is googlemaps.place_reviews: Place reviews with exact dates, photos and replies.
+	PlaceReviews *GoogleMapsPlaceReviewsService
+}
+
 // HackerNewsCommentParams are the params of hackernews.comment (GET /v1/hackernews/comment).
 type HackerNewsCommentParams struct {
 	// Required. A comment's link (news.ycombinator.com/item?id=9224), a context link (item?id=8863#9224: the comment

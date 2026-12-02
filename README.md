@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.659.57). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.665.57). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -211,6 +211,8 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `google.search_ads` | `client.Google.SearchAds.List()` | 1 credit |
 | `google.search_advertisers` | `client.Google.SearchAdvertisers.List()` | 1 credit |
 | `google.search_suggestions` | `client.Google.SearchSuggestions.List()` | 1 credit |
+| `googlemaps.place` | `client.GoogleMaps.Place.Get()` | 1 credit |
+| `googlemaps.place_reviews` | `client.GoogleMaps.PlaceReviews.List()` | 1 credit |
 | `hackernews.comment` | `client.HackerNews.Comment.Get()` | 1 credit |
 | `hackernews.comments` | `client.HackerNews.Comments.List()` | 1 credit |
 | `hackernews.feed_stories` | `client.HackerNews.FeedStories.List()` | 1 credit |
@@ -686,6 +688,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_product` | Product by link |
 | `get_album` | Album by link |
 | `get_download` | Download by link |
+| `get_place` | Place by link |
 | `get_sound` | Sound by link |
 | `get_topic` | Topic by link |
 | `get_audience` | Audience by handle |
@@ -696,7 +699,6 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_issue` | Issue by link |
 | `get_job_posting` | Job posting by link |
 | `get_live` | Live by handle |
-| `get_place` | Place by link |
 | `get_podcast` | Podcast by link |
 | `get_readme` | Readme by link |
 | `get_relationship` | Relationship by handle |
@@ -720,6 +722,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_offers` | Offers of a product |
 | `list_pinned_repositories` | Pinned repositories of a profile |
 | `list_place_events` | Place events |
+| `list_place_reviews` | Place reviews |
 | `list_popular_trends` | Popular trends |
 | `list_products` | Products of a profile |
 | `list_profile_groups` | Profile groups |

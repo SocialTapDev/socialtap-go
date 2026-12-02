@@ -14,18 +14,18 @@ import "context"
 // calendars on GitHub; downloads on TikTok and YouTube; effects on TikTok; embeds on Instagram; engagement stats
 // on Facebook, Instagram, LinkedIn, Reddit, Rumble, TikTok, X and YouTube; events on Facebook; hashtags on
 // Instagram and TikTok; issues on GitHub; jobs on Hacker News and LinkedIn; livestreams on TikTok, Twitch and X;
-// offers on Amazon; places on Facebook and Instagram; playlists on Amazon, Apple Music, Cosmos, Instagram,
-// Pinterest, Spotify, TikTok, X and YouTube; podcasts on Spotify; posts on Amazon, Apple Music, Bluesky, Cosmos,
-// Facebook, Fandom, Hacker News, Instagram, Kick, Kwai, LinkedIn, Pinterest, Reddit, Rumble, Snapchat,
-// SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X and YouTube; products on Amazon,
-// Facebook and TikTok Shop; profiles on Amazon, Apple Music, Bluesky, Cosmos, Facebook, GitHub, Google, Hacker
-// News, Instagram, Komi, Kwai, LinkedIn, Linkme, Linktree, Lnk.Bio, Pillar, Pinterest, Reddit, Rumble, Snapchat,
-// SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X and YouTube; readmes on GitHub;
-// relationships on X; releases on GitHub; repositories on GitHub; reviews on Amazon and TikTok Shop; sounds on
-// Instagram and TikTok; suggestions on Google, Instagram, TikTok and YouTube; topics on Instagram and Pinterest;
-// transcripts on Facebook, Instagram, Kick, LinkedIn, Reddit, Rumble, TikTok, Twitch, X and YouTube; trends on
-// Instagram and Pinterest; usernames on Instagram; web pages on Pinterest; web results on Facebook, Instagram,
-// LinkedIn, Telegram, TikTok, X and Yelp; wiki pages on Fandom.
+// offers on Amazon; places on Facebook, Google Maps and Instagram; playlists on Amazon, Apple Music, Cosmos,
+// Instagram, Pinterest, Spotify, TikTok, X and YouTube; podcasts on Spotify; posts on Amazon, Apple Music,
+// Bluesky, Cosmos, Facebook, Fandom, Hacker News, Instagram, Kick, Kwai, LinkedIn, Pinterest, Reddit, Rumble,
+// Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X and YouTube; products on
+// Amazon, Facebook and TikTok Shop; profiles on Amazon, Apple Music, Bluesky, Cosmos, Facebook, GitHub, Google,
+// Hacker News, Instagram, Komi, Kwai, LinkedIn, Linkme, Linktree, Lnk.Bio, Pillar, Pinterest, Reddit, Rumble,
+// Snapchat, SoundCloud, Spotify, Telegram, Threads, TikTok, Truth Social, Twitch, X and YouTube; readmes on
+// GitHub; relationships on X; releases on GitHub; repositories on GitHub; reviews on Amazon, Google Maps and
+// TikTok Shop; sounds on Instagram and TikTok; suggestions on Google, Instagram, TikTok and YouTube; topics on
+// Instagram and Pinterest; transcripts on Facebook, Instagram, Kick, LinkedIn, Reddit, Rumble, TikTok, Twitch, X
+// and YouTube; trends on Instagram and Pinterest; usernames on Instagram; web pages on Pinterest; web results on
+// Facebook, Instagram, LinkedIn, Telegram, TikTok, X and Yelp; wiki pages on Fandom.
 type Client struct {
 	t *transport
 	// Amazon endpoints.
@@ -44,6 +44,8 @@ type Client struct {
 	GitHub *GitHubService
 	// Google endpoints.
 	Google *GoogleService
+	// Google Maps endpoints.
+	GoogleMaps *GoogleMapsService
 	// Hacker News endpoints.
 	HackerNews *HackerNewsService
 	// Instagram endpoints.
@@ -132,6 +134,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Fandom = &FandomService{Comments: &FandomCommentsService{t}, Post: &FandomPostService{t}, SearchWikiPages: &FandomSearchWikiPagesService{t}, Wiki: &FandomWikiService{t}, WikiActivity: &FandomWikiActivityService{t}, WikiPage: &FandomWikiPageService{t}, WikiPageComments: &FandomWikiPageCommentsService{t}, WikiPages: &FandomWikiPagesService{t}, WikiPosts: &FandomWikiPostsService{t}, WikiRecentPosts: &FandomWikiRecentPostsService{t}}
 	c.GitHub = &GitHubService{Activity: &GitHubActivityService{t}, Contributions: &GitHubContributionsService{t}, Followers: &GitHubFollowersService{t}, Following: &GitHubFollowingService{t}, Issue: &GitHubIssueService{t}, IssueComments: &GitHubIssueCommentsService{t}, Issues: &GitHubIssuesService{t}, PinnedRepositories: &GitHubPinnedRepositoriesService{t}, Profile: &GitHubProfileService{t}, ProfilePullRequests: &GitHubProfilePullRequestsService{t}, Readme: &GitHubReadmeService{t}, Releases: &GitHubReleasesService{t}, Repositories: &GitHubRepositoriesService{t}, Repository: &GitHubRepositoryService{t}, RepositoryContributors: &GitHubRepositoryContributorsService{t}, SearchIssues: &GitHubSearchIssuesService{t}, SearchProfiles: &GitHubSearchProfilesService{t}, SearchRepositories: &GitHubSearchRepositoriesService{t}, TrendingProfiles: &GitHubTrendingProfilesService{t}, TrendingRepositories: &GitHubTrendingRepositoriesService{t}}
 	c.Google = &GoogleService{Ad: &GoogleAdService{t}, Ads: &GoogleAdsService{t}, Advertiser: &GoogleAdvertiserService{t}, SearchAds: &GoogleSearchAdsService{t}, SearchAdvertisers: &GoogleSearchAdvertisersService{t}, SearchSuggestions: &GoogleSearchSuggestionsService{t}}
+	c.GoogleMaps = &GoogleMapsService{Place: &GoogleMapsPlaceService{t}, PlaceReviews: &GoogleMapsPlaceReviewsService{t}}
 	c.HackerNews = &HackerNewsService{Comment: &HackerNewsCommentService{t}, Comments: &HackerNewsCommentsService{t}, FeedStories: &HackerNewsFeedStoriesService{t}, SearchComments: &HackerNewsSearchCommentsService{t}, SearchStories: &HackerNewsSearchStoriesService{t}, Story: &HackerNewsStoryService{t}, User: &HackerNewsUserService{t}, UserComments: &HackerNewsUserCommentsService{t}, UserFavorites: &HackerNewsUserFavoritesService{t}, UserStories: &HackerNewsUserStoriesService{t}, WhoishiringJobs: &HackerNewsWhoishiringJobsService{t}}
 	c.Instagram = &InstagramService{Comment: &InstagramCommentService{t}, Comments: &InstagramCommentsService{t}, Embed: &InstagramEmbedService{t}, Engagement: &InstagramEngagementService{t}, Hashtag: &InstagramHashtagService{t}, HashtagPosts: &InstagramHashtagPostsService{t}, Highlights: &InstagramHighlightsService{t}, Place: &InstagramPlaceService{t}, PlacePosts: &InstagramPlacePostsService{t}, PlaylistStories: &InstagramPlaylistStoriesService{t}, PopularTrends: &InstagramPopularTrendsService{t}, Post: &InstagramPostService{t}, Posts: &InstagramPostsService{t}, Profile: &InstagramProfileService{t}, Reels: &InstagramReelsService{t}, SearchHashtags: &InstagramSearchHashtagsService{t}, SearchPlaces: &InstagramSearchPlacesService{t}, SearchPosts: &InstagramSearchPostsService{t}, SearchProfiles: &InstagramSearchProfilesService{t}, SearchSounds: &InstagramSearchSoundsService{t}, SearchSuggestions: &InstagramSearchSuggestionsService{t}, SimilarProfiles: &InstagramSimilarProfilesService{t}, Sound: &InstagramSoundService{t}, SoundPosts: &InstagramSoundPostsService{t}, Story: &InstagramStoryService{t}, Topic: &InstagramTopicService{t}, Transcript: &InstagramTranscriptService{t}, TrendingPosts: &InstagramTrendingPostsService{t}, Username: &InstagramUsernameService{t}}
 	c.Kick = &KickService{Post: &KickPostService{t}, Transcript: &KickTranscriptService{t}}
