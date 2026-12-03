@@ -22753,7 +22753,7 @@ type RedditProfileCommentsService struct{ t *transport }
 //
 // Returns the public comments a Reddit user wrote, newest first or in Reddit's Top, Hot or Controversial order,
 // from their username or profile link. Each has its text, permalink, time, score, subreddit, the post it is on
-// and whom it replied to. Flags mark admin, moderator, pinned and removed comments.
+// and whom it replied to. Flags mark admin, moderator and pinned comments.
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 //
