@@ -5,7 +5,7 @@ package socialtap
 import "time"
 
 // Version is the SDK version: 1.<contract facts>.<generator revision> (sdk/README.md).
-const Version = "1.677.60"
+const Version = "1.678.61"
 
 // clientName is what this SDK sends as its User-Agent's product and its MCP clientInfo name (catalog clients).
 const clientName = "socialtap-go"
@@ -283,3 +283,107 @@ var sentinels = map[ErrorCode]error{
 	CodeOverloaded:                 ErrOverloaded,
 	CodeInternal:                   ErrInternal,
 }
+
+// AnalysisName names an analysis, as an endpoint's Analysis param takes it (each endpoint's docs list the ones it offers).
+type AnalysisName string
+
+// Analyses by name.
+const (
+	// Account kind: Who runs the account: a creator, a brand, a local business, a media publisher, a public figure,
+	// an organization, a fan or aggregator page, or a private person.
+	AnalysisAccountKind AnalysisName = "account_kind"
+	// Aspects: The aspects a review judges (quality, value, customer service, delivery, food, cleanliness, …), each
+	// with its sentiment and the probability that is right.
+	AnalysisAspects AnalysisName = "aspects"
+	// Attack target: Whom the item attacks, if anyone: an individual, an identity group (by race, religion, gender,
+	// sexuality, nationality or disability), an organization, another group, or none.
+	AnalysisAttackTarget AnalysisName = "attack_target"
+	// Authenticity risk: How likely the review is fake, paid or incentivized rather than a customer's own experience
+	// (0 to 1): generic praise or attack with no specifics, marketing language, a rating its words contradict, or a
+	// product received free.
+	AnalysisAuthenticityRisk AnalysisName = "authenticity_risk"
+	// Brand mentions: For each of the caller's brands (brand=Notion,Linear, or JSON with aliases, handles and
+	// domains): whether the item mentions it, not something else of that name, and how it speaks of it.
+	AnalysisBrandMentions AnalysisName = "brand_mentions"
+	// Brand safety: The item's risk for an advertiser in each of the 12 categories of GARM's brand safety framework,
+	// every category with its level (none, low, medium, high, floor) and the probability that is right.
+	AnalysisBrandSafety AnalysisName = "brand_safety"
+	// Buying intent: How likely the author is looking to buy, hire or switch to a product or service (0 to 1); with
+	// about, one like the caller's.
+	AnalysisBuyingIntent AnalysisName = "buying_intent"
+	// Comment kind: What kind of comment it is: a genuine reaction or question, a low-effort generic one,
+	// self-promotion, spam, or a scam.
+	AnalysisCommentKind AnalysisName = "comment_kind"
+	// Criteria: The caller's own yes/no questions answered for the item (criteria=["asks for a refund?"]), each true
+	// or false with its probability.
+	AnalysisCriteria AnalysisName = "criteria"
+	// Disclosure: Whether the item clearly discloses a commercial relationship (#ad, #sponsored, paid partnership,
+	// affiliate link, gifted), with its probability; read with promotion_type, an undisclosed promotion.
+	AnalysisDisclosure AnalysisName = "disclosure"
+	// Entities: The people, organizations, products, places, events and works the item names, each with what it is
+	// and the probability that is right.
+	AnalysisEntities AnalysisName = "entities"
+	// Format: The video's format: talking to camera, tutorial, product demo, unboxing, review, vlog, skit, meme,
+	// music or dance, slideshow, screen recording, interview or podcast, news, gameplay, animation, a produced ad,
+	// or other.
+	AnalysisFormat AnalysisName = "format"
+	// Image safety labels: What a moderator would flag in the item's images: sexual content, violence, self-harm,
+	// hate, harassment, drugs, weapons, profanity or a scam; each that applies, with its probability.
+	AnalysisImageSafetyLabels AnalysisName = "image_safety_labels"
+	// Labels: Which of the caller's own labels fit the item (labels=bug,feature_request,praise), most likely first,
+	// each with its probability.
+	AnalysisLabels AnalysisName = "labels"
+	// Language: The language the item is written in (BCP 47 code: en, pt, ja), as the platform states it or read
+	// from its words; null when too short to tell.
+	AnalysisLanguage AnalysisName = "language"
+	// Maintenance status: Whether the repository is archived, active (pushed to within 30 days), maintained (within
+	// 6 months), stale (6 months to 2 years) or abandoned (over 2 years); null when the platform shows neither.
+	AnalysisMaintenanceStatus AnalysisName = "maintenance_status"
+	// Near duplicate of: The ID of an earlier item on the same page with nearly the same words (copy-pasted or
+	// lightly edited); null when the page holds none.
+	AnalysisNearDuplicateOf AnalysisName = "near_duplicate_of"
+	// Niches: The content niches the account works in (beauty, fitness, food, gaming, tech, finance, …), each that
+	// applies, with its probability.
+	AnalysisNiches AnalysisName = "niches"
+	// Outlier score: The post's views divided by the median views of its creator's latest posts: 1 is typical, 5 is
+	// five times their usual; null when views aren't shown. Fetches the creator's latest posts once per creator,
+	// charged as that page.
+	AnalysisOutlierScore AnalysisName = "outlier_score"
+	// Owner response rate: The share of the place's newest reviews its owner replied to, from 0 to 1 (the newest
+	// page of reviews the platform shows anyone); null without reviews. Fetches that page, charged as it.
+	AnalysisOwnerResponseRate AnalysisName = "owner_response_rate"
+	// Promotion type: What the item promotes, if anything: a paid partnership, affiliate links or codes, a gifted
+	// product, the author's own business, or none.
+	AnalysisPromotionType AnalysisName = "promotion_type"
+	// Rating trend: The average rating of the place's newest reviews minus its overall rating, in stars: -0.8 means
+	// recent reviewers rate it 0.8 stars below its average; null without both. Fetches the newest page of reviews,
+	// charged as it.
+	AnalysisRatingTrend AnalysisName = "rating_trend"
+	// Relevance: How likely the item is about what the caller's about describes: the same need, problem or kind of
+	// product (0 to 1).
+	AnalysisRelevance AnalysisName = "relevance"
+	// Safety labels: What a moderator would flag in the item's words: sexual content, violence, self-harm, hate,
+	// harassment, drugs, weapons, profanity or a scam; each that applies, with its probability.
+	AnalysisSafetyLabels AnalysisName = "safety_labels"
+	// Segments: The spans of a transcript that aren't the video's own content: sponsor reads, self-promotion,
+	// reminders to like and subscribe, intros and outros, each with its start and end and its probability.
+	AnalysisSegments AnalysisName = "segments"
+	// Sentiment: The overall feeling the author expresses: positive, negative, neutral, or mixed (clearly both).
+	AnalysisSentiment AnalysisName = "sentiment"
+	// Themes: What the item does: a pain point, a request for a fix or advice, money talk, an idea, praise, news or
+	// self-promotion; each that applies, with its probability.
+	AnalysisThemes AnalysisName = "themes"
+	// Topics: What the item is about, as categories of the IAB Content Taxonomy's top level (most likely first; at
+	// most three), each with its probability.
+	AnalysisTopics AnalysisName = "topics"
+	// Toxicity: How likely the item is rude, insulting, harassing, hateful, threatening or profane toward someone (0
+	// to 1).
+	AnalysisToxicity AnalysisName = "toxicity"
+	// Video brand safety: The video's risk for an advertiser (what it shows, writes and says) in each of the 12
+	// categories of GARM's brand safety framework, every category with its level and the probability that is right.
+	AnalysisVideoBrandSafety AnalysisName = "video_brand_safety"
+	// Video safety labels: What a moderator would flag in the item's video (what it shows, writes and says): sexual
+	// content, violence, self-harm, hate, harassment, drugs, weapons, profanity or a scam; each that applies, with
+	// its probability.
+	AnalysisVideoSafetyLabels AnalysisName = "video_safety_labels"
+)

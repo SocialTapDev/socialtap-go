@@ -39,6 +39,10 @@ type AmazonDealProductsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p AmazonDealProductsParams) query() url.Values {
@@ -63,6 +67,9 @@ func (p AmazonDealProductsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -135,6 +142,10 @@ type AmazonOffersParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p AmazonOffersParams) query() url.Values {
@@ -157,6 +168,9 @@ func (p AmazonOffersParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -305,6 +319,25 @@ type AmazonReviewsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers aspects, authenticity_risk, brand_mentions, criteria, entities, image_safety_labels, labels, language,
+	// near_duplicate_of, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p AmazonReviewsParams) query() url.Values {
@@ -333,6 +366,21 @@ func (p AmazonReviewsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -368,12 +416,13 @@ func (s *AmazonReviewsService) List(ctx context.Context, params AmazonReviewsPar
 }
 
 // Iterate walks every page of amazon.reviews, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 32 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *AmazonReviewsService) Iterate(ctx context.Context, params AmazonReviewsParams, guards IterateOptions, opts ...Option) *Pager[Review] {
-	return iterate[Review](ctx, s.t, "/v1/amazon/reviews", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Review](ctx, s.t, "/v1/amazon/reviews", q, pagePrice(q, 1, map[string]int{"analysis": 32}), guards, opts)
 }
 
 // AmazonSearchProductsSort is a value of amazon.search_products's sort param.
@@ -419,6 +468,10 @@ type AmazonSearchProductsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p AmazonSearchProductsParams) query() url.Values {
@@ -444,6 +497,9 @@ func (p AmazonSearchProductsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -510,6 +566,17 @@ type AmazonSellerParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p AmazonSellerParams) query() url.Values {
@@ -526,6 +593,15 @@ func (p AmazonSellerParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -578,6 +654,17 @@ type AmazonShopParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p AmazonShopParams) query() url.Values {
@@ -594,6 +681,15 @@ func (p AmazonShopParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -651,6 +747,10 @@ type AmazonShopListsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p AmazonShopListsParams) query() url.Values {
@@ -673,6 +773,9 @@ func (p AmazonShopListsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -756,6 +859,28 @@ type AmazonShopPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p AmazonShopPostsParams) query() url.Values {
@@ -781,6 +906,24 @@ func (p AmazonShopPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -817,12 +960,13 @@ func (s *AmazonShopPostsService) List(ctx context.Context, params AmazonShopPost
 }
 
 // Iterate walks every page of amazon.shop_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 36 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *AmazonShopPostsService) Iterate(ctx context.Context, params AmazonShopPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/amazon/shop_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/amazon/shop_posts", q, pagePrice(q, 1, map[string]int{"analysis": 36}), guards, opts)
 }
 
 // AmazonTopProductsList is a value of amazon.top_products's list param.
@@ -871,6 +1015,10 @@ type AmazonTopProductsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p AmazonTopProductsParams) query() url.Values {
@@ -896,6 +1044,9 @@ func (p AmazonTopProductsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -1071,6 +1222,17 @@ type AppleMusicArtistParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p AppleMusicArtistParams) query() url.Values {
@@ -1090,6 +1252,15 @@ func (p AppleMusicArtistParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -1152,6 +1323,10 @@ type AppleMusicSearchAlbumsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p AppleMusicSearchAlbumsParams) query() url.Values {
@@ -1177,6 +1352,9 @@ func (p AppleMusicSearchAlbumsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -1250,6 +1428,21 @@ type AppleMusicSearchArtistsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p AppleMusicSearchArtistsParams) query() url.Values {
@@ -1275,6 +1468,18 @@ func (p AppleMusicSearchArtistsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -1310,12 +1515,13 @@ func (s *AppleMusicSearchArtistsService) List(ctx context.Context, params AppleM
 }
 
 // Iterate walks every page of applemusic.search_artists, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 56 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *AppleMusicSearchArtistsService) Iterate(ctx context.Context, params AppleMusicSearchArtistsParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/applemusic/search_artists", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/applemusic/search_artists", q, pagePrice(q, 1, map[string]int{"analysis": 56}), guards, opts)
 }
 
 // AppleMusicSearchPlaylistsKind is a value of applemusic.search_playlists's kind param.
@@ -1360,6 +1566,10 @@ type AppleMusicSearchPlaylistsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p AppleMusicSearchPlaylistsParams) query() url.Values {
@@ -1388,6 +1598,9 @@ func (p AppleMusicSearchPlaylistsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -1476,6 +1689,28 @@ type AppleMusicSearchTracksParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p AppleMusicSearchTracksParams) query() url.Values {
@@ -1504,6 +1739,24 @@ func (p AppleMusicSearchTracksParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -1540,12 +1793,13 @@ func (s *AppleMusicSearchTracksService) List(ctx context.Context, params AppleMu
 }
 
 // Iterate walks every page of applemusic.search_tracks, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 88 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *AppleMusicSearchTracksService) Iterate(ctx context.Context, params AppleMusicSearchTracksParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/applemusic/search_tracks", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/applemusic/search_tracks", q, pagePrice(q, 1, map[string]int{"analysis": 88}), guards, opts)
 }
 
 // AppleMusicTopAlbumsParams are the params of applemusic.top_albums (GET /v1/applemusic/top_albums).
@@ -1580,6 +1834,10 @@ type AppleMusicTopAlbumsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p AppleMusicTopAlbumsParams) query() url.Values {
@@ -1610,6 +1868,9 @@ func (p AppleMusicTopAlbumsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -1679,6 +1940,10 @@ type AppleMusicTopPlaylistsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p AppleMusicTopPlaylistsParams) query() url.Values {
@@ -1703,6 +1968,9 @@ func (p AppleMusicTopPlaylistsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -1790,6 +2058,28 @@ type AppleMusicTopTracksParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p AppleMusicTopTracksParams) query() url.Values {
@@ -1823,6 +2113,24 @@ func (p AppleMusicTopTracksParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -1858,12 +2166,13 @@ func (s *AppleMusicTopTracksService) List(ctx context.Context, params AppleMusic
 }
 
 // Iterate walks every page of applemusic.top_tracks, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *AppleMusicTopTracksService) Iterate(ctx context.Context, params AppleMusicTopTracksParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/applemusic/top_tracks", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/applemusic/top_tracks", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // AppleMusicTrackParams are the params of applemusic.track (GET /v1/applemusic/track).
@@ -1893,6 +2202,24 @@ type AppleMusicTrackParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p AppleMusicTrackParams) query() url.Values {
@@ -1912,6 +2239,21 @@ func (p AppleMusicTrackParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -2013,6 +2355,27 @@ type BlueskyCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p BlueskyCommentsParams) query() url.Values {
@@ -2041,6 +2404,24 @@ func (p BlueskyCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -2077,12 +2458,13 @@ func (s *BlueskyCommentsService) List(ctx context.Context, params BlueskyComment
 }
 
 // Iterate walks every page of bluesky.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 1601 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *BlueskyCommentsService) Iterate(ctx context.Context, params BlueskyCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/bluesky/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/bluesky/comments", q, pagePrice(q, 1, map[string]int{"analysis": 1601}), guards, opts)
 }
 
 // BlueskyPostParams are the params of bluesky.post (GET /v1/bluesky/post).
@@ -2102,6 +2484,24 @@ type BlueskyPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p BlueskyPostParams) query() url.Values {
@@ -2115,6 +2515,21 @@ func (p BlueskyPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -2190,6 +2605,28 @@ type BlueskyPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p BlueskyPostsParams) query() url.Values {
@@ -2218,6 +2655,24 @@ func (p BlueskyPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -2253,12 +2708,13 @@ func (s *BlueskyPostsService) List(ctx context.Context, params BlueskyPostsParam
 }
 
 // Iterate walks every page of bluesky.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *BlueskyPostsService) Iterate(ctx context.Context, params BlueskyPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/bluesky/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/bluesky/posts", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // BlueskyProfileParams are the params of bluesky.profile (GET /v1/bluesky/profile).
@@ -2278,6 +2734,17 @@ type BlueskyProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p BlueskyProfileParams) query() url.Values {
@@ -2291,6 +2758,15 @@ func (p BlueskyProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -2381,6 +2857,28 @@ type BlueskySearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p BlueskySearchPostsParams) query() url.Values {
@@ -2428,6 +2926,24 @@ func (p BlueskySearchPostsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -2462,12 +2978,13 @@ func (s *BlueskySearchPostsService) List(ctx context.Context, params BlueskySear
 }
 
 // Iterate walks every page of bluesky.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *BlueskySearchPostsService) Iterate(ctx context.Context, params BlueskySearchPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/bluesky/search_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/bluesky/search_posts", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // BlueskyService groups the Bluesky endpoints. Public Bluesky profiles with exact follower counts and the DID
@@ -2571,6 +3088,28 @@ type CosmosCollectionPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p CosmosCollectionPostsParams) query() url.Values {
@@ -2590,6 +3129,24 @@ func (p CosmosCollectionPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -2626,12 +3183,13 @@ func (s *CosmosCollectionPostsService) List(ctx context.Context, params CosmosCo
 }
 
 // Iterate walks every page of cosmos.collection_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *CosmosCollectionPostsService) Iterate(ctx context.Context, params CosmosCollectionPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/cosmos/collection_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/cosmos/collection_posts", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // CosmosCollectionsParams are the params of cosmos.collections (GET /v1/cosmos/collections).
@@ -2656,6 +3214,10 @@ type CosmosCollectionsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p CosmosCollectionsParams) query() url.Values {
@@ -2675,6 +3237,9 @@ func (p CosmosCollectionsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -2737,6 +3302,24 @@ type CosmosPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p CosmosPostParams) query() url.Values {
@@ -2750,6 +3333,21 @@ func (p CosmosPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -2809,6 +3407,28 @@ type CosmosPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p CosmosPostsParams) query() url.Values {
@@ -2834,6 +3454,24 @@ func (p CosmosPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -2868,12 +3506,13 @@ func (s *CosmosPostsService) List(ctx context.Context, params CosmosPostsParams,
 }
 
 // Iterate walks every page of cosmos.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *CosmosPostsService) Iterate(ctx context.Context, params CosmosPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/cosmos/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/cosmos/posts", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // CosmosProfileParams are the params of cosmos.profile (GET /v1/cosmos/profile).
@@ -2893,6 +3532,17 @@ type CosmosProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p CosmosProfileParams) query() url.Values {
@@ -2906,6 +3556,15 @@ func (p CosmosProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -2958,6 +3617,10 @@ type CosmosSearchCollectionsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p CosmosSearchCollectionsParams) query() url.Values {
@@ -2977,6 +3640,9 @@ func (p CosmosSearchCollectionsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -3083,6 +3749,28 @@ type CosmosSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p CosmosSearchPostsParams) query() url.Values {
@@ -3118,6 +3806,24 @@ func (p CosmosSearchPostsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -3152,12 +3858,13 @@ func (s *CosmosSearchPostsService) List(ctx context.Context, params CosmosSearch
 }
 
 // Iterate walks every page of cosmos.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 88 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *CosmosSearchPostsService) Iterate(ctx context.Context, params CosmosSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/cosmos/search_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/cosmos/search_posts", q, pagePrice(q, 1, map[string]int{"analysis": 88}), guards, opts)
 }
 
 // CosmosService groups the Cosmos endpoints. Cosmos profiles with their exact follower, following, element and
@@ -3201,6 +3908,18 @@ type FacebookAdParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookAdParams) query() url.Values {
@@ -3214,6 +3933,15 @@ func (p FacebookAdParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -3280,6 +4008,21 @@ type FacebookAdTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookAdTranscriptParams) query() url.Values {
@@ -3299,6 +4042,18 @@ func (p FacebookAdTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -3407,6 +4162,22 @@ type FacebookAdsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookAdsParams) query() url.Values {
@@ -3448,6 +4219,18 @@ func (p FacebookAdsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -3482,12 +4265,13 @@ func (s *FacebookAdsService) List(ctx context.Context, params FacebookAdsParams,
 }
 
 // Iterate walks every page of facebook.ads, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 11 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FacebookAdsService) Iterate(ctx context.Context, params FacebookAdsParams, guards IterateOptions, opts ...Option) *Pager[Ad] {
-	return iterate[Ad](ctx, s.t, "/v1/facebook/ads", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Ad](ctx, s.t, "/v1/facebook/ads", q, pagePrice(q, 1, map[string]int{"analysis": 11}), guards, opts)
 }
 
 // FacebookAdvertiserParams are the params of facebook.advertiser (GET /v1/facebook/advertiser).
@@ -3508,6 +4292,17 @@ type FacebookAdvertiserParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookAdvertiserParams) query() url.Values {
@@ -3521,6 +4316,15 @@ func (p FacebookAdvertiserParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -3597,6 +4401,27 @@ type FacebookCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookCommentsParams) query() url.Values {
@@ -3625,6 +4450,24 @@ func (p FacebookCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -3661,12 +4504,13 @@ func (s *FacebookCommentsService) List(ctx context.Context, params FacebookComme
 }
 
 // Iterate walks every page of facebook.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 17 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FacebookCommentsService) Iterate(ctx context.Context, params FacebookCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/facebook/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/facebook/comments", q, pagePrice(q, 1, map[string]int{"analysis": 17}), guards, opts)
 }
 
 // FacebookEngagementParams are the params of facebook.engagement (GET /v1/facebook/engagement).
@@ -3834,6 +4678,10 @@ type FacebookEventsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p FacebookEventsParams) query() url.Values {
@@ -3862,6 +4710,9 @@ func (p FacebookEventsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -4003,6 +4854,28 @@ type FacebookGroupPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookGroupPostsParams) query() url.Values {
@@ -4025,6 +4898,24 @@ func (p FacebookGroupPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -4061,12 +4952,13 @@ func (s *FacebookGroupPostsService) List(ctx context.Context, params FacebookGro
 }
 
 // Iterate walks every page of facebook.group_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 7 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FacebookGroupPostsService) Iterate(ctx context.Context, params FacebookGroupPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/facebook/group_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/facebook/group_posts", q, pagePrice(q, 1, map[string]int{"analysis": 7}), guards, opts)
 }
 
 // FacebookListingParams are the params of facebook.listing (GET /v1/facebook/listing).
@@ -4173,6 +5065,28 @@ type FacebookPhotosParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookPhotosParams) query() url.Values {
@@ -4201,6 +5115,24 @@ func (p FacebookPhotosParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -4236,12 +5168,13 @@ func (s *FacebookPhotosService) List(ctx context.Context, params FacebookPhotosP
 }
 
 // Iterate walks every page of facebook.photos, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 15 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FacebookPhotosService) Iterate(ctx context.Context, params FacebookPhotosParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/facebook/photos", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/facebook/photos", q, pagePrice(q, 1, map[string]int{"analysis": 15}), guards, opts)
 }
 
 // FacebookPlaceEventsTime is a value of facebook.place_events's time param.
@@ -4289,6 +5222,10 @@ type FacebookPlaceEventsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p FacebookPlaceEventsParams) query() url.Values {
@@ -4317,6 +5254,9 @@ func (p FacebookPlaceEventsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -4379,6 +5319,24 @@ type FacebookPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookPostParams) query() url.Values {
@@ -4392,6 +5350,21 @@ func (p FacebookPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -4451,6 +5424,28 @@ type FacebookPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookPostsParams) query() url.Values {
@@ -4476,6 +5471,24 @@ func (p FacebookPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -4511,12 +5524,13 @@ func (s *FacebookPostsService) List(ctx context.Context, params FacebookPostsPar
 }
 
 // Iterate walks every page of facebook.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 7 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FacebookPostsService) Iterate(ctx context.Context, params FacebookPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/facebook/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/facebook/posts", q, pagePrice(q, 1, map[string]int{"analysis": 7}), guards, opts)
 }
 
 // FacebookProfileParams are the params of facebook.profile (GET /v1/facebook/profile).
@@ -4536,6 +5550,17 @@ type FacebookProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookProfileParams) query() url.Values {
@@ -4549,6 +5574,15 @@ func (p FacebookProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -4610,6 +5644,28 @@ type FacebookReelsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookReelsParams) query() url.Values {
@@ -4635,6 +5691,24 @@ func (p FacebookReelsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -4670,12 +5744,13 @@ func (s *FacebookReelsService) List(ctx context.Context, params FacebookReelsPar
 }
 
 // Iterate walks every page of facebook.reels, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 19 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FacebookReelsService) Iterate(ctx context.Context, params FacebookReelsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/facebook/reels", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/facebook/reels", q, pagePrice(q, 1, map[string]int{"analysis": 19}), guards, opts)
 }
 
 // FacebookRepliesParams are the params of facebook.replies (GET /v1/facebook/replies).
@@ -4711,6 +5786,27 @@ type FacebookRepliesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookRepliesParams) query() url.Values {
@@ -4739,6 +5835,24 @@ func (p FacebookRepliesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -4774,12 +5888,13 @@ func (s *FacebookRepliesService) List(ctx context.Context, params FacebookReplie
 }
 
 // Iterate walks every page of facebook.replies, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 17 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FacebookRepliesService) Iterate(ctx context.Context, params FacebookRepliesParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/facebook/replies", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/facebook/replies", q, pagePrice(q, 1, map[string]int{"analysis": 17}), guards, opts)
 }
 
 // FacebookSearchAdsStatus is a value of facebook.search_ads's status param.
@@ -4829,6 +5944,22 @@ type FacebookSearchAdsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookSearchAdsParams) query() url.Values {
@@ -4863,6 +5994,18 @@ func (p FacebookSearchAdsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -4899,12 +6042,13 @@ func (s *FacebookSearchAdsService) List(ctx context.Context, params FacebookSear
 }
 
 // Iterate walks every page of facebook.search_ads, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 11 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FacebookSearchAdsService) Iterate(ctx context.Context, params FacebookSearchAdsParams, guards IterateOptions, opts ...Option) *Pager[Ad] {
-	return iterate[Ad](ctx, s.t, "/v1/facebook/search_ads", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Ad](ctx, s.t, "/v1/facebook/search_ads", q, pagePrice(q, 1, map[string]int{"analysis": 11}), guards, opts)
 }
 
 // FacebookSearchAdvertisersParams are the params of facebook.search_advertisers (GET /v1/facebook/search_advertisers).
@@ -4932,6 +6076,21 @@ type FacebookSearchAdvertisersParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookSearchAdvertisersParams) query() url.Values {
@@ -4954,6 +6113,18 @@ func (p FacebookSearchAdvertisersParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -4990,12 +6161,13 @@ func (s *FacebookSearchAdvertisersService) List(ctx context.Context, params Face
 }
 
 // Iterate walks every page of facebook.search_advertisers, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 18 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FacebookSearchAdvertisersService) Iterate(ctx context.Context, params FacebookSearchAdvertisersParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/facebook/search_advertisers", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/facebook/search_advertisers", q, pagePrice(q, 1, map[string]int{"analysis": 18}), guards, opts)
 }
 
 // FacebookSearchEventsParams are the params of facebook.search_events (GET /v1/facebook/search_events).
@@ -5031,6 +6203,10 @@ type FacebookSearchEventsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p FacebookSearchEventsParams) query() url.Values {
@@ -5059,6 +6235,9 @@ func (p FacebookSearchEventsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -5141,6 +6320,26 @@ type FacebookSearchGroupsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookSearchGroupsParams) query() url.Values {
@@ -5166,6 +6365,24 @@ func (p FacebookSearchGroupsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -5201,13 +6418,14 @@ func (s *FacebookSearchGroupsService) List(ctx context.Context, params FacebookS
 }
 
 // Iterate walks every page of facebook.search_groups, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *FacebookSearchGroupsService) Iterate(ctx context.Context, params FacebookSearchGroupsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_groups", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_groups", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // FacebookSearchListingsSort is a value of facebook.search_listings's sort param.
@@ -5309,6 +6527,10 @@ type FacebookSearchListingsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p FacebookSearchListingsParams) query() url.Values {
@@ -5364,6 +6586,9 @@ func (p FacebookSearchListingsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -5437,6 +6662,10 @@ type FacebookSearchPlacesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p FacebookSearchPlacesParams) query() url.Values {
@@ -5465,6 +6694,9 @@ func (p FacebookSearchPlacesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -5565,6 +6797,26 @@ type FacebookSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookSearchPostsParams) query() url.Values {
@@ -5600,6 +6852,24 @@ func (p FacebookSearchPostsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -5634,13 +6904,14 @@ func (s *FacebookSearchPostsService) List(ctx context.Context, params FacebookSe
 }
 
 // Iterate walks every page of facebook.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
-// fetched when it could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103 with
+// analysis= (text; image and video analyses add per image or video) and is not fetched when it could take the
+// total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *FacebookSearchPostsService) Iterate(ctx context.Context, params FacebookSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_posts", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_posts", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // FacebookSearchProfilesAccountType is a value of facebook.search_profiles's account_type param.
@@ -5695,6 +6966,26 @@ type FacebookSearchProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookSearchProfilesParams) query() url.Values {
@@ -5723,6 +7014,24 @@ func (p FacebookSearchProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -5759,13 +7068,14 @@ func (s *FacebookSearchProfilesService) List(ctx context.Context, params Faceboo
 }
 
 // Iterate walks every page of facebook.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *FacebookSearchProfilesService) Iterate(ctx context.Context, params FacebookSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // FacebookTranscriptTranscribeAudio is a value of facebook.transcript's transcribe_audio param.
@@ -5800,6 +7110,21 @@ type FacebookTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FacebookTranscriptParams) query() url.Values {
@@ -5816,6 +7141,18 @@ func (p FacebookTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -5961,6 +7298,27 @@ type FandomCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FandomCommentsParams) query() url.Values {
@@ -5992,6 +7350,24 @@ func (p FandomCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -6027,12 +7403,13 @@ func (s *FandomCommentsService) List(ctx context.Context, params FandomCommentsP
 }
 
 // Iterate walks every page of fandom.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 161 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FandomCommentsService) Iterate(ctx context.Context, params FandomCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/fandom/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/fandom/comments", q, pagePrice(q, 1, map[string]int{"analysis": 161}), guards, opts)
 }
 
 // FandomPostParams are the params of fandom.post (GET /v1/fandom/post).
@@ -6054,6 +7431,24 @@ type FandomPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FandomPostParams) query() url.Values {
@@ -6070,6 +7465,21 @@ func (p FandomPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -6131,6 +7541,10 @@ type FandomSearchWikiPagesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p FandomSearchWikiPagesParams) query() url.Values {
@@ -6157,6 +7571,9 @@ func (p FandomSearchWikiPagesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -6328,6 +7745,10 @@ type FandomWikiActivityParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p FandomWikiActivityParams) query() url.Values {
@@ -6365,6 +7786,9 @@ func (p FandomWikiActivityParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -6510,6 +7934,27 @@ type FandomWikiPageCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FandomWikiPageCommentsParams) query() url.Values {
@@ -6538,6 +7983,24 @@ func (p FandomWikiPageCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -6573,12 +8036,13 @@ func (s *FandomWikiPageCommentsService) List(ctx context.Context, params FandomW
 }
 
 // Iterate walks every page of fandom.wiki_page_comments, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 321 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FandomWikiPageCommentsService) Iterate(ctx context.Context, params FandomWikiPageCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/fandom/wiki_page_comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/fandom/wiki_page_comments", q, pagePrice(q, 1, map[string]int{"analysis": 321}), guards, opts)
 }
 
 // FandomWikiPagesType is a value of fandom.wiki_pages's type param.
@@ -6630,6 +8094,10 @@ type FandomWikiPagesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p FandomWikiPagesParams) query() url.Values {
@@ -6667,6 +8135,9 @@ func (p FandomWikiPagesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -6758,6 +8229,28 @@ type FandomWikiPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FandomWikiPostsParams) query() url.Values {
@@ -6793,6 +8286,24 @@ func (p FandomWikiPostsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -6827,12 +8338,13 @@ func (s *FandomWikiPostsService) List(ctx context.Context, params FandomWikiPost
 }
 
 // Iterate walks every page of fandom.wiki_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 71 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FandomWikiPostsService) Iterate(ctx context.Context, params FandomWikiPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/fandom/wiki_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/fandom/wiki_posts", q, pagePrice(q, 1, map[string]int{"analysis": 71}), guards, opts)
 }
 
 // FandomWikiRecentPostsType is a value of fandom.wiki_recent_posts's type param.
@@ -6879,6 +8391,28 @@ type FandomWikiRecentPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p FandomWikiRecentPostsParams) query() url.Values {
@@ -6910,6 +8444,24 @@ func (p FandomWikiRecentPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -6945,12 +8497,13 @@ func (s *FandomWikiRecentPostsService) List(ctx context.Context, params FandomWi
 }
 
 // Iterate walks every page of fandom.wiki_recent_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 71 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *FandomWikiRecentPostsService) Iterate(ctx context.Context, params FandomWikiRecentPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/fandom/wiki_recent_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/fandom/wiki_recent_posts", q, pagePrice(q, 1, map[string]int{"analysis": 71}), guards, opts)
 }
 
 // FandomService groups the Fandom endpoints. Public Fandom wikis, each a community with its own pages and
@@ -7015,6 +8568,10 @@ type GitHubActivityParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p GitHubActivityParams) query() url.Values {
@@ -7040,6 +8597,9 @@ func (p GitHubActivityParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -7173,6 +8733,21 @@ type GitHubFollowersParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubFollowersParams) query() url.Values {
@@ -7192,6 +8767,18 @@ func (p GitHubFollowersParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -7228,12 +8815,13 @@ func (s *GitHubFollowersService) List(ctx context.Context, params GitHubFollower
 }
 
 // Iterate walks every page of github.followers, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 111 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubFollowersService) Iterate(ctx context.Context, params GitHubFollowersParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/github/followers", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/github/followers", q, pagePrice(q, 1, map[string]int{"analysis": 111}), guards, opts)
 }
 
 // GitHubFollowingParams are the params of github.following (GET /v1/github/following).
@@ -7259,6 +8847,21 @@ type GitHubFollowingParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubFollowingParams) query() url.Values {
@@ -7278,6 +8881,18 @@ func (p GitHubFollowingParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -7314,12 +8929,13 @@ func (s *GitHubFollowingService) List(ctx context.Context, params GitHubFollowin
 }
 
 // Iterate walks every page of github.following, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 111 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubFollowingService) Iterate(ctx context.Context, params GitHubFollowingParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/github/following", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/github/following", q, pagePrice(q, 1, map[string]int{"analysis": 111}), guards, opts)
 }
 
 // GitHubIssueParams are the params of github.issue (GET /v1/github/issue).
@@ -7340,6 +8956,17 @@ type GitHubIssueParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, labels, language, near_duplicate_of, sentiment, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubIssueParams) query() url.Values {
@@ -7353,6 +8980,15 @@ func (p GitHubIssueParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -7413,6 +9049,27 @@ type GitHubIssueCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubIssueCommentsParams) query() url.Values {
@@ -7438,6 +9095,24 @@ func (p GitHubIssueCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -7473,12 +9148,13 @@ func (s *GitHubIssueCommentsService) List(ctx context.Context, params GitHubIssu
 }
 
 // Iterate walks every page of github.issue_comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 161 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubIssueCommentsService) Iterate(ctx context.Context, params GitHubIssueCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/github/issue_comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/github/issue_comments", q, pagePrice(q, 1, map[string]int{"analysis": 161}), guards, opts)
 }
 
 // GitHubIssuesStatus is a value of github.issues's status param.
@@ -7553,6 +9229,18 @@ type GitHubIssuesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, labels, language, near_duplicate_of, sentiment, topics.
+	Analysis []AnalysisName
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubIssuesParams) query() url.Values {
@@ -7591,6 +9279,15 @@ func (p GitHubIssuesParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -7625,12 +9322,13 @@ func (s *GitHubIssuesService) List(ctx context.Context, params GitHubIssuesParam
 }
 
 // Iterate walks every page of github.issues, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 121 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubIssuesService) Iterate(ctx context.Context, params GitHubIssuesParams, guards IterateOptions, opts ...Option) *Pager[Issue] {
-	return iterate[Issue](ctx, s.t, "/v1/github/issues", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Issue](ctx, s.t, "/v1/github/issues", q, pagePrice(q, 1, map[string]int{"analysis": 121}), guards, opts)
 }
 
 // GitHubPinnedRepositoriesParams are the params of github.pinned_repositories (GET /v1/github/pinned_repositories).
@@ -7655,6 +9353,15 @@ type GitHubPinnedRepositoriesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers maintenance_status.
+	Analysis []AnalysisName
 }
 
 func (p GitHubPinnedRepositoriesParams) query() url.Values {
@@ -7674,6 +9381,12 @@ func (p GitHubPinnedRepositoriesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
 	}
 	return q
 }
@@ -7709,12 +9422,13 @@ func (s *GitHubPinnedRepositoriesService) List(ctx context.Context, params GitHu
 }
 
 // Iterate walks every page of github.pinned_repositories, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 12 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubPinnedRepositoriesService) Iterate(ctx context.Context, params GitHubPinnedRepositoriesParams, guards IterateOptions, opts ...Option) *Pager[Repository] {
-	return iterate[Repository](ctx, s.t, "/v1/github/pinned_repositories", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Repository](ctx, s.t, "/v1/github/pinned_repositories", q, pagePrice(q, 1, map[string]int{"analysis": 12}), guards, opts)
 }
 
 // GitHubProfileParams are the params of github.profile (GET /v1/github/profile).
@@ -7735,6 +9449,17 @@ type GitHubProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubProfileParams) query() url.Values {
@@ -7748,6 +9473,15 @@ func (p GitHubProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -7838,6 +9572,21 @@ type GitHubProfilePullRequestsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, labels, language, near_duplicate_of, sentiment, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubProfilePullRequestsParams) query() url.Values {
@@ -7869,6 +9618,18 @@ func (p GitHubProfilePullRequestsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -7905,12 +9666,13 @@ func (s *GitHubProfilePullRequestsService) List(ctx context.Context, params GitH
 }
 
 // Iterate walks every page of github.profile_pull_requests, starting at params.Cursor when set: `for item, err
-// := range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched
-// when it could take the total over).
+// := range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 61 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubProfilePullRequestsService) Iterate(ctx context.Context, params GitHubProfilePullRequestsParams, guards IterateOptions, opts ...Option) *Pager[Issue] {
-	return iterate[Issue](ctx, s.t, "/v1/github/profile_pull_requests", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Issue](ctx, s.t, "/v1/github/profile_pull_requests", q, pagePrice(q, 1, map[string]int{"analysis": 61}), guards, opts)
 }
 
 // GitHubReadmeParams are the params of github.readme (GET /v1/github/readme).
@@ -8004,6 +9766,10 @@ type GitHubReleasesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p GitHubReleasesParams) query() url.Values {
@@ -8029,6 +9795,9 @@ func (p GitHubReleasesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -8128,6 +9897,15 @@ type GitHubRepositoriesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers maintenance_status.
+	Analysis []AnalysisName
 }
 
 func (p GitHubRepositoriesParams) query() url.Values {
@@ -8159,6 +9937,12 @@ func (p GitHubRepositoriesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
 	}
 	return q
 }
@@ -8195,12 +9979,13 @@ func (s *GitHubRepositoriesService) List(ctx context.Context, params GitHubRepos
 }
 
 // Iterate walks every page of github.repositories, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubRepositoriesService) Iterate(ctx context.Context, params GitHubRepositoriesParams, guards IterateOptions, opts ...Option) *Pager[Repository] {
-	return iterate[Repository](ctx, s.t, "/v1/github/repositories", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Repository](ctx, s.t, "/v1/github/repositories", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // GitHubRepositoryParams are the params of github.repository (GET /v1/github/repository).
@@ -8221,6 +10006,11 @@ type GitHubRepositoryParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers maintenance_status.
+	Analysis []AnalysisName
 }
 
 func (p GitHubRepositoryParams) query() url.Values {
@@ -8234,6 +10024,9 @@ func (p GitHubRepositoryParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
 	}
 	return q
 }
@@ -8288,6 +10081,21 @@ type GitHubRepositoryContributorsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubRepositoryContributorsParams) query() url.Values {
@@ -8307,6 +10115,18 @@ func (p GitHubRepositoryContributorsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -8342,12 +10162,13 @@ func (s *GitHubRepositoryContributorsService) List(ctx context.Context, params G
 }
 
 // Iterate walks every page of github.repository_contributors, starting at params.Cursor when set: `for item, err
-// := range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched
-// when it could take the total over).
+// := range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 111 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubRepositoryContributorsService) Iterate(ctx context.Context, params GitHubRepositoryContributorsParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/github/repository_contributors", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/github/repository_contributors", q, pagePrice(q, 1, map[string]int{"analysis": 111}), guards, opts)
 }
 
 // GitHubSearchIssuesKind is a value of github.search_issues's kind param.
@@ -8426,6 +10247,21 @@ type GitHubSearchIssuesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, labels, language, near_duplicate_of, sentiment, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubSearchIssuesParams) query() url.Values {
@@ -8460,6 +10296,18 @@ func (p GitHubSearchIssuesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -8496,12 +10344,13 @@ func (s *GitHubSearchIssuesService) List(ctx context.Context, params GitHubSearc
 }
 
 // Iterate walks every page of github.search_issues, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 61 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubSearchIssuesService) Iterate(ctx context.Context, params GitHubSearchIssuesParams, guards IterateOptions, opts ...Option) *Pager[Issue] {
-	return iterate[Issue](ctx, s.t, "/v1/github/search_issues", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Issue](ctx, s.t, "/v1/github/search_issues", q, pagePrice(q, 1, map[string]int{"analysis": 61}), guards, opts)
 }
 
 // GitHubSearchProfilesSort is a value of github.search_profiles's sort param.
@@ -8541,6 +10390,21 @@ type GitHubSearchProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubSearchProfilesParams) query() url.Values {
@@ -8563,6 +10427,18 @@ func (p GitHubSearchProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -8598,12 +10474,13 @@ func (s *GitHubSearchProfilesService) List(ctx context.Context, params GitHubSea
 }
 
 // Iterate walks every page of github.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 111 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubSearchProfilesService) Iterate(ctx context.Context, params GitHubSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/github/search_profiles", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/github/search_profiles", q, pagePrice(q, 1, map[string]int{"analysis": 111}), guards, opts)
 }
 
 // GitHubSearchRepositoriesSort is a value of github.search_repositories's sort param.
@@ -8649,6 +10526,15 @@ type GitHubSearchRepositoriesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers maintenance_status.
+	Analysis []AnalysisName
 }
 
 func (p GitHubSearchRepositoriesParams) query() url.Values {
@@ -8677,6 +10563,12 @@ func (p GitHubSearchRepositoriesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
 	}
 	return q
 }
@@ -8712,12 +10604,13 @@ func (s *GitHubSearchRepositoriesService) List(ctx context.Context, params GitHu
 }
 
 // Iterate walks every page of github.search_repositories, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 88 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubSearchRepositoriesService) Iterate(ctx context.Context, params GitHubSearchRepositoriesParams, guards IterateOptions, opts ...Option) *Pager[Repository] {
-	return iterate[Repository](ctx, s.t, "/v1/github/search_repositories", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Repository](ctx, s.t, "/v1/github/search_repositories", q, pagePrice(q, 1, map[string]int{"analysis": 88}), guards, opts)
 }
 
 // GitHubTrendingProfilesPeriod is a value of github.trending_profiles's period param.
@@ -8754,6 +10647,21 @@ type GitHubTrendingProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GitHubTrendingProfilesParams) query() url.Values {
@@ -8778,6 +10686,18 @@ func (p GitHubTrendingProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -8813,12 +10733,13 @@ func (s *GitHubTrendingProfilesService) List(ctx context.Context, params GitHubT
 }
 
 // Iterate walks every page of github.trending_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 29 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubTrendingProfilesService) Iterate(ctx context.Context, params GitHubTrendingProfilesParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/github/trending_profiles", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/github/trending_profiles", q, pagePrice(q, 1, map[string]int{"analysis": 29}), guards, opts)
 }
 
 // GitHubTrendingRepositoriesPeriod is a value of github.trending_repositories's period param.
@@ -8860,6 +10781,15 @@ type GitHubTrendingRepositoriesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers maintenance_status.
+	Analysis []AnalysisName
 }
 
 func (p GitHubTrendingRepositoriesParams) query() url.Values {
@@ -8887,6 +10817,12 @@ func (p GitHubTrendingRepositoriesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
 	}
 	return q
 }
@@ -8923,12 +10859,13 @@ func (s *GitHubTrendingRepositoriesService) List(ctx context.Context, params Git
 }
 
 // Iterate walks every page of github.trending_repositories, starting at params.Cursor when set: `for item, err
-// := range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched
-// when it could take the total over).
+// := range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 45 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubTrendingRepositoriesService) Iterate(ctx context.Context, params GitHubTrendingRepositoriesParams, guards IterateOptions, opts ...Option) *Pager[Repository] {
-	return iterate[Repository](ctx, s.t, "/v1/github/trending_repositories", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Repository](ctx, s.t, "/v1/github/trending_repositories", q, pagePrice(q, 1, map[string]int{"analysis": 45}), guards, opts)
 }
 
 // GitHubService groups the GitHub endpoints. Public GitHub profiles of users and organizations, with exact
@@ -8998,6 +10935,18 @@ type GoogleAdParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleAdParams) query() url.Values {
@@ -9011,6 +10960,15 @@ func (p GoogleAdParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -9130,6 +11088,22 @@ type GoogleAdsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleAdsParams) query() url.Values {
@@ -9171,6 +11145,18 @@ func (p GoogleAdsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -9205,12 +11191,13 @@ func (s *GoogleAdsService) List(ctx context.Context, params GoogleAdsParams, opt
 }
 
 // Iterate walks every page of google.ads, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 40 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GoogleAdsService) Iterate(ctx context.Context, params GoogleAdsParams, guards IterateOptions, opts ...Option) *Pager[Ad] {
-	return iterate[Ad](ctx, s.t, "/v1/google/ads", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Ad](ctx, s.t, "/v1/google/ads", q, pagePrice(q, 1, map[string]int{"analysis": 40}), guards, opts)
 }
 
 // GoogleAdvertiserParams are the params of google.advertiser (GET /v1/google/advertiser).
@@ -9233,6 +11220,17 @@ type GoogleAdvertiserParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleAdvertiserParams) query() url.Values {
@@ -9249,6 +11247,15 @@ func (p GoogleAdvertiserParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -9370,6 +11377,22 @@ type GoogleSearchAdsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleSearchAdsParams) query() url.Values {
@@ -9411,6 +11434,18 @@ func (p GoogleSearchAdsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -9445,12 +11480,13 @@ func (s *GoogleSearchAdsService) List(ctx context.Context, params GoogleSearchAd
 }
 
 // Iterate walks every page of google.search_ads, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 40 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GoogleSearchAdsService) Iterate(ctx context.Context, params GoogleSearchAdsParams, guards IterateOptions, opts ...Option) *Pager[Ad] {
-	return iterate[Ad](ctx, s.t, "/v1/google/search_ads", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Ad](ctx, s.t, "/v1/google/search_ads", q, pagePrice(q, 1, map[string]int{"analysis": 40}), guards, opts)
 }
 
 // GoogleSearchAdvertisersSort is a value of google.search_advertisers's sort param.
@@ -9491,6 +11527,21 @@ type GoogleSearchAdvertisersParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleSearchAdvertisersParams) query() url.Values {
@@ -9516,6 +11567,18 @@ func (p GoogleSearchAdvertisersParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -9551,12 +11614,13 @@ func (s *GoogleSearchAdvertisersService) List(ctx context.Context, params Google
 }
 
 // Iterate walks every page of google.search_advertisers, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 111 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GoogleSearchAdvertisersService) Iterate(ctx context.Context, params GoogleSearchAdvertisersParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/google/search_advertisers", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/google/search_advertisers", q, pagePrice(q, 1, map[string]int{"analysis": 111}), guards, opts)
 }
 
 // GoogleSearchSuggestionsParams are the params of google.search_suggestions (GET /v1/google/search_suggestions).
@@ -9584,6 +11648,10 @@ type GoogleSearchSuggestionsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p GoogleSearchSuggestionsParams) query() url.Values {
@@ -9606,6 +11674,9 @@ func (p GoogleSearchSuggestionsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -9690,6 +11761,17 @@ type GoogleMapsContributorParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleMapsContributorParams) query() url.Values {
@@ -9703,6 +11785,15 @@ func (p GoogleMapsContributorParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -9766,6 +11857,25 @@ type GoogleMapsContributorReviewsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers aspects, authenticity_risk, brand_mentions, criteria, entities, image_safety_labels, labels, language,
+	// near_duplicate_of, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleMapsContributorReviewsParams) query() url.Values {
@@ -9794,6 +11904,21 @@ func (p GoogleMapsContributorReviewsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -9830,12 +11955,13 @@ func (s *GoogleMapsContributorReviewsService) List(ctx context.Context, params G
 }
 
 // Iterate walks every page of googlemaps.contributor_reviews, starting at params.Cursor when set: `for item, err
-// := range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched
-// when it could take the total over).
+// := range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 17 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GoogleMapsContributorReviewsService) Iterate(ctx context.Context, params GoogleMapsContributorReviewsParams, guards IterateOptions, opts ...Option) *Pager[Review] {
-	return iterate[Review](ctx, s.t, "/v1/googlemaps/contributor_reviews", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Review](ctx, s.t, "/v1/googlemaps/contributor_reviews", q, pagePrice(q, 1, map[string]int{"analysis": 17}), guards, opts)
 }
 
 // GoogleMapsPlaceParams are the params of googlemaps.place (GET /v1/googlemaps/place).
@@ -9862,6 +11988,11 @@ type GoogleMapsPlaceParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers owner_response_rate, rating_trend.
+	Analysis []AnalysisName
 }
 
 func (p GoogleMapsPlaceParams) query() url.Values {
@@ -9881,6 +12012,9 @@ func (p GoogleMapsPlaceParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
 	}
 	return q
 }
@@ -9935,6 +12069,28 @@ type GoogleMapsPlacePhotosParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleMapsPlacePhotosParams) query() url.Values {
@@ -9954,6 +12110,24 @@ func (p GoogleMapsPlacePhotosParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -9989,12 +12163,13 @@ func (s *GoogleMapsPlacePhotosService) List(ctx context.Context, params GoogleMa
 }
 
 // Iterate walks every page of googlemaps.place_photos, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 19 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GoogleMapsPlacePhotosService) Iterate(ctx context.Context, params GoogleMapsPlacePhotosParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/googlemaps/place_photos", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/googlemaps/place_photos", q, pagePrice(q, 1, map[string]int{"analysis": 19}), guards, opts)
 }
 
 // GoogleMapsPlacePostsParams are the params of googlemaps.place_posts (GET /v1/googlemaps/place_posts).
@@ -10019,6 +12194,28 @@ type GoogleMapsPlacePostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleMapsPlacePostsParams) query() url.Values {
@@ -10038,6 +12235,24 @@ func (p GoogleMapsPlacePostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -10073,12 +12288,13 @@ func (s *GoogleMapsPlacePostsService) List(ctx context.Context, params GoogleMap
 }
 
 // Iterate walks every page of googlemaps.place_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 19 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GoogleMapsPlacePostsService) Iterate(ctx context.Context, params GoogleMapsPlacePostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/googlemaps/place_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/googlemaps/place_posts", q, pagePrice(q, 1, map[string]int{"analysis": 19}), guards, opts)
 }
 
 // GoogleMapsPlaceReviewsSort is a value of googlemaps.place_reviews's sort param.
@@ -10135,6 +12351,25 @@ type GoogleMapsPlaceReviewsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers aspects, authenticity_risk, brand_mentions, criteria, entities, image_safety_labels, labels, language,
+	// near_duplicate_of, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleMapsPlaceReviewsParams) query() url.Values {
@@ -10173,6 +12408,21 @@ func (p GoogleMapsPlaceReviewsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -10207,12 +12457,13 @@ func (s *GoogleMapsPlaceReviewsService) List(ctx context.Context, params GoogleM
 }
 
 // Iterate walks every page of googlemaps.place_reviews, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 9 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GoogleMapsPlaceReviewsService) Iterate(ctx context.Context, params GoogleMapsPlaceReviewsParams, guards IterateOptions, opts ...Option) *Pager[Review] {
-	return iterate[Review](ctx, s.t, "/v1/googlemaps/place_reviews", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Review](ctx, s.t, "/v1/googlemaps/place_reviews", q, pagePrice(q, 1, map[string]int{"analysis": 9}), guards, opts)
 }
 
 // GoogleMapsPostParams are the params of googlemaps.post (GET /v1/googlemaps/post).
@@ -10233,6 +12484,24 @@ type GoogleMapsPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p GoogleMapsPostParams) query() url.Values {
@@ -10246,6 +12515,21 @@ func (p GoogleMapsPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -10317,6 +12601,15 @@ type GoogleMapsSearchPlacesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers owner_response_rate, rating_trend.
+	Analysis []AnalysisName
 }
 
 func (p GoogleMapsSearchPlacesParams) query() url.Values {
@@ -10355,6 +12648,12 @@ func (p GoogleMapsSearchPlacesParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
 	return q
 }
 
@@ -10390,12 +12689,13 @@ func (s *GoogleMapsSearchPlacesService) List(ctx context.Context, params GoogleM
 }
 
 // Iterate walks every page of googlemaps.search_places, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 36 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GoogleMapsSearchPlacesService) Iterate(ctx context.Context, params GoogleMapsSearchPlacesParams, guards IterateOptions, opts ...Option) *Pager[Place] {
-	return iterate[Place](ctx, s.t, "/v1/googlemaps/search_places", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Place](ctx, s.t, "/v1/googlemaps/search_places", q, pagePrice(q, 1, map[string]int{"analysis": 36}), guards, opts)
 }
 
 // GoogleMapsService groups the Google Maps endpoints. Places from Google Maps: a business, landmark or area by
@@ -10439,6 +12739,23 @@ type HackerNewsCommentParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsCommentParams) query() url.Values {
@@ -10452,6 +12769,21 @@ func (p HackerNewsCommentParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -10525,6 +12857,27 @@ type HackerNewsCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsCommentsParams) query() url.Values {
@@ -10553,6 +12906,24 @@ func (p HackerNewsCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -10589,12 +12960,13 @@ func (s *HackerNewsCommentsService) List(ctx context.Context, params HackerNewsC
 }
 
 // Iterate walks every page of hackernews.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 1601 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *HackerNewsCommentsService) Iterate(ctx context.Context, params HackerNewsCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/hackernews/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/hackernews/comments", q, pagePrice(q, 1, map[string]int{"analysis": 1601}), guards, opts)
 }
 
 // HackerNewsFeedStoriesFeed is a value of hackernews.feed_stories's feed param.
@@ -10637,6 +13009,28 @@ type HackerNewsFeedStoriesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsFeedStoriesParams) query() url.Values {
@@ -10664,6 +13058,24 @@ func (p HackerNewsFeedStoriesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -10699,12 +13111,13 @@ func (s *HackerNewsFeedStoriesService) List(ctx context.Context, params HackerNe
 }
 
 // Iterate walks every page of hackernews.feed_stories, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *HackerNewsFeedStoriesService) Iterate(ctx context.Context, params HackerNewsFeedStoriesParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/hackernews/feed_stories", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/hackernews/feed_stories", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // HackerNewsSearchCommentsSort is a value of hackernews.search_comments's sort param.
@@ -10765,6 +13178,27 @@ type HackerNewsSearchCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsSearchCommentsParams) query() url.Values {
@@ -10803,6 +13237,24 @@ func (p HackerNewsSearchCommentsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -10837,12 +13289,13 @@ func (s *HackerNewsSearchCommentsService) List(ctx context.Context, params Hacke
 }
 
 // Iterate walks every page of hackernews.search_comments, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 161 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *HackerNewsSearchCommentsService) Iterate(ctx context.Context, params HackerNewsSearchCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/hackernews/search_comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/hackernews/search_comments", q, pagePrice(q, 1, map[string]int{"analysis": 161}), guards, opts)
 }
 
 // HackerNewsSearchStoriesSort is a value of hackernews.search_stories's sort param.
@@ -10928,6 +13381,28 @@ type HackerNewsSearchStoriesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsSearchStoriesParams) query() url.Values {
@@ -10975,6 +13450,24 @@ func (p HackerNewsSearchStoriesParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -11010,12 +13503,13 @@ func (s *HackerNewsSearchStoriesService) List(ctx context.Context, params Hacker
 }
 
 // Iterate walks every page of hackernews.search_stories, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *HackerNewsSearchStoriesService) Iterate(ctx context.Context, params HackerNewsSearchStoriesParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/hackernews/search_stories", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/hackernews/search_stories", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // HackerNewsStoryParams are the params of hackernews.story (GET /v1/hackernews/story).
@@ -11035,6 +13529,24 @@ type HackerNewsStoryParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsStoryParams) query() url.Values {
@@ -11048,6 +13560,21 @@ func (p HackerNewsStoryParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -11096,6 +13623,17 @@ type HackerNewsUserParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsUserParams) query() url.Values {
@@ -11109,6 +13647,15 @@ func (p HackerNewsUserParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -11168,6 +13715,27 @@ type HackerNewsUserCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsUserCommentsParams) query() url.Values {
@@ -11193,6 +13761,24 @@ func (p HackerNewsUserCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -11228,12 +13814,13 @@ func (s *HackerNewsUserCommentsService) List(ctx context.Context, params HackerN
 }
 
 // Iterate walks every page of hackernews.user_comments, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 161 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *HackerNewsUserCommentsService) Iterate(ctx context.Context, params HackerNewsUserCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/hackernews/user_comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/hackernews/user_comments", q, pagePrice(q, 1, map[string]int{"analysis": 161}), guards, opts)
 }
 
 // HackerNewsUserFavoritesParams are the params of hackernews.user_favorites (GET /v1/hackernews/user_favorites).
@@ -11258,6 +13845,28 @@ type HackerNewsUserFavoritesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsUserFavoritesParams) query() url.Values {
@@ -11277,6 +13886,24 @@ func (p HackerNewsUserFavoritesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -11312,12 +13939,13 @@ func (s *HackerNewsUserFavoritesService) List(ctx context.Context, params Hacker
 }
 
 // Iterate walks every page of hackernews.user_favorites, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *HackerNewsUserFavoritesService) Iterate(ctx context.Context, params HackerNewsUserFavoritesParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/hackernews/user_favorites", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/hackernews/user_favorites", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // HackerNewsUserStoriesKind is a value of hackernews.user_stories's kind param.
@@ -11366,6 +13994,28 @@ type HackerNewsUserStoriesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p HackerNewsUserStoriesParams) query() url.Values {
@@ -11394,6 +14044,24 @@ func (p HackerNewsUserStoriesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -11429,12 +14097,13 @@ func (s *HackerNewsUserStoriesService) List(ctx context.Context, params HackerNe
 }
 
 // Iterate walks every page of hackernews.user_stories, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *HackerNewsUserStoriesService) Iterate(ctx context.Context, params HackerNewsUserStoriesParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/hackernews/user_stories", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/hackernews/user_stories", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // HackerNewsWhoishiringJobsParams are the params of hackernews.whoishiring_jobs (GET /v1/hackernews/whoishiring_jobs).
@@ -11464,6 +14133,10 @@ type HackerNewsWhoishiringJobsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p HackerNewsWhoishiringJobsParams) query() url.Values {
@@ -11491,6 +14164,9 @@ func (p HackerNewsWhoishiringJobsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -11585,6 +14261,23 @@ type InstagramCommentParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramCommentParams) query() url.Values {
@@ -11601,6 +14294,21 @@ func (p InstagramCommentParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -11661,6 +14369,27 @@ type InstagramCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramCommentsParams) query() url.Values {
@@ -11686,6 +14415,24 @@ func (p InstagramCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -11721,12 +14468,13 @@ func (s *InstagramCommentsService) List(ctx context.Context, params InstagramCom
 }
 
 // Iterate walks every page of instagram.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 40 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramCommentsService) Iterate(ctx context.Context, params InstagramCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/instagram/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/instagram/comments", q, pagePrice(q, 1, map[string]int{"analysis": 40}), guards, opts)
 }
 
 // InstagramEmbedParams are the params of instagram.embed (GET /v1/instagram/embed).
@@ -11958,6 +14706,28 @@ type InstagramHashtagPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramHashtagPostsParams) query() url.Values {
@@ -11983,6 +14753,24 @@ func (p InstagramHashtagPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -12018,12 +14806,13 @@ func (s *InstagramHashtagPostsService) List(ctx context.Context, params Instagra
 }
 
 // Iterate walks every page of instagram.hashtag_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 43 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramHashtagPostsService) Iterate(ctx context.Context, params InstagramHashtagPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/instagram/hashtag_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/instagram/hashtag_posts", q, pagePrice(q, 1, map[string]int{"analysis": 43}), guards, opts)
 }
 
 // InstagramHighlightsParams are the params of instagram.highlights (GET /v1/instagram/highlights).
@@ -12048,6 +14837,10 @@ type InstagramHighlightsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p InstagramHighlightsParams) query() url.Values {
@@ -12067,6 +14860,9 @@ func (p InstagramHighlightsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -12211,6 +15007,28 @@ type InstagramPlacePostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramPlacePostsParams) query() url.Values {
@@ -12239,6 +15057,24 @@ func (p InstagramPlacePostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -12274,12 +15110,13 @@ func (s *InstagramPlacePostsService) List(ctx context.Context, params InstagramP
 }
 
 // Iterate walks every page of instagram.place_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 33 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramPlacePostsService) Iterate(ctx context.Context, params InstagramPlacePostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/instagram/place_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/instagram/place_posts", q, pagePrice(q, 1, map[string]int{"analysis": 33}), guards, opts)
 }
 
 // InstagramPlaylistStoriesParams are the params of instagram.playlist_stories (GET /v1/instagram/playlist_stories).
@@ -12311,6 +15148,28 @@ type InstagramPlaylistStoriesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramPlaylistStoriesParams) query() url.Values {
@@ -12336,6 +15195,24 @@ func (p InstagramPlaylistStoriesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -12371,12 +15248,13 @@ func (s *InstagramPlaylistStoriesService) List(ctx context.Context, params Insta
 }
 
 // Iterate walks every page of instagram.playlist_stories, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 88 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramPlaylistStoriesService) Iterate(ctx context.Context, params InstagramPlaylistStoriesParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/instagram/playlist_stories", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/instagram/playlist_stories", q, pagePrice(q, 1, map[string]int{"analysis": 88}), guards, opts)
 }
 
 // InstagramPopularTrendsSection is a value of instagram.popular_trends's section param.
@@ -12417,6 +15295,10 @@ type InstagramPopularTrendsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p InstagramPopularTrendsParams) query() url.Values {
@@ -12438,6 +15320,9 @@ func (p InstagramPopularTrendsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -12499,6 +15384,24 @@ type InstagramPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramPostParams) query() url.Values {
@@ -12512,6 +15415,21 @@ func (p InstagramPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -12570,6 +15488,28 @@ type InstagramPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramPostsParams) query() url.Values {
@@ -12595,6 +15535,24 @@ func (p InstagramPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -12630,12 +15588,13 @@ func (s *InstagramPostsService) List(ctx context.Context, params InstagramPostsP
 }
 
 // Iterate walks every page of instagram.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 22 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramPostsService) Iterate(ctx context.Context, params InstagramPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/instagram/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/instagram/posts", q, pagePrice(q, 1, map[string]int{"analysis": 22}), guards, opts)
 }
 
 // InstagramProfileParams are the params of instagram.profile (GET /v1/instagram/profile).
@@ -12656,6 +15615,17 @@ type InstagramProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramProfileParams) query() url.Values {
@@ -12669,6 +15639,15 @@ func (p InstagramProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -12728,6 +15707,28 @@ type InstagramReelsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramReelsParams) query() url.Values {
@@ -12753,6 +15754,24 @@ func (p InstagramReelsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -12789,12 +15808,13 @@ func (s *InstagramReelsService) List(ctx context.Context, params InstagramReelsP
 }
 
 // Iterate walks every page of instagram.reels, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 22 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramReelsService) Iterate(ctx context.Context, params InstagramReelsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/instagram/reels", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/instagram/reels", q, pagePrice(q, 1, map[string]int{"analysis": 22}), guards, opts)
 }
 
 // InstagramSearchHashtagsParams are the params of instagram.search_hashtags (GET /v1/instagram/search_hashtags).
@@ -12819,6 +15839,10 @@ type InstagramSearchHashtagsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p InstagramSearchHashtagsParams) query() url.Values {
@@ -12838,6 +15862,9 @@ func (p InstagramSearchHashtagsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -12920,6 +15947,26 @@ type InstagramSearchPlacesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramSearchPlacesParams) query() url.Values {
@@ -12945,6 +15992,24 @@ func (p InstagramSearchPlacesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -12981,13 +16046,14 @@ func (s *InstagramSearchPlacesService) List(ctx context.Context, params Instagra
 }
 
 // Iterate walks every page of instagram.search_places, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *InstagramSearchPlacesService) Iterate(ctx context.Context, params InstagramSearchPlacesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_places", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_places", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // InstagramSearchPostsParams are the params of instagram.search_posts (GET /v1/instagram/search_posts).
@@ -13018,6 +16084,28 @@ type InstagramSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramSearchPostsParams) query() url.Values {
@@ -13043,6 +16131,24 @@ func (p InstagramSearchPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -13078,12 +16184,13 @@ func (s *InstagramSearchPostsService) List(ctx context.Context, params Instagram
 }
 
 // Iterate walks every page of instagram.search_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 43 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramSearchPostsService) Iterate(ctx context.Context, params InstagramSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/instagram/search_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/instagram/search_posts", q, pagePrice(q, 1, map[string]int{"analysis": 43}), guards, opts)
 }
 
 // InstagramSearchProfilesFill is a value of instagram.search_profiles's fill param.
@@ -13125,6 +16232,26 @@ type InstagramSearchProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramSearchProfilesParams) query() url.Values {
@@ -13150,6 +16277,24 @@ func (p InstagramSearchProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -13186,13 +16331,14 @@ func (s *InstagramSearchProfilesService) List(ctx context.Context, params Instag
 }
 
 // Iterate walks every page of instagram.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *InstagramSearchProfilesService) Iterate(ctx context.Context, params InstagramSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // InstagramSearchSoundsFill is a value of instagram.search_sounds's fill param.
@@ -13234,6 +16380,26 @@ type InstagramSearchSoundsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramSearchSoundsParams) query() url.Values {
@@ -13259,6 +16425,24 @@ func (p InstagramSearchSoundsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -13295,13 +16479,14 @@ func (s *InstagramSearchSoundsService) List(ctx context.Context, params Instagra
 }
 
 // Iterate walks every page of instagram.search_sounds, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *InstagramSearchSoundsService) Iterate(ctx context.Context, params InstagramSearchSoundsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_sounds", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/instagram/search_sounds", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // InstagramSearchSuggestionsParams are the params of instagram.search_suggestions (GET /v1/instagram/search_suggestions).
@@ -13326,6 +16511,10 @@ type InstagramSearchSuggestionsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p InstagramSearchSuggestionsParams) query() url.Values {
@@ -13345,6 +16534,9 @@ func (p InstagramSearchSuggestionsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -13410,6 +16602,21 @@ type InstagramSimilarProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramSimilarProfilesParams) query() url.Values {
@@ -13429,6 +16636,18 @@ func (p InstagramSimilarProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -13464,12 +16683,13 @@ func (s *InstagramSimilarProfilesService) List(ctx context.Context, params Insta
 }
 
 // Iterate walks every page of instagram.similar_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 56 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramSimilarProfilesService) Iterate(ctx context.Context, params InstagramSimilarProfilesParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/instagram/similar_profiles", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/instagram/similar_profiles", q, pagePrice(q, 1, map[string]int{"analysis": 56}), guards, opts)
 }
 
 // InstagramSoundParams are the params of instagram.sound (GET /v1/instagram/sound).
@@ -13562,6 +16782,28 @@ type InstagramSoundPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramSoundPostsParams) query() url.Values {
@@ -13587,6 +16829,24 @@ func (p InstagramSoundPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -13622,12 +16882,13 @@ func (s *InstagramSoundPostsService) List(ctx context.Context, params InstagramS
 }
 
 // Iterate walks every page of instagram.sound_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 22 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramSoundPostsService) Iterate(ctx context.Context, params InstagramSoundPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/instagram/sound_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/instagram/sound_posts", q, pagePrice(q, 1, map[string]int{"analysis": 22}), guards, opts)
 }
 
 // InstagramStoryParams are the params of instagram.story (GET /v1/instagram/story).
@@ -13648,6 +16909,24 @@ type InstagramStoryParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramStoryParams) query() url.Values {
@@ -13661,6 +16940,21 @@ func (p InstagramStoryParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -13786,6 +17080,21 @@ type InstagramTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramTranscriptParams) query() url.Values {
@@ -13802,6 +17111,18 @@ func (p InstagramTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -13858,6 +17179,28 @@ type InstagramTrendingPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p InstagramTrendingPostsParams) query() url.Values {
@@ -13882,6 +17225,24 @@ func (p InstagramTrendingPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -13917,12 +17278,13 @@ func (s *InstagramTrendingPostsService) List(ctx context.Context, params Instagr
 }
 
 // Iterate walks every page of instagram.trending_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 71 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *InstagramTrendingPostsService) Iterate(ctx context.Context, params InstagramTrendingPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/instagram/trending_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/instagram/trending_posts", q, pagePrice(q, 1, map[string]int{"analysis": 71}), guards, opts)
 }
 
 // InstagramUsernameParams are the params of instagram.username (GET /v1/instagram/username).
@@ -14070,6 +17432,24 @@ type KickPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p KickPostParams) query() url.Values {
@@ -14083,6 +17463,21 @@ func (p KickPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14148,6 +17543,21 @@ type KickTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p KickTranscriptParams) query() url.Values {
@@ -14167,6 +17577,18 @@ func (p KickTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14226,6 +17648,17 @@ type KomiPageParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p KomiPageParams) query() url.Values {
@@ -14239,6 +17672,15 @@ func (p KomiPageParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14296,6 +17738,24 @@ type KwaiPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p KwaiPostParams) query() url.Values {
@@ -14309,6 +17769,21 @@ func (p KwaiPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14369,6 +17844,28 @@ type KwaiPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p KwaiPostsParams) query() url.Values {
@@ -14394,6 +17891,24 @@ func (p KwaiPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14428,12 +17943,13 @@ func (s *KwaiPostsService) List(ctx context.Context, params KwaiPostsParams, opt
 }
 
 // Iterate walks every page of kwai.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 88 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *KwaiPostsService) Iterate(ctx context.Context, params KwaiPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/kwai/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/kwai/posts", q, pagePrice(q, 1, map[string]int{"analysis": 88}), guards, opts)
 }
 
 // KwaiProfileParams are the params of kwai.profile (GET /v1/kwai/profile).
@@ -14454,6 +17970,17 @@ type KwaiProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p KwaiProfileParams) query() url.Values {
@@ -14467,6 +17994,15 @@ func (p KwaiProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14525,6 +18061,17 @@ type LnkBioProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LnkBioProfileParams) query() url.Values {
@@ -14538,6 +18085,15 @@ func (p LnkBioProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14595,6 +18151,18 @@ type LinkedInAdParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInAdParams) query() url.Values {
@@ -14608,6 +18176,15 @@ func (p LinkedInAdParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14663,6 +18240,27 @@ type LinkedInCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInCommentsParams) query() url.Values {
@@ -14682,6 +18280,24 @@ func (p LinkedInCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14719,12 +18335,13 @@ func (s *LinkedInCommentsService) List(ctx context.Context, params LinkedInComme
 }
 
 // Iterate walks every page of linkedin.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits, 325 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit (public page) or 5 credits (data partner). Failed requests and cache hits are free.
 func (s *LinkedInCommentsService) Iterate(ctx context.Context, params LinkedInCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/linkedin/comments", params.query(), 5, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/linkedin/comments", q, pagePrice(q, 5, map[string]int{"analysis": 325}), guards, opts)
 }
 
 // LinkedInEmployeesParams are the params of linkedin.employees (GET /v1/linkedin/employees).
@@ -14753,6 +18370,21 @@ type LinkedInEmployeesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInEmployeesParams) query() url.Values {
@@ -14775,6 +18407,18 @@ func (p LinkedInEmployeesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14810,12 +18454,13 @@ func (s *LinkedInEmployeesService) List(ctx context.Context, params LinkedInEmpl
 }
 
 // Iterate walks every page of linkedin.employees, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits, 33 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 5 credits. Failed requests and cache hits are free.
 func (s *LinkedInEmployeesService) Iterate(ctx context.Context, params LinkedInEmployeesParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/linkedin/employees", params.query(), 5, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/linkedin/employees", q, pagePrice(q, 5, map[string]int{"analysis": 33}), guards, opts)
 }
 
 // LinkedInEngagementParams are the params of linkedin.engagement (GET /v1/linkedin/engagement).
@@ -14917,6 +18562,21 @@ type LinkedInFollowingParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInFollowingParams) query() url.Values {
@@ -14939,6 +18599,18 @@ func (p LinkedInFollowingParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -14974,12 +18646,13 @@ func (s *LinkedInFollowingService) List(ctx context.Context, params LinkedInFoll
 }
 
 // Iterate walks every page of linkedin.following, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits, 33 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 5 credits. Failed requests and cache hits are free.
 func (s *LinkedInFollowingService) Iterate(ctx context.Context, params LinkedInFollowingParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/linkedin/following", params.query(), 5, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/linkedin/following", q, pagePrice(q, 5, map[string]int{"analysis": 33}), guards, opts)
 }
 
 // LinkedInJobParams are the params of linkedin.job (GET /v1/linkedin/job).
@@ -15076,6 +18749,10 @@ type LinkedInJobRelatedJobsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p LinkedInJobRelatedJobsParams) query() url.Values {
@@ -15098,6 +18775,9 @@ func (p LinkedInJobRelatedJobsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -15177,6 +18857,10 @@ type LinkedInJobsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p LinkedInJobsParams) query() url.Values {
@@ -15208,6 +18892,9 @@ func (p LinkedInJobsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -15279,6 +18966,28 @@ type LinkedInLikedPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInLikedPostsParams) query() url.Values {
@@ -15304,6 +19013,24 @@ func (p LinkedInLikedPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -15339,12 +19066,13 @@ func (s *LinkedInLikedPostsService) List(ctx context.Context, params LinkedInLik
 }
 
 // Iterate walks every page of linkedin.liked_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 10 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 10 credits, 184 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit (public page) or 10 credits (data partner). Failed requests and cache hits are free.
 func (s *LinkedInLikedPostsService) Iterate(ctx context.Context, params LinkedInLikedPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/linkedin/liked_posts", params.query(), 10, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/linkedin/liked_posts", q, pagePrice(q, 10, map[string]int{"analysis": 184}), guards, opts)
 }
 
 // LinkedInPostParams are the params of linkedin.post (GET /v1/linkedin/post).
@@ -15365,6 +19093,24 @@ type LinkedInPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInPostParams) query() url.Values {
@@ -15378,6 +19124,21 @@ func (p LinkedInPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -15455,6 +19216,21 @@ type LinkedInPostReactionsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInPostReactionsParams) query() url.Values {
@@ -15477,6 +19253,18 @@ func (p LinkedInPostReactionsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -15512,12 +19300,13 @@ func (s *LinkedInPostReactionsService) List(ctx context.Context, params LinkedIn
 }
 
 // Iterate walks every page of linkedin.post_reactions, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits, 115 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit (public page) or 5 credits (data partner). Failed requests and cache hits are free.
 func (s *LinkedInPostReactionsService) Iterate(ctx context.Context, params LinkedInPostReactionsParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/linkedin/post_reactions", params.query(), 5, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/linkedin/post_reactions", q, pagePrice(q, 5, map[string]int{"analysis": 115}), guards, opts)
 }
 
 // LinkedInPostRepostsParams are the params of linkedin.post_reposts (GET /v1/linkedin/post_reposts).
@@ -15550,6 +19339,28 @@ type LinkedInPostRepostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInPostRepostsParams) query() url.Values {
@@ -15575,6 +19386,24 @@ func (p LinkedInPostRepostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -15610,12 +19439,13 @@ func (s *LinkedInPostRepostsService) List(ctx context.Context, params LinkedInPo
 }
 
 // Iterate walks every page of linkedin.post_reposts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 5 credits, 179 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit (public page) or 5 credits (data partner). Failed requests and cache hits are free.
 func (s *LinkedInPostRepostsService) Iterate(ctx context.Context, params LinkedInPostRepostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/linkedin/post_reposts", params.query(), 5, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/linkedin/post_reposts", q, pagePrice(q, 5, map[string]int{"analysis": 179}), guards, opts)
 }
 
 // LinkedInPostsMedia is a value of linkedin.posts's media param.
@@ -15662,6 +19492,28 @@ type LinkedInPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInPostsParams) query() url.Values {
@@ -15690,6 +19542,24 @@ func (p LinkedInPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -15724,12 +19594,13 @@ func (s *LinkedInPostsService) List(ctx context.Context, params LinkedInPostsPar
 }
 
 // Iterate walks every page of linkedin.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 10 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 10 credits, 184 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit (public page) or 10 credits (data partner). Failed requests and cache hits are free.
 func (s *LinkedInPostsService) Iterate(ctx context.Context, params LinkedInPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/linkedin/posts", params.query(), 10, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/linkedin/posts", q, pagePrice(q, 10, map[string]int{"analysis": 184}), guards, opts)
 }
 
 // LinkedInProfileParams are the params of linkedin.profile (GET /v1/linkedin/profile).
@@ -15750,6 +19621,17 @@ type LinkedInProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInProfileParams) query() url.Values {
@@ -15763,6 +19645,15 @@ func (p LinkedInProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -15825,6 +19716,27 @@ type LinkedInProfileCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInProfileCommentsParams) query() url.Values {
@@ -15850,6 +19762,24 @@ func (p LinkedInProfileCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -15885,12 +19815,13 @@ func (s *LinkedInProfileCommentsService) List(ctx context.Context, params Linked
 }
 
 // Iterate walks every page of linkedin.profile_comments, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 10 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 10 credits, 170 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 10 credits. Failed requests and cache hits are free.
 func (s *LinkedInProfileCommentsService) Iterate(ctx context.Context, params LinkedInProfileCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/linkedin/profile_comments", params.query(), 10, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/linkedin/profile_comments", q, pagePrice(q, 10, map[string]int{"analysis": 170}), guards, opts)
 }
 
 // LinkedInProfileGroupsParams are the params of linkedin.profile_groups (GET /v1/linkedin/profile_groups).
@@ -15915,6 +19846,10 @@ type LinkedInProfileGroupsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p LinkedInProfileGroupsParams) query() url.Values {
@@ -15934,6 +19869,9 @@ func (p LinkedInProfileGroupsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -16045,6 +19983,22 @@ type LinkedInSearchAdsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInSearchAdsParams) query() url.Values {
@@ -16089,6 +20043,18 @@ func (p LinkedInSearchAdsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -16123,12 +20089,13 @@ func (s *LinkedInSearchAdsService) List(ctx context.Context, params LinkedInSear
 }
 
 // Iterate walks every page of linkedin.search_ads, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 25 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *LinkedInSearchAdsService) Iterate(ctx context.Context, params LinkedInSearchAdsParams, guards IterateOptions, opts ...Option) *Pager[Ad] {
-	return iterate[Ad](ctx, s.t, "/v1/linkedin/search_ads", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Ad](ctx, s.t, "/v1/linkedin/search_ads", q, pagePrice(q, 1, map[string]int{"analysis": 25}), guards, opts)
 }
 
 // LinkedInSearchJobsPeriod is a value of linkedin.search_jobs's period param.
@@ -16178,6 +20145,10 @@ type LinkedInSearchJobsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p LinkedInSearchJobsParams) query() url.Values {
@@ -16212,6 +20183,9 @@ func (p LinkedInSearchJobsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -16294,6 +20268,26 @@ type LinkedInSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInSearchPostsParams) query() url.Values {
@@ -16319,6 +20313,24 @@ func (p LinkedInSearchPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -16355,13 +20367,14 @@ func (s *LinkedInSearchPostsService) List(ctx context.Context, params LinkedInSe
 }
 
 // Iterate walks every page of linkedin.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
-// fetched when it could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103 with
+// analysis= (text; image and video analyses add per image or video) and is not fetched when it could take the
+// total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *LinkedInSearchPostsService) Iterate(ctx context.Context, params LinkedInSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/linkedin/search_posts", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/linkedin/search_posts", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // LinkedInSearchProfilesAccountType is a value of linkedin.search_profiles's account_type param.
@@ -16418,6 +20431,26 @@ type LinkedInSearchProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInSearchProfilesParams) query() url.Values {
@@ -16446,6 +20479,24 @@ func (p LinkedInSearchProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -16482,13 +20533,14 @@ func (s *LinkedInSearchProfilesService) List(ctx context.Context, params LinkedI
 }
 
 // Iterate walks every page of linkedin.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *LinkedInSearchProfilesService) Iterate(ctx context.Context, params LinkedInSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/linkedin/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/linkedin/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // LinkedInTranscriptTranscribeAudio is a value of linkedin.transcript's transcribe_audio param.
@@ -16523,6 +20575,21 @@ type LinkedInTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkedInTranscriptParams) query() url.Values {
@@ -16539,6 +20606,18 @@ func (p LinkedInTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -16642,6 +20721,17 @@ type LinkmeProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinkmeProfileParams) query() url.Values {
@@ -16655,6 +20745,15 @@ func (p LinkmeProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -16711,6 +20810,17 @@ type LinktreeProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p LinktreeProfileParams) query() url.Values {
@@ -16724,6 +20834,15 @@ func (p LinktreeProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -16780,6 +20899,17 @@ type PillarPageParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p PillarPageParams) query() url.Values {
@@ -16793,6 +20923,15 @@ func (p PillarPageParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -16917,6 +21056,28 @@ type PinterestBoardPinsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p PinterestBoardPinsParams) query() url.Values {
@@ -16936,6 +21097,24 @@ func (p PinterestBoardPinsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -16972,12 +21151,13 @@ func (s *PinterestBoardPinsService) List(ctx context.Context, params PinterestBo
 }
 
 // Iterate walks every page of pinterest.board_pins, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 88 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *PinterestBoardPinsService) Iterate(ctx context.Context, params PinterestBoardPinsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/pinterest/board_pins", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/pinterest/board_pins", q, pagePrice(q, 1, map[string]int{"analysis": 88}), guards, opts)
 }
 
 // PinterestBoardsParams are the params of pinterest.boards (GET /v1/pinterest/boards).
@@ -17003,6 +21183,10 @@ type PinterestBoardsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p PinterestBoardsParams) query() url.Values {
@@ -17022,6 +21206,9 @@ func (p PinterestBoardsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -17084,6 +21271,24 @@ type PinterestPinParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p PinterestPinParams) query() url.Values {
@@ -17097,6 +21302,21 @@ func (p PinterestPinParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -17170,6 +21390,28 @@ type PinterestPinsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p PinterestPinsParams) query() url.Values {
@@ -17198,6 +21440,24 @@ func (p PinterestPinsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -17232,12 +21492,13 @@ func (s *PinterestPinsService) List(ctx context.Context, params PinterestPinsPar
 }
 
 // Iterate walks every page of pinterest.pins, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 45 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *PinterestPinsService) Iterate(ctx context.Context, params PinterestPinsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/pinterest/pins", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/pinterest/pins", q, pagePrice(q, 1, map[string]int{"analysis": 45}), guards, opts)
 }
 
 // PinterestProfileParams are the params of pinterest.profile (GET /v1/pinterest/profile).
@@ -17257,6 +21518,17 @@ type PinterestProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p PinterestProfileParams) query() url.Values {
@@ -17270,6 +21542,15 @@ func (p PinterestProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -17322,6 +21603,28 @@ type PinterestSearchPinsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p PinterestSearchPinsParams) query() url.Values {
@@ -17341,6 +21644,24 @@ func (p PinterestSearchPinsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -17376,12 +21697,13 @@ func (s *PinterestSearchPinsService) List(ctx context.Context, params PinterestS
 }
 
 // Iterate walks every page of pinterest.search_pins, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 45 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *PinterestSearchPinsService) Iterate(ctx context.Context, params PinterestSearchPinsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/pinterest/search_pins", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/pinterest/search_pins", q, pagePrice(q, 1, map[string]int{"analysis": 45}), guards, opts)
 }
 
 // PinterestTopTrendsKind is a value of pinterest.top_trends's kind param.
@@ -17492,6 +21814,10 @@ type PinterestTopTrendsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p PinterestTopTrendsParams) query() url.Values {
@@ -17531,6 +21857,9 @@ func (p PinterestTopTrendsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -17786,6 +22115,27 @@ type RedditCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditCommentsParams) query() url.Values {
@@ -17817,6 +22167,24 @@ func (p RedditCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -17853,12 +22221,13 @@ func (s *RedditCommentsService) List(ctx context.Context, params RedditCommentsP
 }
 
 // Iterate walks every page of reddit.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 321 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RedditCommentsService) Iterate(ctx context.Context, params RedditCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/reddit/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/reddit/comments", q, pagePrice(q, 1, map[string]int{"analysis": 321}), guards, opts)
 }
 
 // RedditEngagementParams are the params of reddit.engagement (GET /v1/reddit/engagement).
@@ -17940,6 +22309,24 @@ type RedditPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditPostParams) query() url.Values {
@@ -17953,6 +22340,21 @@ func (p RedditPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -18028,6 +22430,28 @@ type RedditPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditPostsParams) query() url.Values {
@@ -18056,6 +22480,24 @@ func (p RedditPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -18090,12 +22532,13 @@ func (s *RedditPostsService) List(ctx context.Context, params RedditPostsParams,
 }
 
 // Iterate walks every page of reddit.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 45 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RedditPostsService) Iterate(ctx context.Context, params RedditPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/reddit/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/reddit/posts", q, pagePrice(q, 1, map[string]int{"analysis": 45}), guards, opts)
 }
 
 // RedditProfileParams are the params of reddit.profile (GET /v1/reddit/profile).
@@ -18115,6 +22558,17 @@ type RedditProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditProfileParams) query() url.Values {
@@ -18128,6 +22582,15 @@ func (p RedditProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -18202,6 +22665,27 @@ type RedditProfileCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditProfileCommentsParams) query() url.Values {
@@ -18230,6 +22714,24 @@ func (p RedditProfileCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -18265,12 +22767,13 @@ func (s *RedditProfileCommentsService) List(ctx context.Context, params RedditPr
 }
 
 // Iterate walks every page of reddit.profile_comments, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 41 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RedditProfileCommentsService) Iterate(ctx context.Context, params RedditProfileCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/reddit/profile_comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/reddit/profile_comments", q, pagePrice(q, 1, map[string]int{"analysis": 41}), guards, opts)
 }
 
 // RedditSearchCommentsSort is a value of reddit.search_comments's sort param.
@@ -18317,6 +22820,27 @@ type RedditSearchCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditSearchCommentsParams) query() url.Values {
@@ -18348,6 +22872,24 @@ func (p RedditSearchCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -18383,12 +22925,13 @@ func (s *RedditSearchCommentsService) List(ctx context.Context, params RedditSea
 }
 
 // Iterate walks every page of reddit.search_comments, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 17 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RedditSearchCommentsService) Iterate(ctx context.Context, params RedditSearchCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/reddit/search_comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/reddit/search_comments", q, pagePrice(q, 1, map[string]int{"analysis": 17}), guards, opts)
 }
 
 // RedditSearchPostsSort is a value of reddit.search_posts's sort param.
@@ -18455,6 +22998,28 @@ type RedditSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditSearchPostsParams) query() url.Values {
@@ -18493,6 +23058,24 @@ func (p RedditSearchPostsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -18527,12 +23110,13 @@ func (s *RedditSearchPostsService) List(ctx context.Context, params RedditSearch
 }
 
 // Iterate walks every page of reddit.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 14 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RedditSearchPostsService) Iterate(ctx context.Context, params RedditSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/reddit/search_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/reddit/search_posts", q, pagePrice(q, 1, map[string]int{"analysis": 14}), guards, opts)
 }
 
 // RedditSearchProfilesParams are the params of reddit.search_profiles (GET /v1/reddit/search_profiles).
@@ -18557,6 +23141,21 @@ type RedditSearchProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditSearchProfilesParams) query() url.Values {
@@ -18576,6 +23175,18 @@ func (p RedditSearchProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -18611,12 +23222,13 @@ func (s *RedditSearchProfilesService) List(ctx context.Context, params RedditSea
 }
 
 // Iterate walks every page of reddit.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 9 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RedditSearchProfilesService) Iterate(ctx context.Context, params RedditSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/reddit/search_profiles", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/reddit/search_profiles", q, pagePrice(q, 1, map[string]int{"analysis": 9}), guards, opts)
 }
 
 // RedditSearchSubredditsParams are the params of reddit.search_subreddits (GET /v1/reddit/search_subreddits).
@@ -18641,6 +23253,10 @@ type RedditSearchSubredditsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p RedditSearchSubredditsParams) query() url.Values {
@@ -18660,6 +23276,9 @@ func (p RedditSearchSubredditsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -18810,6 +23429,28 @@ type RedditSubredditPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditSubredditPostsParams) query() url.Values {
@@ -18838,6 +23479,24 @@ func (p RedditSubredditPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -18874,12 +23533,13 @@ func (s *RedditSubredditPostsService) List(ctx context.Context, params RedditSub
 }
 
 // Iterate walks every page of reddit.subreddit_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 45 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RedditSubredditPostsService) Iterate(ctx context.Context, params RedditSubredditPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/reddit/subreddit_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/reddit/subreddit_posts", q, pagePrice(q, 1, map[string]int{"analysis": 45}), guards, opts)
 }
 
 // RedditTranscriptTranscribeAudio is a value of reddit.transcript's transcribe_audio param.
@@ -18919,6 +23579,21 @@ type RedditTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RedditTranscriptParams) query() url.Values {
@@ -18938,6 +23613,18 @@ func (p RedditTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -19045,6 +23732,27 @@ type RumbleCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RumbleCommentsParams) query() url.Values {
@@ -19073,6 +23781,24 @@ func (p RumbleCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -19109,12 +23835,13 @@ func (s *RumbleCommentsService) List(ctx context.Context, params RumbleCommentsP
 }
 
 // Iterate walks every page of rumble.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 801 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RumbleCommentsService) Iterate(ctx context.Context, params RumbleCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/rumble/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/rumble/comments", q, pagePrice(q, 1, map[string]int{"analysis": 801}), guards, opts)
 }
 
 // RumbleEngagementTab is a value of rumble.engagement's tab param.
@@ -19213,6 +23940,24 @@ type RumblePostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RumblePostParams) query() url.Values {
@@ -19226,6 +23971,21 @@ func (p RumblePostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -19326,6 +24086,28 @@ type RumblePostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RumblePostsParams) query() url.Values {
@@ -19361,6 +24143,24 @@ func (p RumblePostsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -19395,12 +24195,13 @@ func (s *RumblePostsService) List(ctx context.Context, params RumblePostsParams,
 }
 
 // Iterate walks every page of rumble.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 45 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RumblePostsService) Iterate(ctx context.Context, params RumblePostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/rumble/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/rumble/posts", q, pagePrice(q, 1, map[string]int{"analysis": 45}), guards, opts)
 }
 
 // RumbleProfileParams are the params of rumble.profile (GET /v1/rumble/profile).
@@ -19421,6 +24222,17 @@ type RumbleProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RumbleProfileParams) query() url.Values {
@@ -19434,6 +24246,15 @@ func (p RumbleProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -19528,6 +24349,28 @@ type RumbleSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RumbleSearchPostsParams) query() url.Values {
@@ -19562,6 +24405,24 @@ func (p RumbleSearchPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -19598,12 +24459,13 @@ func (s *RumbleSearchPostsService) List(ctx context.Context, params RumbleSearch
 }
 
 // Iterate walks every page of rumble.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 64 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *RumbleSearchPostsService) Iterate(ctx context.Context, params RumbleSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/rumble/search_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/rumble/search_posts", q, pagePrice(q, 1, map[string]int{"analysis": 64}), guards, opts)
 }
 
 // RumbleTranscriptTranscribeAudio is a value of rumble.transcript's transcribe_audio param.
@@ -19641,6 +24503,21 @@ type RumbleTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p RumbleTranscriptParams) query() url.Values {
@@ -19660,6 +24537,18 @@ func (p RumbleTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -19745,6 +24634,27 @@ type SnapchatCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SnapchatCommentsParams) query() url.Values {
@@ -19773,6 +24683,24 @@ func (p SnapchatCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -19809,12 +24737,13 @@ func (s *SnapchatCommentsService) List(ctx context.Context, params SnapchatComme
 }
 
 // Iterate walks every page of snapchat.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 43 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *SnapchatCommentsService) Iterate(ctx context.Context, params SnapchatCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/snapchat/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/snapchat/comments", q, pagePrice(q, 1, map[string]int{"analysis": 43}), guards, opts)
 }
 
 // SnapchatProfileParams are the params of snapchat.profile (GET /v1/snapchat/profile).
@@ -19834,6 +24763,17 @@ type SnapchatProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SnapchatProfileParams) query() url.Values {
@@ -19847,6 +24787,15 @@ func (p SnapchatProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -19896,6 +24845,24 @@ type SnapchatSpotlightParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SnapchatSpotlightParams) query() url.Values {
@@ -19909,6 +24876,21 @@ func (p SnapchatSpotlightParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -19971,6 +24953,17 @@ type SoundCloudArtistParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SoundCloudArtistParams) query() url.Values {
@@ -19984,6 +24977,15 @@ func (p SoundCloudArtistParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -20034,6 +25036,24 @@ type SoundCloudTrackParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SoundCloudTrackParams) query() url.Values {
@@ -20047,6 +25067,21 @@ func (p SoundCloudTrackParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -20109,6 +25144,28 @@ type SoundCloudTracksParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SoundCloudTracksParams) query() url.Values {
@@ -20134,6 +25191,24 @@ func (p SoundCloudTracksParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -20169,12 +25244,13 @@ func (s *SoundCloudTracksService) List(ctx context.Context, params SoundCloudTra
 }
 
 // Iterate walks every page of soundcloud.tracks, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 88 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *SoundCloudTracksService) Iterate(ctx context.Context, params SoundCloudTracksParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/soundcloud/tracks", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/soundcloud/tracks", q, pagePrice(q, 1, map[string]int{"analysis": 88}), guards, opts)
 }
 
 // SoundCloudService groups the SoundCloud endpoints. SoundCloud tracks with exact play, like, repost, comment
@@ -20270,6 +25346,17 @@ type SpotifyArtistParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SpotifyArtistParams) query() url.Values {
@@ -20283,6 +25370,15 @@ func (p SpotifyArtistParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -20402,6 +25498,28 @@ type SpotifyPlaylistTracksParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SpotifyPlaylistTracksParams) query() url.Values {
@@ -20421,6 +25539,24 @@ func (p SpotifyPlaylistTracksParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -20456,12 +25592,13 @@ func (s *SpotifyPlaylistTracksService) List(ctx context.Context, params SpotifyP
 }
 
 // Iterate walks every page of spotify.playlist_tracks, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *SpotifyPlaylistTracksService) Iterate(ctx context.Context, params SpotifyPlaylistTracksParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/spotify/playlist_tracks", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/spotify/playlist_tracks", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // SpotifyPodcastParams are the params of spotify.podcast (GET /v1/spotify/podcast).
@@ -20557,6 +25694,28 @@ type SpotifyPodcastEpisodesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SpotifyPodcastEpisodesParams) query() url.Values {
@@ -20582,6 +25741,24 @@ func (p SpotifyPodcastEpisodesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -20617,12 +25794,13 @@ func (s *SpotifyPodcastEpisodesService) List(ctx context.Context, params Spotify
 }
 
 // Iterate walks every page of spotify.podcast_episodes, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 88 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *SpotifyPodcastEpisodesService) Iterate(ctx context.Context, params SpotifyPodcastEpisodesParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/spotify/podcast_episodes", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/spotify/podcast_episodes", q, pagePrice(q, 1, map[string]int{"analysis": 88}), guards, opts)
 }
 
 // SpotifySearchAlbumsParams are the params of spotify.search_albums (GET /v1/spotify/search_albums).
@@ -20651,6 +25829,10 @@ type SpotifySearchAlbumsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p SpotifySearchAlbumsParams) query() url.Values {
@@ -20673,6 +25855,9 @@ func (p SpotifySearchAlbumsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -20754,6 +25939,21 @@ type SpotifySearchArtistsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SpotifySearchArtistsParams) query() url.Values {
@@ -20779,6 +25979,18 @@ func (p SpotifySearchArtistsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -20815,12 +26027,13 @@ func (s *SpotifySearchArtistsService) List(ctx context.Context, params SpotifySe
 }
 
 // Iterate walks every page of spotify.search_artists, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 111 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *SpotifySearchArtistsService) Iterate(ctx context.Context, params SpotifySearchArtistsParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/spotify/search_artists", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/spotify/search_artists", q, pagePrice(q, 1, map[string]int{"analysis": 111}), guards, opts)
 }
 
 // SpotifySearchPlaylistsParams are the params of spotify.search_playlists (GET /v1/spotify/search_playlists).
@@ -20849,6 +26062,10 @@ type SpotifySearchPlaylistsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p SpotifySearchPlaylistsParams) query() url.Values {
@@ -20871,6 +26088,9 @@ func (p SpotifySearchPlaylistsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -20939,6 +26159,10 @@ type SpotifySearchPodcastsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p SpotifySearchPodcastsParams) query() url.Values {
@@ -20961,6 +26185,9 @@ func (p SpotifySearchPodcastsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -21044,6 +26271,28 @@ type SpotifySearchTracksParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SpotifySearchTracksParams) query() url.Values {
@@ -21069,6 +26318,24 @@ func (p SpotifySearchTracksParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21105,12 +26372,13 @@ func (s *SpotifySearchTracksService) List(ctx context.Context, params SpotifySea
 }
 
 // Iterate walks every page of spotify.search_tracks, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *SpotifySearchTracksService) Iterate(ctx context.Context, params SpotifySearchTracksParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/spotify/search_tracks", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/spotify/search_tracks", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // SpotifyTrackParams are the params of spotify.track (GET /v1/spotify/track).
@@ -21133,6 +26401,24 @@ type SpotifyTrackParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p SpotifyTrackParams) query() url.Values {
@@ -21146,6 +26432,21 @@ func (p SpotifyTrackParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21224,6 +26525,17 @@ type TelegramChannelParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TelegramChannelParams) query() url.Values {
@@ -21237,6 +26549,15 @@ func (p TelegramChannelParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21302,6 +26623,28 @@ type TelegramChannelPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TelegramChannelPostsParams) query() url.Values {
@@ -21330,6 +26673,24 @@ func (p TelegramChannelPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21366,12 +26727,13 @@ func (s *TelegramChannelPostsService) List(ctx context.Context, params TelegramC
 }
 
 // Iterate walks every page of telegram.channel_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 36 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TelegramChannelPostsService) Iterate(ctx context.Context, params TelegramChannelPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/telegram/channel_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/telegram/channel_posts", q, pagePrice(q, 1, map[string]int{"analysis": 36}), guards, opts)
 }
 
 // TelegramPostParams are the params of telegram.post (GET /v1/telegram/post).
@@ -21392,6 +26754,24 @@ type TelegramPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TelegramPostParams) query() url.Values {
@@ -21405,6 +26785,21 @@ func (p TelegramPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21481,6 +26876,26 @@ type TelegramSearchChannelsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TelegramSearchChannelsParams) query() url.Values {
@@ -21512,6 +26927,24 @@ func (p TelegramSearchChannelsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21548,13 +26981,14 @@ func (s *TelegramSearchChannelsService) List(ctx context.Context, params Telegra
 }
 
 // Iterate walks every page of telegram.search_channels, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TelegramSearchChannelsService) Iterate(ctx context.Context, params TelegramSearchChannelsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/telegram/search_channels", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/telegram/search_channels", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // TelegramService groups the Telegram endpoints. Telegram channels, groups and bots with their subscriber or
@@ -21601,6 +27035,27 @@ type ThreadsCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p ThreadsCommentsParams) query() url.Values {
@@ -21626,6 +27081,24 @@ func (p ThreadsCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21662,12 +27135,13 @@ func (s *ThreadsCommentsService) List(ctx context.Context, params ThreadsComment
 }
 
 // Iterate walks every page of threads.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 81 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *ThreadsCommentsService) Iterate(ctx context.Context, params ThreadsCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/threads/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/threads/comments", q, pagePrice(q, 1, map[string]int{"analysis": 81}), guards, opts)
 }
 
 // ThreadsPostParams are the params of threads.post (GET /v1/threads/post).
@@ -21687,6 +27161,24 @@ type ThreadsPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p ThreadsPostParams) query() url.Values {
@@ -21700,6 +27192,21 @@ func (p ThreadsPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21758,6 +27265,28 @@ type ThreadsPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p ThreadsPostsParams) query() url.Values {
@@ -21783,6 +27312,24 @@ func (p ThreadsPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21818,12 +27365,13 @@ func (s *ThreadsPostsService) List(ctx context.Context, params ThreadsPostsParam
 }
 
 // Iterate walks every page of threads.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 45 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *ThreadsPostsService) Iterate(ctx context.Context, params ThreadsPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/threads/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/threads/posts", q, pagePrice(q, 1, map[string]int{"analysis": 45}), guards, opts)
 }
 
 // ThreadsProfileParams are the params of threads.profile (GET /v1/threads/profile).
@@ -21843,6 +27391,17 @@ type ThreadsProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p ThreadsProfileParams) query() url.Values {
@@ -21856,6 +27415,15 @@ func (p ThreadsProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21928,6 +27496,28 @@ type ThreadsSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p ThreadsSearchPostsParams) query() url.Values {
@@ -21956,6 +27546,24 @@ func (p ThreadsSearchPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -21991,12 +27599,13 @@ func (s *ThreadsSearchPostsService) List(ctx context.Context, params ThreadsSear
 }
 
 // Iterate walks every page of threads.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 36 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *ThreadsSearchPostsService) Iterate(ctx context.Context, params ThreadsSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/threads/search_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/threads/search_posts", q, pagePrice(q, 1, map[string]int{"analysis": 36}), guards, opts)
 }
 
 // ThreadsSearchProfilesParams are the params of threads.search_profiles (GET /v1/threads/search_profiles).
@@ -22020,6 +27629,21 @@ type ThreadsSearchProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p ThreadsSearchProfilesParams) query() url.Values {
@@ -22039,6 +27663,18 @@ func (p ThreadsSearchProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -22074,12 +27710,13 @@ func (s *ThreadsSearchProfilesService) List(ctx context.Context, params ThreadsS
 }
 
 // Iterate walks every page of threads.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 111 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *ThreadsSearchProfilesService) Iterate(ctx context.Context, params ThreadsSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/threads/search_profiles", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/threads/search_profiles", q, pagePrice(q, 1, map[string]int{"analysis": 111}), guards, opts)
 }
 
 // ThreadsService groups the Threads endpoints. Public Threads profiles with exact follower counts, and posts
@@ -22116,6 +27753,18 @@ type TikTokAdParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokAdParams) query() url.Values {
@@ -22129,6 +27778,15 @@ func (p TikTokAdParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -22243,6 +27901,23 @@ type TikTokCommentParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokCommentParams) query() url.Values {
@@ -22259,6 +27934,21 @@ func (p TikTokCommentParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -22319,6 +28009,27 @@ type TikTokCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokCommentsParams) query() url.Values {
@@ -22344,6 +28055,24 @@ func (p TikTokCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -22379,12 +28108,13 @@ func (s *TikTokCommentsService) List(ctx context.Context, params TikTokCommentsP
 }
 
 // Iterate walks every page of tiktok.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 81 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokCommentsService) Iterate(ctx context.Context, params TikTokCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/tiktok/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/tiktok/comments", q, pagePrice(q, 1, map[string]int{"analysis": 81}), guards, opts)
 }
 
 // TikTokDownloadParams are the params of tiktok.download (GET /v1/tiktok/download).
@@ -22538,6 +28268,28 @@ type TikTokEffectPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokEffectPostsParams) query() url.Values {
@@ -22563,6 +28315,24 @@ func (p TikTokEffectPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -22598,12 +28368,13 @@ func (s *TikTokEffectPostsService) List(ctx context.Context, params TikTokEffect
 }
 
 // Iterate walks every page of tiktok.effect_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokEffectPostsService) Iterate(ctx context.Context, params TikTokEffectPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/effect_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/effect_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // TikTokEngagementParams are the params of tiktok.engagement (GET /v1/tiktok/engagement).
@@ -22690,6 +28461,21 @@ type TikTokFollowersParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokFollowersParams) query() url.Values {
@@ -22709,6 +28495,18 @@ func (p TikTokFollowersParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -22744,12 +28542,13 @@ func (s *TikTokFollowersService) List(ctx context.Context, params TikTokFollower
 }
 
 // Iterate walks every page of tiktok.followers, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 34 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokFollowersService) Iterate(ctx context.Context, params TikTokFollowersParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/tiktok/followers", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/tiktok/followers", q, pagePrice(q, 1, map[string]int{"analysis": 34}), guards, opts)
 }
 
 // TikTokFollowingParams are the params of tiktok.following (GET /v1/tiktok/following).
@@ -22774,6 +28573,21 @@ type TikTokFollowingParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokFollowingParams) query() url.Values {
@@ -22793,6 +28607,18 @@ func (p TikTokFollowingParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -22828,12 +28654,13 @@ func (s *TikTokFollowingService) List(ctx context.Context, params TikTokFollowin
 }
 
 // Iterate walks every page of tiktok.following, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 34 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokFollowingService) Iterate(ctx context.Context, params TikTokFollowingParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/tiktok/following", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/tiktok/following", q, pagePrice(q, 1, map[string]int{"analysis": 34}), guards, opts)
 }
 
 // TikTokHashtagParams are the params of tiktok.hashtag (GET /v1/tiktok/hashtag).
@@ -22924,6 +28751,28 @@ type TikTokHashtagPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokHashtagPostsParams) query() url.Values {
@@ -22949,6 +28798,24 @@ func (p TikTokHashtagPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -22984,12 +28851,13 @@ func (s *TikTokHashtagPostsService) List(ctx context.Context, params TikTokHasht
 }
 
 // Iterate walks every page of tiktok.hashtag_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 19 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokHashtagPostsService) Iterate(ctx context.Context, params TikTokHashtagPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/hashtag_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/hashtag_posts", q, pagePrice(q, 1, map[string]int{"analysis": 19}), guards, opts)
 }
 
 // TikTokLikedPostsParams are the params of tiktok.liked_posts (GET /v1/tiktok/liked_posts).
@@ -23021,6 +28889,28 @@ type TikTokLikedPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokLikedPostsParams) query() url.Values {
@@ -23046,6 +28936,24 @@ func (p TikTokLikedPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -23081,12 +28989,13 @@ func (s *TikTokLikedPostsService) List(ctx context.Context, params TikTokLikedPo
 }
 
 // Iterate walks every page of tiktok.liked_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokLikedPostsService) Iterate(ctx context.Context, params TikTokLikedPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/liked_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/liked_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // TikTokLiveParams are the params of tiktok.live (GET /v1/tiktok/live).
@@ -23177,6 +29086,28 @@ type TikTokPlacePostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokPlacePostsParams) query() url.Values {
@@ -23202,6 +29133,24 @@ func (p TikTokPlacePostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -23237,12 +29186,13 @@ func (s *TikTokPlacePostsService) List(ctx context.Context, params TikTokPlacePo
 }
 
 // Iterate walks every page of tiktok.place_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokPlacePostsService) Iterate(ctx context.Context, params TikTokPlacePostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/place_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/place_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // TikTokPlaylistPostsParams are the params of tiktok.playlist_posts (GET /v1/tiktok/playlist_posts).
@@ -23273,6 +29223,28 @@ type TikTokPlaylistPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokPlaylistPostsParams) query() url.Values {
@@ -23298,6 +29270,24 @@ func (p TikTokPlaylistPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -23333,12 +29323,13 @@ func (s *TikTokPlaylistPostsService) List(ctx context.Context, params TikTokPlay
 }
 
 // Iterate walks every page of tiktok.playlist_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokPlaylistPostsService) Iterate(ctx context.Context, params TikTokPlaylistPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/playlist_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/playlist_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // TikTokPlaylistsParams are the params of tiktok.playlists (GET /v1/tiktok/playlists).
@@ -23363,6 +29354,10 @@ type TikTokPlaylistsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p TikTokPlaylistsParams) query() url.Values {
@@ -23382,6 +29377,9 @@ func (p TikTokPlaylistsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -23442,6 +29440,24 @@ type TikTokPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokPostParams) query() url.Values {
@@ -23455,6 +29471,21 @@ func (p TikTokPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -23513,6 +29544,28 @@ type TikTokPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokPostsParams) query() url.Values {
@@ -23538,6 +29591,24 @@ func (p TikTokPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -23572,12 +29643,13 @@ func (s *TikTokPostsService) List(ctx context.Context, params TikTokPostsParams,
 }
 
 // Iterate walks every page of tiktok.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 28 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokPostsService) Iterate(ctx context.Context, params TikTokPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/posts", q, pagePrice(q, 1, map[string]int{"analysis": 28}), guards, opts)
 }
 
 // TikTokProfileParams are the params of tiktok.profile (GET /v1/tiktok/profile).
@@ -23597,6 +29669,17 @@ type TikTokProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokProfileParams) query() url.Values {
@@ -23610,6 +29693,15 @@ func (p TikTokProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -23666,6 +29758,27 @@ type TikTokRepliesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokRepliesParams) query() url.Values {
@@ -23688,6 +29801,24 @@ func (p TikTokRepliesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -23722,12 +29853,13 @@ func (s *TikTokRepliesService) List(ctx context.Context, params TikTokRepliesPar
 }
 
 // Iterate walks every page of tiktok.replies, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 81 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokRepliesService) Iterate(ctx context.Context, params TikTokRepliesParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/tiktok/replies", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/tiktok/replies", q, pagePrice(q, 1, map[string]int{"analysis": 81}), guards, opts)
 }
 
 // TikTokSearchAdsSearchBy is a value of tiktok.search_ads's search_by param.
@@ -23806,6 +29938,22 @@ type TikTokSearchAdsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokSearchAdsParams) query() url.Values {
@@ -23847,6 +29995,18 @@ func (p TikTokSearchAdsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -23880,12 +30040,13 @@ func (s *TikTokSearchAdsService) List(ctx context.Context, params TikTokSearchAd
 }
 
 // Iterate walks every page of tiktok.search_ads, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 13 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokSearchAdsService) Iterate(ctx context.Context, params TikTokSearchAdsParams, guards IterateOptions, opts ...Option) *Pager[Ad] {
-	return iterate[Ad](ctx, s.t, "/v1/tiktok/search_ads", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Ad](ctx, s.t, "/v1/tiktok/search_ads", q, pagePrice(q, 1, map[string]int{"analysis": 13}), guards, opts)
 }
 
 // TikTokSearchHashtagsFill is a value of tiktok.search_hashtags's fill param.
@@ -23927,6 +30088,26 @@ type TikTokSearchHashtagsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokSearchHashtagsParams) query() url.Values {
@@ -23952,6 +30133,24 @@ func (p TikTokSearchHashtagsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -23987,13 +30186,14 @@ func (s *TikTokSearchHashtagsService) List(ctx context.Context, params TikTokSea
 }
 
 // Iterate walks every page of tiktok.search_hashtags, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TikTokSearchHashtagsService) Iterate(ctx context.Context, params TikTokSearchHashtagsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_hashtags", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_hashtags", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // TikTokSearchPostsParams are the params of tiktok.search_posts (GET /v1/tiktok/search_posts).
@@ -24026,6 +30226,28 @@ type TikTokSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokSearchPostsParams) query() url.Values {
@@ -24054,6 +30276,24 @@ func (p TikTokSearchPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -24089,12 +30329,13 @@ func (s *TikTokSearchPostsService) List(ctx context.Context, params TikTokSearch
 }
 
 // Iterate walks every page of tiktok.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokSearchPostsService) Iterate(ctx context.Context, params TikTokSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/search_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/search_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // TikTokSearchProfilesFill is a value of tiktok.search_profiles's fill param.
@@ -24136,6 +30377,26 @@ type TikTokSearchProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokSearchProfilesParams) query() url.Values {
@@ -24161,6 +30422,24 @@ func (p TikTokSearchProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -24196,13 +30475,14 @@ func (s *TikTokSearchProfilesService) List(ctx context.Context, params TikTokSea
 }
 
 // Iterate walks every page of tiktok.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TikTokSearchProfilesService) Iterate(ctx context.Context, params TikTokSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // TikTokSearchSoundsFill is a value of tiktok.search_sounds's fill param.
@@ -24244,6 +30524,26 @@ type TikTokSearchSoundsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokSearchSoundsParams) query() url.Values {
@@ -24269,6 +30569,24 @@ func (p TikTokSearchSoundsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -24304,13 +30622,14 @@ func (s *TikTokSearchSoundsService) List(ctx context.Context, params TikTokSearc
 }
 
 // Iterate walks every page of tiktok.search_sounds, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
-// fetched when it could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103 with
+// analysis= (text; image and video analyses add per image or video) and is not fetched when it could take the
+// total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TikTokSearchSoundsService) Iterate(ctx context.Context, params TikTokSearchSoundsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_sounds", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_sounds", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // TikTokSearchSuggestionsParams are the params of tiktok.search_suggestions (GET /v1/tiktok/search_suggestions).
@@ -24339,6 +30658,10 @@ type TikTokSearchSuggestionsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p TikTokSearchSuggestionsParams) query() url.Values {
@@ -24361,6 +30684,9 @@ func (p TikTokSearchSuggestionsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -24443,6 +30769,26 @@ type TikTokSearchTopParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokSearchTopParams) query() url.Values {
@@ -24468,6 +30814,24 @@ func (p TikTokSearchTopParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -24504,13 +30868,14 @@ func (s *TikTokSearchTopService) List(ctx context.Context, params TikTokSearchTo
 }
 
 // Iterate walks every page of tiktok.search_top, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
-// fetched when it could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103 with
+// analysis= (text; image and video analyses add per image or video) and is not fetched when it could take the
+// total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *TikTokSearchTopService) Iterate(ctx context.Context, params TikTokSearchTopParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_top", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/tiktok/search_top", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // TikTokSoundParams are the params of tiktok.sound (GET /v1/tiktok/sound).
@@ -24603,6 +30968,28 @@ type TikTokSoundPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokSoundPostsParams) query() url.Values {
@@ -24628,6 +31015,24 @@ func (p TikTokSoundPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -24663,12 +31068,13 @@ func (s *TikTokSoundPostsService) List(ctx context.Context, params TikTokSoundPo
 }
 
 // Iterate walks every page of tiktok.sound_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokSoundPostsService) Iterate(ctx context.Context, params TikTokSoundPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/sound_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/sound_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // TikTokTopAdsPeriod is a value of tiktok.top_ads's period param.
@@ -24802,6 +31208,22 @@ type TikTokTopAdsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers criteria, entities, format, image_safety_labels, labels, language, near_duplicate_of, topics,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokTopAdsParams) query() url.Values {
@@ -24839,6 +31261,18 @@ func (p TikTokTopAdsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -24872,12 +31306,13 @@ func (s *TikTokTopAdsService) List(ctx context.Context, params TikTokTopAdsParam
 }
 
 // Iterate walks every page of tiktok.top_ads, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 21 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokTopAdsService) Iterate(ctx context.Context, params TikTokTopAdsParams, guards IterateOptions, opts ...Option) *Pager[Ad] {
-	return iterate[Ad](ctx, s.t, "/v1/tiktok/top_ads", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Ad](ctx, s.t, "/v1/tiktok/top_ads", q, pagePrice(q, 1, map[string]int{"analysis": 21}), guards, opts)
 }
 
 // TikTokTopPostsPeriod is a value of tiktok.top_posts's period param.
@@ -24950,6 +31385,28 @@ type TikTokTopPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokTopPostsParams) query() url.Values {
@@ -24987,6 +31444,24 @@ func (p TikTokTopPostsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -25022,12 +31497,13 @@ func (s *TikTokTopPostsService) List(ctx context.Context, params TikTokTopPostsP
 }
 
 // Iterate walks every page of tiktok.top_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 36 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokTopPostsService) Iterate(ctx context.Context, params TikTokTopPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/top_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/top_posts", q, pagePrice(q, 1, map[string]int{"analysis": 36}), guards, opts)
 }
 
 // TikTokTranscriptTranscribeAudio is a value of tiktok.transcript's transcribe_audio param.
@@ -25066,6 +31542,21 @@ type TikTokTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokTranscriptParams) query() url.Values {
@@ -25085,6 +31576,18 @@ func (p TikTokTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -25180,6 +31683,10 @@ type TikTokTrendingHashtagsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p TikTokTrendingHashtagsParams) query() url.Values {
@@ -25207,6 +31714,9 @@ func (p TikTokTrendingHashtagsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -25305,6 +31815,28 @@ type TikTokTrendingPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokTrendingPostsParams) query() url.Values {
@@ -25332,6 +31864,24 @@ func (p TikTokTrendingPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -25366,12 +31916,13 @@ func (s *TikTokTrendingPostsService) List(ctx context.Context, params TikTokTren
 }
 
 // Iterate walks every page of tiktok.trending_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokTrendingPostsService) Iterate(ctx context.Context, params TikTokTrendingPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/tiktok/trending_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/trending_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // TikTokService groups the TikTok endpoints. Public TikTok profiles with exact follower counts, videos and photo
@@ -25541,6 +32092,10 @@ type TikTokShopProductsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p TikTokShopProductsParams) query() url.Values {
@@ -25560,6 +32115,9 @@ func (p TikTokShopProductsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -25626,6 +32184,25 @@ type TikTokShopReviewsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers aspects, authenticity_risk, brand_mentions, criteria, entities, image_safety_labels, labels, language,
+	// near_duplicate_of, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TikTokShopReviewsParams) query() url.Values {
@@ -25645,6 +32222,21 @@ func (p TikTokShopReviewsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -25680,12 +32272,13 @@ func (s *TikTokShopReviewsService) List(ctx context.Context, params TikTokShopRe
 }
 
 // Iterate walks every page of tiktokshop.reviews, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 9 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TikTokShopReviewsService) Iterate(ctx context.Context, params TikTokShopReviewsParams, guards IterateOptions, opts ...Option) *Pager[Review] {
-	return iterate[Review](ctx, s.t, "/v1/tiktokshop/reviews", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Review](ctx, s.t, "/v1/tiktokshop/reviews", q, pagePrice(q, 1, map[string]int{"analysis": 9}), guards, opts)
 }
 
 // TikTokShopSearchProductsParams are the params of tiktokshop.search_products (GET /v1/tiktokshop/search_products).
@@ -25709,6 +32302,10 @@ type TikTokShopSearchProductsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p TikTokShopSearchProductsParams) query() url.Values {
@@ -25728,6 +32325,9 @@ func (p TikTokShopSearchProductsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -25804,6 +32404,24 @@ type TruthSocialPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TruthSocialPostParams) query() url.Values {
@@ -25817,6 +32435,21 @@ func (p TruthSocialPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -25876,6 +32509,28 @@ type TruthSocialPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TruthSocialPostsParams) query() url.Values {
@@ -25901,6 +32556,24 @@ func (p TruthSocialPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -25937,12 +32610,13 @@ func (s *TruthSocialPostsService) List(ctx context.Context, params TruthSocialPo
 }
 
 // Iterate walks every page of truthsocial.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 36 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TruthSocialPostsService) Iterate(ctx context.Context, params TruthSocialPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/truthsocial/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/truthsocial/posts", q, pagePrice(q, 1, map[string]int{"analysis": 36}), guards, opts)
 }
 
 // TruthSocialProfileParams are the params of truthsocial.profile (GET /v1/truthsocial/profile).
@@ -25962,6 +32636,17 @@ type TruthSocialProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TruthSocialProfileParams) query() url.Values {
@@ -25975,6 +32660,15 @@ func (p TruthSocialProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -26036,6 +32730,17 @@ type TwitchProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TwitchProfileParams) query() url.Values {
@@ -26049,6 +32754,15 @@ func (p TwitchProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -26102,6 +32816,10 @@ type TwitchScheduleParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p TwitchScheduleParams) query() url.Values {
@@ -26121,6 +32839,9 @@ func (p TwitchScheduleParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -26201,6 +32922,21 @@ type TwitchTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TwitchTranscriptParams) query() url.Values {
@@ -26220,6 +32956,18 @@ func (p TwitchTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -26269,6 +33017,24 @@ type TwitchVideoParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TwitchVideoParams) query() url.Values {
@@ -26282,6 +33048,21 @@ func (p TwitchVideoParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -26369,6 +33150,28 @@ type TwitchVideosParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p TwitchVideosParams) query() url.Values {
@@ -26400,6 +33203,24 @@ func (p TwitchVideosParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -26434,12 +33255,13 @@ func (s *TwitchVideosService) List(ctx context.Context, params TwitchVideosParam
 }
 
 // Iterate walks every page of twitch.videos, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *TwitchVideosService) Iterate(ctx context.Context, params TwitchVideosParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/twitch/videos", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/twitch/videos", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // TwitchService groups the Twitch endpoints. Public Twitch profiles with exact followers, links, Partner badge
@@ -26488,6 +33310,27 @@ type XCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XCommentsParams) query() url.Values {
@@ -26513,6 +33356,24 @@ func (p XCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -26547,12 +33408,13 @@ func (s *XCommentsService) List(ctx context.Context, params XCommentsParams, opt
 }
 
 // Iterate walks every page of x.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 33 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *XCommentsService) Iterate(ctx context.Context, params XCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/x/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/x/comments", q, pagePrice(q, 1, map[string]int{"analysis": 33}), guards, opts)
 }
 
 // XCommunityParams are the params of x.community (GET /v1/x/community).
@@ -26656,6 +33518,28 @@ type XCommunityPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XCommunityPostsParams) query() url.Values {
@@ -26684,6 +33568,24 @@ func (p XCommunityPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -26720,12 +33622,13 @@ func (s *XCommunityPostsService) List(ctx context.Context, params XCommunityPost
 }
 
 // Iterate walks every page of x.community_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *XCommunityPostsService) Iterate(ctx context.Context, params XCommunityPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/x/community_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/x/community_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // XEngagementParams are the params of x.engagement (GET /v1/x/engagement).
@@ -26937,6 +33840,21 @@ type XListFollowersParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XListFollowersParams) query() url.Values {
@@ -26956,6 +33874,18 @@ func (p XListFollowersParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -26991,12 +33921,13 @@ func (s *XListFollowersService) List(ctx context.Context, params XListFollowersP
 }
 
 // Iterate walks every page of x.list_followers, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 220 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *XListFollowersService) Iterate(ctx context.Context, params XListFollowersParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/x/list_followers", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/x/list_followers", q, pagePrice(q, 1, map[string]int{"analysis": 220}), guards, opts)
 }
 
 // XPostParams are the params of x.post (GET /v1/x/post).
@@ -27017,6 +33948,24 @@ type XPostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XPostParams) query() url.Values {
@@ -27030,6 +33979,21 @@ func (p XPostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -27115,6 +34079,28 @@ type XPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XPostsParams) query() url.Values {
@@ -27146,6 +34132,24 @@ func (p XPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -27181,12 +34185,13 @@ func (s *XPostsService) List(ctx context.Context, params XPostsParams, opts ...O
 }
 
 // Iterate walks every page of x.posts, starting at params.Cursor when set: `for item, err := range pager.All()`.
-// Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it could take the
-// total over).
+// Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis= (text; image and video
+// analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *XPostsService) Iterate(ctx context.Context, params XPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/x/posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/x/posts", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // XProfileParams are the params of x.profile (GET /v1/x/profile).
@@ -27207,6 +34212,17 @@ type XProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XProfileParams) query() url.Values {
@@ -27220,6 +34236,15 @@ func (p XProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -27281,6 +34306,28 @@ type XProfileMentionsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XProfileMentionsParams) query() url.Values {
@@ -27306,6 +34353,24 @@ func (p XProfileMentionsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -27341,12 +34406,13 @@ func (s *XProfileMentionsService) List(ctx context.Context, params XProfileMenti
 }
 
 // Iterate walks every page of x.profile_mentions, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 36 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *XProfileMentionsService) Iterate(ctx context.Context, params XProfileMentionsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/x/profile_mentions", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/x/profile_mentions", q, pagePrice(q, 1, map[string]int{"analysis": 36}), guards, opts)
 }
 
 // XSearchCommunitiesFill is a value of x.search_communities's fill param.
@@ -27388,6 +34454,26 @@ type XSearchCommunitiesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XSearchCommunitiesParams) query() url.Values {
@@ -27413,6 +34499,24 @@ func (p XSearchCommunitiesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -27448,13 +34552,14 @@ func (s *XSearchCommunitiesService) List(ctx context.Context, params XSearchComm
 }
 
 // Iterate walks every page of x.search_communities, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
-// fetched when it could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103 with
+// analysis= (text; image and video analyses add per image or video) and is not fetched when it could take the
+// total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *XSearchCommunitiesService) Iterate(ctx context.Context, params XSearchCommunitiesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/x/search_communities", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/x/search_communities", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // XSearchHashtagsParams are the params of x.search_hashtags (GET /v1/x/search_hashtags).
@@ -27482,6 +34587,26 @@ type XSearchHashtagsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XSearchHashtagsParams) query() url.Values {
@@ -27504,6 +34629,24 @@ func (p XSearchHashtagsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -27539,12 +34682,13 @@ func (s *XSearchHashtagsService) List(ctx context.Context, params XSearchHashtag
 }
 
 // Iterate walks every page of x.search_hashtags, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 53 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *XSearchHashtagsService) Iterate(ctx context.Context, params XSearchHashtagsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/x/search_hashtags", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/x/search_hashtags", q, pagePrice(q, 1, map[string]int{"analysis": 53}), guards, opts)
 }
 
 // XSearchPostsFill is a value of x.search_posts's fill param.
@@ -27593,6 +34737,26 @@ type XSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XSearchPostsParams) query() url.Values {
@@ -27624,6 +34788,24 @@ func (p XSearchPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -27659,13 +34841,14 @@ func (s *XSearchPostsService) List(ctx context.Context, params XSearchPostsParam
 }
 
 // Iterate walks every page of x.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
-// fetched when it could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103 with
+// analysis= (text; image and video analyses add per image or video) and is not fetched when it could take the
+// total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *XSearchPostsService) Iterate(ctx context.Context, params XSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/x/search_posts", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/x/search_posts", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // XSearchProfilesFill is a value of x.search_profiles's fill param.
@@ -27707,6 +34890,26 @@ type XSearchProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XSearchProfilesParams) query() url.Values {
@@ -27732,6 +34935,24 @@ func (p XSearchProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -27767,13 +34988,14 @@ func (s *XSearchProfilesService) List(ctx context.Context, params XSearchProfile
 }
 
 // Iterate walks every page of x.search_profiles, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true and is not
-// fetched when it could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103 with
+// analysis= (text; image and video analyses add per image or video) and is not fetched when it could take the
+// total over).
 //
 // Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
 func (s *XSearchProfilesService) Iterate(ctx context.Context, params XSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
 	q := params.query()
-	return iterate[WebResult](ctx, s.t, "/v1/x/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51}), guards, opts)
+	return iterate[WebResult](ctx, s.t, "/v1/x/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
 // XSpaceParams are the params of x.space (GET /v1/x/space).
@@ -27878,6 +35100,21 @@ type XTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p XTranscriptParams) query() url.Values {
@@ -27897,6 +35134,18 @@ func (p XTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -28000,6 +35249,26 @@ type YelpSearchBusinessesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YelpSearchBusinessesParams) query() url.Values {
@@ -28025,6 +35294,24 @@ func (p YelpSearchBusinessesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -28060,12 +35347,13 @@ func (s *YelpSearchBusinessesService) List(ctx context.Context, params YelpSearc
 }
 
 // Iterate walks every page of yelp.search_businesses, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 53 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YelpSearchBusinessesService) Iterate(ctx context.Context, params YelpSearchBusinessesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
-	return iterate[WebResult](ctx, s.t, "/v1/yelp/search_businesses", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/yelp/search_businesses", q, pagePrice(q, 1, map[string]int{"analysis": 53}), guards, opts)
 }
 
 // YelpService groups the Yelp endpoints. Find Yelp businesses by what they are and where, in a search engine's
@@ -28106,6 +35394,28 @@ type YouTubeChannelPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeChannelPostsParams) query() url.Values {
@@ -28131,6 +35441,24 @@ func (p YouTubeChannelPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -28166,12 +35494,13 @@ func (s *YouTubeChannelPostsService) List(ctx context.Context, params YouTubeCha
 }
 
 // Iterate walks every page of youtube.channel_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 19 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubeChannelPostsService) Iterate(ctx context.Context, params YouTubeChannelPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/youtube/channel_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/channel_posts", q, pagePrice(q, 1, map[string]int{"analysis": 19}), guards, opts)
 }
 
 // YouTubeCommentsSort is a value of youtube.comments's sort param.
@@ -28217,6 +35546,27 @@ type YouTubeCommentsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeCommentsParams) query() url.Values {
@@ -28245,6 +35595,24 @@ func (p YouTubeCommentsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -28280,12 +35648,13 @@ func (s *YouTubeCommentsService) List(ctx context.Context, params YouTubeComment
 }
 
 // Iterate walks every page of youtube.comments, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 33 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubeCommentsService) Iterate(ctx context.Context, params YouTubeCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/youtube/comments", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/youtube/comments", q, pagePrice(q, 1, map[string]int{"analysis": 33}), guards, opts)
 }
 
 // YouTubeDownloadParams are the params of youtube.download (GET /v1/youtube/download).
@@ -28467,6 +35836,28 @@ type YouTubeHashtagPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeHashtagPostsParams) query() url.Values {
@@ -28495,6 +35886,24 @@ func (p YouTubeHashtagPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -28530,12 +35939,13 @@ func (s *YouTubeHashtagPostsService) List(ctx context.Context, params YouTubeHas
 }
 
 // Iterate walks every page of youtube.hashtag_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 64 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubeHashtagPostsService) Iterate(ctx context.Context, params YouTubeHashtagPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/youtube/hashtag_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/hashtag_posts", q, pagePrice(q, 1, map[string]int{"analysis": 64}), guards, opts)
 }
 
 // YouTubePlaylistParams are the params of youtube.playlist (GET /v1/youtube/playlist).
@@ -28625,6 +36035,28 @@ type YouTubePlaylistPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubePlaylistPostsParams) query() url.Values {
@@ -28644,6 +36076,24 @@ func (p YouTubePlaylistPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -28680,12 +36130,13 @@ func (s *YouTubePlaylistPostsService) List(ctx context.Context, params YouTubePl
 }
 
 // Iterate walks every page of youtube.playlist_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis=
+// (text; image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubePlaylistPostsService) Iterate(ctx context.Context, params YouTubePlaylistPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/youtube/playlist_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/playlist_posts", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // YouTubePlaylistsSort is a value of youtube.playlists's sort param.
@@ -28723,6 +36174,10 @@ type YouTubePlaylistsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p YouTubePlaylistsParams) query() url.Values {
@@ -28745,6 +36200,9 @@ func (p YouTubePlaylistsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -28811,6 +36269,24 @@ type YouTubePostParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubePostParams) query() url.Values {
@@ -28827,6 +36303,21 @@ func (p YouTubePostParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -28900,6 +36391,28 @@ type YouTubePostRelatedPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubePostRelatedPostsParams) query() url.Values {
@@ -28928,6 +36441,24 @@ func (p YouTubePostRelatedPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -28965,14 +36496,15 @@ func (s *YouTubePostRelatedPostsService) List(ctx context.Context, params YouTub
 }
 
 // Iterate walks every page of youtube.post_related_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 5 with fill=true and is
-// not fetched when it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 5 with fill=true, 92
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
 //
 // Cost per page: 1 credit + 1 per started group of 15 videos filled in (with fill=true). Failed requests and
 // cache hits are free.
 func (s *YouTubePostRelatedPostsService) Iterate(ctx context.Context, params YouTubePostRelatedPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
 	q := params.query()
-	return iterate[Post](ctx, s.t, "/v1/youtube/post_related_posts", q, pagePrice(q, 1, map[string]int{"fill": 5}), guards, opts)
+	return iterate[Post](ctx, s.t, "/v1/youtube/post_related_posts", q, pagePrice(q, 1, map[string]int{"fill": 5, "analysis": 92}), guards, opts)
 }
 
 // YouTubePostsTab is a value of youtube.posts's tab param.
@@ -29046,6 +36578,28 @@ type YouTubePostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, promotion_type, relevance, safety_labels, sentiment,
+	// themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubePostsParams) query() url.Values {
@@ -29080,6 +36634,24 @@ func (p YouTubePostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -29116,14 +36688,15 @@ func (s *YouTubePostsService) List(ctx context.Context, params YouTubePostsParam
 }
 
 // Iterate walks every page of youtube.posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 5 with fill=true and is not
-// fetched when it could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 5 with fill=true, 89 with
+// analysis= (text; image and video analyses add per image or video) and is not fetched when it could take the
+// total over).
 //
 // Cost per page: 1 credit + 1 per started group of 15 videos filled in (with fill=true). Failed requests and
 // cache hits are free.
 func (s *YouTubePostsService) Iterate(ctx context.Context, params YouTubePostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
 	q := params.query()
-	return iterate[Post](ctx, s.t, "/v1/youtube/posts", q, pagePrice(q, 1, map[string]int{"fill": 5}), guards, opts)
+	return iterate[Post](ctx, s.t, "/v1/youtube/posts", q, pagePrice(q, 1, map[string]int{"fill": 5, "analysis": 89}), guards, opts)
 }
 
 // YouTubeProfileParams are the params of youtube.profile (GET /v1/youtube/profile).
@@ -29144,6 +36717,17 @@ type YouTubeProfileParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeProfileParams) query() url.Values {
@@ -29157,6 +36741,15 @@ func (p YouTubeProfileParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -29222,6 +36815,27 @@ type YouTubeRepliesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, comment_kind, criteria, entities, labels,
+	// language, near_duplicate_of, relevance, safety_labels, sentiment, themes, topics, toxicity.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeRepliesParams) query() url.Values {
@@ -29250,6 +36864,24 @@ func (p YouTubeRepliesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -29285,12 +36917,13 @@ func (s *YouTubeRepliesService) List(ctx context.Context, params YouTubeRepliesP
 }
 
 // Iterate walks every page of youtube.replies, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 161 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubeRepliesService) Iterate(ctx context.Context, params YouTubeRepliesParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
-	return iterate[Comment](ctx, s.t, "/v1/youtube/replies", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Comment](ctx, s.t, "/v1/youtube/replies", q, pagePrice(q, 1, map[string]int{"analysis": 161}), guards, opts)
 }
 
 // YouTubeSearchPlaylistsSort is a value of youtube.search_playlists's sort param.
@@ -29331,6 +36964,10 @@ type YouTubeSearchPlaylistsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p YouTubeSearchPlaylistsParams) query() url.Values {
@@ -29356,6 +36993,9 @@ func (p YouTubeSearchPlaylistsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -29472,6 +37112,28 @@ type YouTubeSearchPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeSearchPostsParams) query() url.Values {
@@ -29510,6 +37172,24 @@ func (p YouTubeSearchPostsParams) query() url.Values {
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
 	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
 	return q
 }
 
@@ -29544,12 +37224,13 @@ func (s *YouTubeSearchPostsService) List(ctx context.Context, params YouTubeSear
 }
 
 // Iterate walks every page of youtube.search_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubeSearchPostsService) Iterate(ctx context.Context, params YouTubeSearchPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/youtube/search_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/search_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
 // YouTubeSearchProfilesParams are the params of youtube.search_profiles (GET /v1/youtube/search_profiles).
@@ -29573,6 +37254,21 @@ type YouTubeSearchProfilesParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers account_kind, criteria, entities, labels, language, near_duplicate_of, niches, topics.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeSearchProfilesParams) query() url.Values {
@@ -29592,6 +37288,18 @@ func (p YouTubeSearchProfilesParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -29627,12 +37335,13 @@ func (s *YouTubeSearchProfilesService) List(ctx context.Context, params YouTubeS
 }
 
 // Iterate walks every page of youtube.search_profiles, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 23 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubeSearchProfilesService) Iterate(ctx context.Context, params YouTubeSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[Profile] {
-	return iterate[Profile](ctx, s.t, "/v1/youtube/search_profiles", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Profile](ctx, s.t, "/v1/youtube/search_profiles", q, pagePrice(q, 1, map[string]int{"analysis": 23}), guards, opts)
 }
 
 // YouTubeSearchSuggestionsParams are the params of youtube.search_suggestions (GET /v1/youtube/search_suggestions).
@@ -29665,6 +37374,10 @@ type YouTubeSearchSuggestionsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
 }
 
 func (p YouTubeSearchSuggestionsParams) query() url.Values {
@@ -29690,6 +37403,9 @@ func (p YouTubeSearchSuggestionsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
 	}
 	return q
 }
@@ -29755,6 +37471,28 @@ type YouTubeSoundPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeSoundPostsParams) query() url.Values {
@@ -29774,6 +37512,24 @@ func (p YouTubeSoundPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -29809,12 +37565,13 @@ func (s *YouTubeSoundPostsService) List(ctx context.Context, params YouTubeSound
 }
 
 // Iterate walks every page of youtube.sound_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 43 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubeSoundPostsService) Iterate(ctx context.Context, params YouTubeSoundPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/youtube/sound_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/sound_posts", q, pagePrice(q, 1, map[string]int{"analysis": 43}), guards, opts)
 }
 
 // YouTubeTopPostsChart is a value of youtube.top_posts's chart param.
@@ -29878,6 +37635,28 @@ type YouTubeTopPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeTopPostsParams) query() url.Values {
@@ -29908,6 +37687,24 @@ func (p YouTubeTopPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -29943,12 +37740,13 @@ func (s *YouTubeTopPostsService) List(ctx context.Context, params YouTubeTopPost
 }
 
 // Iterate walks every page of youtube.top_posts, starting at params.Cursor when set: `for item, err := range
-// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when it
-// could take the total over).
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 175 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubeTopPostsService) Iterate(ctx context.Context, params YouTubeTopPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/youtube/top_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/top_posts", q, pagePrice(q, 1, map[string]int{"analysis": 175}), guards, opts)
 }
 
 // YouTubeTranscriptTranscribeAudio is a value of youtube.transcript's transcribe_audio param.
@@ -29988,6 +37786,21 @@ type YouTubeTranscriptParams struct {
 	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
 	// meta are always whole.
 	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeTranscriptParams) query() url.Values {
@@ -30007,6 +37820,18 @@ func (p YouTubeTranscriptParams) query() url.Values {
 	}
 	if p.Fields != nil {
 		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -30070,6 +37895,28 @@ type YouTubeTrendingPostsParams struct {
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
 }
 
 func (p YouTubeTrendingPostsParams) query() url.Values {
@@ -30100,6 +37947,24 @@ func (p YouTubeTrendingPostsParams) query() url.Values {
 	}
 	if p.Cursor != nil {
 		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
 	}
 	return q
 }
@@ -30135,12 +38000,13 @@ func (s *YouTubeTrendingPostsService) List(ctx context.Context, params YouTubeTr
 }
 
 // Iterate walks every page of youtube.trending_posts, starting at params.Cursor when set: `for item, err :=
-// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched when
-// it could take the total over).
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 22 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *YouTubeTrendingPostsService) Iterate(ctx context.Context, params YouTubeTrendingPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
-	return iterate[Post](ctx, s.t, "/v1/youtube/trending_posts", params.query(), 1, guards, opts)
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/trending_posts", q, pagePrice(q, 1, map[string]int{"analysis": 22}), guards, opts)
 }
 
 // YouTubeService groups the YouTube endpoints. Public YouTube channel profiles with subscriber counts, and

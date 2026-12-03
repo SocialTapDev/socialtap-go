@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -1024,3 +1025,18 @@ func Bool(v bool) *bool { return &v }
 
 // Ptr returns a pointer to v (for optional enum params).
 func Ptr[T any](v T) *T { return &v }
+
+// listQuery is a list param's text: its entries comma-separated, or a JSON array when an entry is an object (a brand
+// with its aliases) or holds a comma.
+func listQuery[T any](xs []T) string {
+	texts := make([]string, 0, len(xs))
+	for _, x := range xs {
+		v := reflect.ValueOf(x)
+		if v.Kind() != reflect.String || strings.Contains(v.String(), ",") {
+			b, _ := json.Marshal(xs)
+			return string(b)
+		}
+		texts = append(texts, v.String())
+	}
+	return strings.Join(texts, ",")
+}

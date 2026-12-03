@@ -6,6 +6,79 @@ import "encoding/json"
 
 // The API's response models (a nil pointer is unknown, slices are never null in responses).
 
+type BrandInput struct {
+	// The brand's name.
+	Name string `json:"name"`
+	// Other ways it is written (product names, abbreviations).
+	Aliases []string `json:"aliases"`
+	// Its accounts' handles (@notionhq).
+	Handles []string `json:"handles"`
+	// Its websites' domains (notion.so).
+	Domains []string `json:"domains"`
+}
+
+type CriterionResult struct {
+	// The caller's question, as given.
+	Question string `json:"question"`
+	// The answer.
+	Value bool `json:"value"`
+	// How likely the answer is right, from 0 to 1.
+	Probability float64 `json:"probability"`
+}
+
+type Entity struct {
+	// As written in the item.
+	Name string `json:"name"`
+	// What it is. Known values: person, organization, product, place, event, work.
+	Kind string `json:"kind"`
+	// How likely the kind is right, from 0 to 1.
+	Probability float64 `json:"probability"`
+}
+
+type BrandMention struct {
+	// The brand's name, as the caller gave it.
+	Brand string `json:"brand"`
+	// The item mentions this brand (not another thing of the same name).
+	IsMentioned bool `json:"is_mentioned"`
+	// How the item speaks of it; null when it doesn't mention it. Known values: positive, negative, neutral.
+	Sentiment *string `json:"sentiment"`
+	// How likely is_mentioned and sentiment are right, from 0 to 1.
+	Probability float64 `json:"probability"`
+}
+
+type BrandSafetyLevel struct {
+	// The category. Known values: adult_explicit, arms_ammunition, crime, death_injury_conflict, online_piracy,
+	// hate_speech, obscenity_profanity, drugs_alcohol_tobacco, spam_harmful, terrorism, sensitive_social_issues,
+	// misinformation.
+	Category string `json:"category"`
+	// Its risk: none, low, medium, high, or floor (never suitable for ads). Known values: none, low, medium, high,
+	// floor.
+	Level string `json:"level"`
+	// How likely the level is right, from 0 to 1.
+	Probability float64 `json:"probability"`
+}
+
+type Aspect struct {
+	// What the review judges. Known values: quality, value, customer_service, delivery, ease_of_use, durability,
+	// size_fit, food, cleanliness, atmosphere, wait_time, location.
+	Aspect string `json:"aspect"`
+	// How it judges it. Known values: positive, negative, mixed.
+	Sentiment string `json:"sentiment"`
+	// How likely the sentiment is right, from 0 to 1.
+	Probability float64 `json:"probability"`
+}
+
+type TranscriptSegment struct {
+	// What the span is. Known values: sponsor, self_promotion, interaction, intro, outro.
+	Kind string `json:"kind"`
+	// Where it starts, in milliseconds from the start.
+	StartMS int64 `json:"start_ms"`
+	// Where it ends, in milliseconds from the start.
+	EndMS int64 `json:"end_ms"`
+	// How likely the kind is right, from 0 to 1 (the span's least sure part).
+	Probability float64 `json:"probability"`
+}
+
 type ProfileRef struct {
 	// Platform-native account ID; null when only the handle is known.
 	ID *string `json:"id"`
@@ -608,6 +681,54 @@ type AdPlatformSpecific struct {
 	Linkedin *LinkedInAdSpecific `json:"linkedin,omitempty"`
 }
 
+type AdAnalysis struct {
+	// The caller's own yes/no questions answered for the item (criteria=["asks for a refund?"]), each true or false
+	// with its probability.
+	Criteria []CriterionResult `json:"criteria,omitempty"`
+	// The people, organizations, products, places, events and works the item names, each with what it is and the
+	// probability that is right.
+	Entities []Entity `json:"entities,omitempty"`
+	// The video's format: talking to camera, tutorial, product demo, unboxing, review, vlog, skit, meme, music or
+	// dance, slideshow, screen recording, interview or podcast, news, gameplay, animation, a produced ad, or other.
+	// Known values: talking_to_camera, tutorial, product_demo, unboxing, review, vlog, skit, meme, music_dance,
+	// slideshow, screen_recording, interview_podcast, news, gameplay, animation, ad, other.
+	Format *string `json:"format,omitempty"`
+	// How likely format is right, from 0 to 1.
+	FormatProbability *float64 `json:"format_probability,omitempty"`
+	// What a moderator would flag in the item's images: sexual content, violence, self-harm, hate, harassment,
+	// drugs, weapons, profanity or a scam; each that applies, with its probability. Known values: sexual, violence,
+	// self_harm, hate, harassment, drugs, weapons, profanity, scam.
+	ImageSafetyLabels []string `json:"image_safety_labels,omitempty"`
+	// How likely each value of image_safety_labels is right, from 0 to 1, by value.
+	ImageSafetyLabelsProbability map[string]float64 `json:"image_safety_labels_probability,omitempty"`
+	// Which of the caller's own labels fit the item (labels=bug,feature_request,praise), most likely first, each
+	// with its probability.
+	Labels []string `json:"labels,omitempty"`
+	// How likely each value of labels is right, from 0 to 1, by value.
+	LabelsProbability map[string]float64 `json:"labels_probability,omitempty"`
+	// The language the item is written in (BCP 47 code: en, pt, ja), as the platform states it or read from its
+	// words; null when too short to tell.
+	Language *string `json:"language,omitempty"`
+	// The ID of an earlier item on the same page with nearly the same words (copy-pasted or lightly edited); null
+	// when the page holds none.
+	NearDuplicateOf *string `json:"near_duplicate_of,omitempty"`
+	// What the item is about, as categories of the IAB Content Taxonomy's top level (most likely first; at most
+	// three), each with its probability. Known values: automotive, books_literature, business_finance, careers,
+	// education, events_attractions, family_relationships, fine_art, food_drink, healthy_living, hobbies_interests,
+	// home_garden, medical_health, movies, music_audio, news_politics, personal_finance, pets, pop_culture,
+	// real_estate, religion_spirituality, science, shopping, sports, style_fashion, technology_computing,
+	// television, travel, video_gaming.
+	Topics []string `json:"topics,omitempty"`
+	// How likely each value of topics is right, from 0 to 1, by value.
+	TopicsProbability map[string]float64 `json:"topics_probability,omitempty"`
+	// What a moderator would flag in the item's video (what it shows, writes and says): sexual content, violence,
+	// self-harm, hate, harassment, drugs, weapons, profanity or a scam; each that applies, with its probability.
+	// Known values: sexual, violence, self_harm, hate, harassment, drugs, weapons, profanity, scam.
+	VideoSafetyLabels []string `json:"video_safety_labels,omitempty"`
+	// How likely each value of video_safety_labels is right, from 0 to 1, by value.
+	VideoSafetyLabelsProbability map[string]float64 `json:"video_safety_labels_probability,omitempty"`
+}
+
 // Ad is the ad resource: Public ad library entries with their advertiser, creatives, run dates, placements and,
 // where disclosed, reach and spend ranges.
 type Ad struct {
@@ -659,6 +780,9 @@ type Ad struct {
 	// JSON paths of lists whose [] means unknown, not none (a source that cannot see them). [] when every list is
 	// known.
 	UnknownFields []string `json:"unknown_fields"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *AdAnalysis `json:"analysis,omitempty"`
 }
 
 type AlbumCopyright struct {
@@ -1440,6 +1564,77 @@ type CommentPlatformSpecific struct {
 	Fandom *FandomCommentSpecific `json:"fandom,omitempty"`
 }
 
+type CommentAnalysis struct {
+	// Whom the item attacks, if anyone: an individual, an identity group (by race, religion, gender, sexuality,
+	// nationality or disability), an organization, another group, or none. Known values: none, individual,
+	// identity_group, organization, other_group.
+	AttackTarget *string `json:"attack_target,omitempty"`
+	// How likely attack_target is right, from 0 to 1.
+	AttackTargetProbability *float64 `json:"attack_target_probability,omitempty"`
+	// For each of the caller's brands (brand=Notion,Linear, or JSON with aliases, handles and domains): whether the
+	// item mentions it, not something else of that name, and how it speaks of it.
+	BrandMentions []BrandMention `json:"brand_mentions,omitempty"`
+	// The item's risk for an advertiser in each of the 12 categories of GARM's brand safety framework, every
+	// category with its level (none, low, medium, high, floor) and the probability that is right.
+	BrandSafety []BrandSafetyLevel `json:"brand_safety,omitempty"`
+	// How likely the author is looking to buy, hire or switch to a product or service (0 to 1); with about, one like
+	// the caller's.
+	BuyingIntent *float64 `json:"buying_intent,omitempty"`
+	// What kind of comment it is: a genuine reaction or question, a low-effort generic one, self-promotion, spam, or
+	// a scam. Known values: genuine, low_effort, self_promotion, spam, scam.
+	CommentKind *string `json:"comment_kind,omitempty"`
+	// How likely comment_kind is right, from 0 to 1.
+	CommentKindProbability *float64 `json:"comment_kind_probability,omitempty"`
+	// The caller's own yes/no questions answered for the item (criteria=["asks for a refund?"]), each true or false
+	// with its probability.
+	Criteria []CriterionResult `json:"criteria,omitempty"`
+	// The people, organizations, products, places, events and works the item names, each with what it is and the
+	// probability that is right.
+	Entities []Entity `json:"entities,omitempty"`
+	// Which of the caller's own labels fit the item (labels=bug,feature_request,praise), most likely first, each
+	// with its probability.
+	Labels []string `json:"labels,omitempty"`
+	// How likely each value of labels is right, from 0 to 1, by value.
+	LabelsProbability map[string]float64 `json:"labels_probability,omitempty"`
+	// The language the item is written in (BCP 47 code: en, pt, ja), as the platform states it or read from its
+	// words; null when too short to tell.
+	Language *string `json:"language,omitempty"`
+	// The ID of an earlier item on the same page with nearly the same words (copy-pasted or lightly edited); null
+	// when the page holds none.
+	NearDuplicateOf *string `json:"near_duplicate_of,omitempty"`
+	// How likely the item is about what the caller's about describes: the same need, problem or kind of product (0
+	// to 1).
+	Relevance *float64 `json:"relevance,omitempty"`
+	// What a moderator would flag in the item's words: sexual content, violence, self-harm, hate, harassment, drugs,
+	// weapons, profanity or a scam; each that applies, with its probability. Known values: sexual, violence,
+	// self_harm, hate, harassment, drugs, weapons, profanity, scam.
+	SafetyLabels []string `json:"safety_labels,omitempty"`
+	// How likely each value of safety_labels is right, from 0 to 1, by value.
+	SafetyLabelsProbability map[string]float64 `json:"safety_labels_probability,omitempty"`
+	// The overall feeling the author expresses: positive, negative, neutral, or mixed (clearly both). Known values:
+	// positive, negative, neutral, mixed.
+	Sentiment *string `json:"sentiment,omitempty"`
+	// How likely sentiment is right, from 0 to 1.
+	SentimentProbability *float64 `json:"sentiment_probability,omitempty"`
+	// What the item does: a pain point, a request for a fix or advice, money talk, an idea, praise, news or
+	// self-promotion; each that applies, with its probability. Known values: pain_point, solution_request,
+	// advice_request, money_talk, idea, praise, news, self_promotion.
+	Themes []string `json:"themes,omitempty"`
+	// How likely each value of themes is right, from 0 to 1, by value.
+	ThemesProbability map[string]float64 `json:"themes_probability,omitempty"`
+	// What the item is about, as categories of the IAB Content Taxonomy's top level (most likely first; at most
+	// three), each with its probability. Known values: automotive, books_literature, business_finance, careers,
+	// education, events_attractions, family_relationships, fine_art, food_drink, healthy_living, hobbies_interests,
+	// home_garden, medical_health, movies, music_audio, news_politics, personal_finance, pets, pop_culture,
+	// real_estate, religion_spirituality, science, shopping, sports, style_fashion, technology_computing,
+	// television, travel, video_gaming.
+	Topics []string `json:"topics,omitempty"`
+	// How likely each value of topics is right, from 0 to 1, by value.
+	TopicsProbability map[string]float64 `json:"topics_probability,omitempty"`
+	// How likely the item is rude, insulting, harassing, hateful, threatening or profane toward someone (0 to 1).
+	Toxicity *float64 `json:"toxicity,omitempty"`
+}
+
 // Comment is the comment resource: Public comments and replies with their author, text, place in the thread, and
 // like and reply counts.
 type Comment struct {
@@ -1482,6 +1677,9 @@ type Comment struct {
 	// JSON paths of lists whose [] means unknown, not none (a source that cannot see them). [] when every list is
 	// known.
 	UnknownFields []string `json:"unknown_fields"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *CommentAnalysis `json:"analysis,omitempty"`
 }
 
 type CommunityRule struct {
@@ -3726,6 +3924,48 @@ type ProfilePlatformSpecific struct {
 	Googlemaps *GoogleMapsProfileSpecific `json:"googlemaps,omitempty"`
 }
 
+type ProfileAnalysis struct {
+	// Who runs the account: a creator, a brand, a local business, a media publisher, a public figure, an
+	// organization, a fan or aggregator page, or a private person. Known values: creator, brand, local_business,
+	// media_publisher, public_figure, organization, fan_or_aggregator, personal.
+	AccountKind *string `json:"account_kind,omitempty"`
+	// How likely account_kind is right, from 0 to 1.
+	AccountKindProbability *float64 `json:"account_kind_probability,omitempty"`
+	// The caller's own yes/no questions answered for the item (criteria=["asks for a refund?"]), each true or false
+	// with its probability.
+	Criteria []CriterionResult `json:"criteria,omitempty"`
+	// The people, organizations, products, places, events and works the item names, each with what it is and the
+	// probability that is right.
+	Entities []Entity `json:"entities,omitempty"`
+	// Which of the caller's own labels fit the item (labels=bug,feature_request,praise), most likely first, each
+	// with its probability.
+	Labels []string `json:"labels,omitempty"`
+	// How likely each value of labels is right, from 0 to 1, by value.
+	LabelsProbability map[string]float64 `json:"labels_probability,omitempty"`
+	// The language the item is written in (BCP 47 code: en, pt, ja), as the platform states it or read from its
+	// words; null when too short to tell.
+	Language *string `json:"language,omitempty"`
+	// The ID of an earlier item on the same page with nearly the same words (copy-pasted or lightly edited); null
+	// when the page holds none.
+	NearDuplicateOf *string `json:"near_duplicate_of,omitempty"`
+	// The content niches the account works in (beauty, fitness, food, gaming, tech, finance, …), each that applies,
+	// with its probability. Known values: beauty, fashion, fitness, food, travel, gaming, tech, finance, education,
+	// comedy, music, dance, parenting, pets, sports, lifestyle, art_design, automotive, home_diy, health_wellness,
+	// news_politics, books.
+	Niches []string `json:"niches,omitempty"`
+	// How likely each value of niches is right, from 0 to 1, by value.
+	NichesProbability map[string]float64 `json:"niches_probability,omitempty"`
+	// What the item is about, as categories of the IAB Content Taxonomy's top level (most likely first; at most
+	// three), each with its probability. Known values: automotive, books_literature, business_finance, careers,
+	// education, events_attractions, family_relationships, fine_art, food_drink, healthy_living, hobbies_interests,
+	// home_garden, medical_health, movies, music_audio, news_politics, personal_finance, pets, pop_culture,
+	// real_estate, religion_spirituality, science, shopping, sports, style_fashion, technology_computing,
+	// television, travel, video_gaming.
+	Topics []string `json:"topics,omitempty"`
+	// How likely each value of topics is right, from 0 to 1, by value.
+	TopicsProbability map[string]float64 `json:"topics_probability,omitempty"`
+}
+
 // Profile is the profile resource: Public accounts (creators, channels, pages, companies, communities) with
 // their bio, links, and follower and post counts.
 type Profile struct {
@@ -3774,6 +4014,9 @@ type Profile struct {
 	// JSON paths of lists whose [] means unknown, not none (a source that cannot see them). [] when every list is
 	// known.
 	UnknownFields []string `json:"unknown_fields"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *ProfileAnalysis `json:"analysis,omitempty"`
 }
 
 type SoundMetrics struct {
@@ -5396,6 +5639,108 @@ type PostPlatformSpecific struct {
 	Googlemaps *GoogleMapsPostSpecific `json:"googlemaps,omitempty"`
 }
 
+type PostAnalysis struct {
+	// Whom the item attacks, if anyone: an individual, an identity group (by race, religion, gender, sexuality,
+	// nationality or disability), an organization, another group, or none. Known values: none, individual,
+	// identity_group, organization, other_group.
+	AttackTarget *string `json:"attack_target,omitempty"`
+	// How likely attack_target is right, from 0 to 1.
+	AttackTargetProbability *float64 `json:"attack_target_probability,omitempty"`
+	// For each of the caller's brands (brand=Notion,Linear, or JSON with aliases, handles and domains): whether the
+	// item mentions it, not something else of that name, and how it speaks of it.
+	BrandMentions []BrandMention `json:"brand_mentions,omitempty"`
+	// The item's risk for an advertiser in each of the 12 categories of GARM's brand safety framework, every
+	// category with its level (none, low, medium, high, floor) and the probability that is right.
+	BrandSafety []BrandSafetyLevel `json:"brand_safety,omitempty"`
+	// How likely the author is looking to buy, hire or switch to a product or service (0 to 1); with about, one like
+	// the caller's.
+	BuyingIntent *float64 `json:"buying_intent,omitempty"`
+	// The caller's own yes/no questions answered for the item (criteria=["asks for a refund?"]), each true or false
+	// with its probability.
+	Criteria []CriterionResult `json:"criteria,omitempty"`
+	// Whether the item clearly discloses a commercial relationship (#ad, #sponsored, paid partnership, affiliate
+	// link, gifted), with its probability; read with promotion_type, an undisclosed promotion.
+	Disclosure *bool `json:"disclosure,omitempty"`
+	// How likely disclosure is right, from 0 to 1.
+	DisclosureProbability *float64 `json:"disclosure_probability,omitempty"`
+	// The people, organizations, products, places, events and works the item names, each with what it is and the
+	// probability that is right.
+	Entities []Entity `json:"entities,omitempty"`
+	// The video's format: talking to camera, tutorial, product demo, unboxing, review, vlog, skit, meme, music or
+	// dance, slideshow, screen recording, interview or podcast, news, gameplay, animation, a produced ad, or other.
+	// Known values: talking_to_camera, tutorial, product_demo, unboxing, review, vlog, skit, meme, music_dance,
+	// slideshow, screen_recording, interview_podcast, news, gameplay, animation, ad, other.
+	Format *string `json:"format,omitempty"`
+	// How likely format is right, from 0 to 1.
+	FormatProbability *float64 `json:"format_probability,omitempty"`
+	// What a moderator would flag in the item's images: sexual content, violence, self-harm, hate, harassment,
+	// drugs, weapons, profanity or a scam; each that applies, with its probability. Known values: sexual, violence,
+	// self_harm, hate, harassment, drugs, weapons, profanity, scam.
+	ImageSafetyLabels []string `json:"image_safety_labels,omitempty"`
+	// How likely each value of image_safety_labels is right, from 0 to 1, by value.
+	ImageSafetyLabelsProbability map[string]float64 `json:"image_safety_labels_probability,omitempty"`
+	// Which of the caller's own labels fit the item (labels=bug,feature_request,praise), most likely first, each
+	// with its probability.
+	Labels []string `json:"labels,omitempty"`
+	// How likely each value of labels is right, from 0 to 1, by value.
+	LabelsProbability map[string]float64 `json:"labels_probability,omitempty"`
+	// The language the item is written in (BCP 47 code: en, pt, ja), as the platform states it or read from its
+	// words; null when too short to tell.
+	Language *string `json:"language,omitempty"`
+	// The ID of an earlier item on the same page with nearly the same words (copy-pasted or lightly edited); null
+	// when the page holds none.
+	NearDuplicateOf *string `json:"near_duplicate_of,omitempty"`
+	// The post's views divided by the median views of its creator's latest posts: 1 is typical, 5 is five times
+	// their usual; null when views aren't shown. Fetches the creator's latest posts once per creator, charged as
+	// that page.
+	OutlierScore *float64 `json:"outlier_score,omitempty"`
+	// What the item promotes, if anything: a paid partnership, affiliate links or codes, a gifted product, the
+	// author's own business, or none. Known values: none, paid_partnership, affiliate, gifted, own_business.
+	PromotionType *string `json:"promotion_type,omitempty"`
+	// How likely promotion_type is right, from 0 to 1.
+	PromotionTypeProbability *float64 `json:"promotion_type_probability,omitempty"`
+	// How likely the item is about what the caller's about describes: the same need, problem or kind of product (0
+	// to 1).
+	Relevance *float64 `json:"relevance,omitempty"`
+	// What a moderator would flag in the item's words: sexual content, violence, self-harm, hate, harassment, drugs,
+	// weapons, profanity or a scam; each that applies, with its probability. Known values: sexual, violence,
+	// self_harm, hate, harassment, drugs, weapons, profanity, scam.
+	SafetyLabels []string `json:"safety_labels,omitempty"`
+	// How likely each value of safety_labels is right, from 0 to 1, by value.
+	SafetyLabelsProbability map[string]float64 `json:"safety_labels_probability,omitempty"`
+	// The overall feeling the author expresses: positive, negative, neutral, or mixed (clearly both). Known values:
+	// positive, negative, neutral, mixed.
+	Sentiment *string `json:"sentiment,omitempty"`
+	// How likely sentiment is right, from 0 to 1.
+	SentimentProbability *float64 `json:"sentiment_probability,omitempty"`
+	// What the item does: a pain point, a request for a fix or advice, money talk, an idea, praise, news or
+	// self-promotion; each that applies, with its probability. Known values: pain_point, solution_request,
+	// advice_request, money_talk, idea, praise, news, self_promotion.
+	Themes []string `json:"themes,omitempty"`
+	// How likely each value of themes is right, from 0 to 1, by value.
+	ThemesProbability map[string]float64 `json:"themes_probability,omitempty"`
+	// What the item is about, as categories of the IAB Content Taxonomy's top level (most likely first; at most
+	// three), each with its probability. Known values: automotive, books_literature, business_finance, careers,
+	// education, events_attractions, family_relationships, fine_art, food_drink, healthy_living, hobbies_interests,
+	// home_garden, medical_health, movies, music_audio, news_politics, personal_finance, pets, pop_culture,
+	// real_estate, religion_spirituality, science, shopping, sports, style_fashion, technology_computing,
+	// television, travel, video_gaming.
+	Topics []string `json:"topics,omitempty"`
+	// How likely each value of topics is right, from 0 to 1, by value.
+	TopicsProbability map[string]float64 `json:"topics_probability,omitempty"`
+	// How likely the item is rude, insulting, harassing, hateful, threatening or profane toward someone (0 to 1).
+	Toxicity *float64 `json:"toxicity,omitempty"`
+	// The video's risk for an advertiser (what it shows, writes and says) in each of the 12 categories of GARM's
+	// brand safety framework, every category with its level and the probability that is right.
+	VideoBrandSafety []BrandSafetyLevel `json:"video_brand_safety,omitempty"`
+	// What a moderator would flag in the item's video (what it shows, writes and says): sexual content, violence,
+	// self-harm, hate, harassment, drugs, weapons, profanity or a scam; each that applies, with its probability.
+	// Known values: sexual, violence, self_harm, hate, harassment, drugs, weapons, profanity, scam.
+	VideoSafetyLabels []string `json:"video_safety_labels,omitempty"`
+	// How likely each value of video_safety_labels is right, from 0 to 1, by value.
+	VideoSafetyLabelsProbability map[string]float64 `json:"video_safety_labels_probability,omitempty"`
+}
+
 // Post is the post resource: Public posts (videos, reels, shorts, photos, carousels, tweets and text) with their
 // author, text, media, and views, likes and comments.
 type Post struct {
@@ -5460,6 +5805,9 @@ type Post struct {
 	// JSON paths of lists whose [] means unknown, not none (a source that cannot see them). [] when every list is
 	// known.
 	UnknownFields []string `json:"unknown_fields"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *PostAnalysis `json:"analysis,omitempty"`
 }
 
 type EngagementPost struct {
@@ -5839,6 +6187,40 @@ type IssuePlatformSpecific struct {
 	Github *GitHubIssueSpecific `json:"github,omitempty"`
 }
 
+type IssueAnalysis struct {
+	// The caller's own yes/no questions answered for the item (criteria=["asks for a refund?"]), each true or false
+	// with its probability.
+	Criteria []CriterionResult `json:"criteria,omitempty"`
+	// The people, organizations, products, places, events and works the item names, each with what it is and the
+	// probability that is right.
+	Entities []Entity `json:"entities,omitempty"`
+	// Which of the caller's own labels fit the item (labels=bug,feature_request,praise), most likely first, each
+	// with its probability.
+	Labels []string `json:"labels,omitempty"`
+	// How likely each value of labels is right, from 0 to 1, by value.
+	LabelsProbability map[string]float64 `json:"labels_probability,omitempty"`
+	// The language the item is written in (BCP 47 code: en, pt, ja), as the platform states it or read from its
+	// words; null when too short to tell.
+	Language *string `json:"language,omitempty"`
+	// The ID of an earlier item on the same page with nearly the same words (copy-pasted or lightly edited); null
+	// when the page holds none.
+	NearDuplicateOf *string `json:"near_duplicate_of,omitempty"`
+	// The overall feeling the author expresses: positive, negative, neutral, or mixed (clearly both). Known values:
+	// positive, negative, neutral, mixed.
+	Sentiment *string `json:"sentiment,omitempty"`
+	// How likely sentiment is right, from 0 to 1.
+	SentimentProbability *float64 `json:"sentiment_probability,omitempty"`
+	// What the item is about, as categories of the IAB Content Taxonomy's top level (most likely first; at most
+	// three), each with its probability. Known values: automotive, books_literature, business_finance, careers,
+	// education, events_attractions, family_relationships, fine_art, food_drink, healthy_living, hobbies_interests,
+	// home_garden, medical_health, movies, music_audio, news_politics, personal_finance, pets, pop_culture,
+	// real_estate, religion_spirituality, science, shopping, sports, style_fashion, technology_computing,
+	// television, travel, video_gaming.
+	Topics []string `json:"topics,omitempty"`
+	// How likely each value of topics is right, from 0 to 1, by value.
+	TopicsProbability map[string]float64 `json:"topics_probability,omitempty"`
+}
+
 // Issue is the issue resource: Issues and pull requests with state, labels, author, assignees and comment
 // counts, and for pull requests the branches, merge time and lines changed.
 type Issue struct {
@@ -5912,6 +6294,9 @@ type Issue struct {
 	// JSON paths of lists whose [] means unknown, not none (a source that cannot see them). [] when every list is
 	// known.
 	UnknownFields []string `json:"unknown_fields"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *IssueAnalysis `json:"analysis,omitempty"`
 }
 
 type JobPostingLocation struct {
@@ -6456,6 +6841,16 @@ type PlacePlatformSpecific struct {
 	Googlemaps *GoogleMapsPlaceSpecific `json:"googlemaps,omitempty"`
 }
 
+type PlaceAnalysis struct {
+	// The share of the place's newest reviews its owner replied to, from 0 to 1 (the newest page of reviews the
+	// platform shows anyone); null without reviews. Fetches that page, charged as it.
+	OwnerResponseRate *float64 `json:"owner_response_rate,omitempty"`
+	// The average rating of the place's newest reviews minus its overall rating, in stars: -0.8 means recent
+	// reviewers rate it 0.8 stars below its average; null without both. Fetches the newest page of reviews, charged
+	// as it.
+	RatingTrend *float64 `json:"rating_trend,omitempty"`
+}
+
 // Place is the place resource: Places on a map or tagged in posts (venues, landmarks, areas), with their
 // address, coordinates, rating, opening hours and post count.
 type Place struct {
@@ -6530,6 +6925,9 @@ type Place struct {
 	// JSON paths of lists whose [] means unknown, not none (a source that cannot see them). [] when every list is
 	// known.
 	UnknownFields []string `json:"unknown_fields"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *PlaceAnalysis `json:"analysis,omitempty"`
 }
 
 type PlaylistMetrics struct {
@@ -7340,6 +7738,13 @@ type RepositoryPlatformSpecific struct {
 	Github *GitHubRepositorySpecific `json:"github,omitempty"`
 }
 
+type RepositoryAnalysis struct {
+	// Whether the repository is archived, active (pushed to within 30 days), maintained (within 6 months), stale (6
+	// months to 2 years) or abandoned (over 2 years); null when the platform shows neither. Known values: archived,
+	// active, maintained, stale, abandoned.
+	MaintenanceStatus *string `json:"maintenance_status,omitempty"`
+}
+
 // Repository is the repository resource: Code repositories with their owner, description, language, topics,
 // license, stars, forks, watchers, open issues and when they were last pushed to.
 type Repository struct {
@@ -7407,6 +7812,9 @@ type Repository struct {
 	// JSON paths of lists whose [] means unknown, not none (a source that cannot see the topics). [] when every list
 	// is known.
 	UnknownFields []string `json:"unknown_fields"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *RepositoryAnalysis `json:"analysis,omitempty"`
 }
 
 type ReviewReply struct {
@@ -7479,6 +7887,56 @@ type ReviewPlatformSpecific struct {
 	Googlemaps *GoogleMapsReviewSpecific `json:"googlemaps,omitempty"`
 }
 
+type ReviewAnalysis struct {
+	// The aspects a review judges (quality, value, customer service, delivery, food, cleanliness, …), each with its
+	// sentiment and the probability that is right.
+	Aspects []Aspect `json:"aspects,omitempty"`
+	// How likely the review is fake, paid or incentivized rather than a customer's own experience (0 to 1): generic
+	// praise or attack with no specifics, marketing language, a rating its words contradict, or a product received
+	// free.
+	AuthenticityRisk *float64 `json:"authenticity_risk,omitempty"`
+	// For each of the caller's brands (brand=Notion,Linear, or JSON with aliases, handles and domains): whether the
+	// item mentions it, not something else of that name, and how it speaks of it.
+	BrandMentions []BrandMention `json:"brand_mentions,omitempty"`
+	// The caller's own yes/no questions answered for the item (criteria=["asks for a refund?"]), each true or false
+	// with its probability.
+	Criteria []CriterionResult `json:"criteria,omitempty"`
+	// The people, organizations, products, places, events and works the item names, each with what it is and the
+	// probability that is right.
+	Entities []Entity `json:"entities,omitempty"`
+	// What a moderator would flag in the item's images: sexual content, violence, self-harm, hate, harassment,
+	// drugs, weapons, profanity or a scam; each that applies, with its probability. Known values: sexual, violence,
+	// self_harm, hate, harassment, drugs, weapons, profanity, scam.
+	ImageSafetyLabels []string `json:"image_safety_labels,omitempty"`
+	// How likely each value of image_safety_labels is right, from 0 to 1, by value.
+	ImageSafetyLabelsProbability map[string]float64 `json:"image_safety_labels_probability,omitempty"`
+	// Which of the caller's own labels fit the item (labels=bug,feature_request,praise), most likely first, each
+	// with its probability.
+	Labels []string `json:"labels,omitempty"`
+	// How likely each value of labels is right, from 0 to 1, by value.
+	LabelsProbability map[string]float64 `json:"labels_probability,omitempty"`
+	// The language the item is written in (BCP 47 code: en, pt, ja), as the platform states it or read from its
+	// words; null when too short to tell.
+	Language *string `json:"language,omitempty"`
+	// The ID of an earlier item on the same page with nearly the same words (copy-pasted or lightly edited); null
+	// when the page holds none.
+	NearDuplicateOf *string `json:"near_duplicate_of,omitempty"`
+	// The overall feeling the author expresses: positive, negative, neutral, or mixed (clearly both). Known values:
+	// positive, negative, neutral, mixed.
+	Sentiment *string `json:"sentiment,omitempty"`
+	// How likely sentiment is right, from 0 to 1.
+	SentimentProbability *float64 `json:"sentiment_probability,omitempty"`
+	// What the item is about, as categories of the IAB Content Taxonomy's top level (most likely first; at most
+	// three), each with its probability. Known values: automotive, books_literature, business_finance, careers,
+	// education, events_attractions, family_relationships, fine_art, food_drink, healthy_living, hobbies_interests,
+	// home_garden, medical_health, movies, music_audio, news_politics, personal_finance, pets, pop_culture,
+	// real_estate, religion_spirituality, science, shopping, sports, style_fashion, technology_computing,
+	// television, travel, video_gaming.
+	Topics []string `json:"topics,omitempty"`
+	// How likely each value of topics is right, from 0 to 1, by value.
+	TopicsProbability map[string]float64 `json:"topics_probability,omitempty"`
+}
+
 // Review is the review resource: Public reviews of products and places: star rating, text, photos and reviewer,
 // plus the variant bought, the verified purchase mark and the owner's replies.
 type Review struct {
@@ -7533,6 +7991,9 @@ type Review struct {
 	// JSON paths of lists whose [] means unknown, not none (a source that cannot see a review's photos). [] when
 	// every list is known.
 	UnknownFields []string `json:"unknown_fields"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *ReviewAnalysis `json:"analysis,omitempty"`
 }
 
 type StreamingLink struct {
@@ -7875,6 +8336,59 @@ type TranscriptPlatformSpecific struct {
 	X *XTranscriptSpecific `json:"x,omitempty"`
 }
 
+type TranscriptAnalysis struct {
+	// For each of the caller's brands (brand=Notion,Linear, or JSON with aliases, handles and domains): whether the
+	// item mentions it, not something else of that name, and how it speaks of it.
+	BrandMentions []BrandMention `json:"brand_mentions,omitempty"`
+	// The item's risk for an advertiser in each of the 12 categories of GARM's brand safety framework, every
+	// category with its level (none, low, medium, high, floor) and the probability that is right.
+	BrandSafety []BrandSafetyLevel `json:"brand_safety,omitempty"`
+	// The caller's own yes/no questions answered for the item (criteria=["asks for a refund?"]), each true or false
+	// with its probability.
+	Criteria []CriterionResult `json:"criteria,omitempty"`
+	// Whether the item clearly discloses a commercial relationship (#ad, #sponsored, paid partnership, affiliate
+	// link, gifted), with its probability; read with promotion_type, an undisclosed promotion.
+	Disclosure *bool `json:"disclosure,omitempty"`
+	// How likely disclosure is right, from 0 to 1.
+	DisclosureProbability *float64 `json:"disclosure_probability,omitempty"`
+	// The people, organizations, products, places, events and works the item names, each with what it is and the
+	// probability that is right.
+	Entities []Entity `json:"entities,omitempty"`
+	// Which of the caller's own labels fit the item (labels=bug,feature_request,praise), most likely first, each
+	// with its probability.
+	Labels []string `json:"labels,omitempty"`
+	// How likely each value of labels is right, from 0 to 1, by value.
+	LabelsProbability map[string]float64 `json:"labels_probability,omitempty"`
+	// The language the item is written in (BCP 47 code: en, pt, ja), as the platform states it or read from its
+	// words; null when too short to tell.
+	Language *string `json:"language,omitempty"`
+	// The ID of an earlier item on the same page with nearly the same words (copy-pasted or lightly edited); null
+	// when the page holds none.
+	NearDuplicateOf *string `json:"near_duplicate_of,omitempty"`
+	// What the item promotes, if anything: a paid partnership, affiliate links or codes, a gifted product, the
+	// author's own business, or none. Known values: none, paid_partnership, affiliate, gifted, own_business.
+	PromotionType *string `json:"promotion_type,omitempty"`
+	// How likely promotion_type is right, from 0 to 1.
+	PromotionTypeProbability *float64 `json:"promotion_type_probability,omitempty"`
+	// The spans of a transcript that aren't the video's own content: sponsor reads, self-promotion, reminders to
+	// like and subscribe, intros and outros, each with its start and end and its probability.
+	Segments []TranscriptSegment `json:"segments,omitempty"`
+	// The overall feeling the author expresses: positive, negative, neutral, or mixed (clearly both). Known values:
+	// positive, negative, neutral, mixed.
+	Sentiment *string `json:"sentiment,omitempty"`
+	// How likely sentiment is right, from 0 to 1.
+	SentimentProbability *float64 `json:"sentiment_probability,omitempty"`
+	// What the item is about, as categories of the IAB Content Taxonomy's top level (most likely first; at most
+	// three), each with its probability. Known values: automotive, books_literature, business_finance, careers,
+	// education, events_attractions, family_relationships, fine_art, food_drink, healthy_living, hobbies_interests,
+	// home_garden, medical_health, movies, music_audio, news_politics, personal_finance, pets, pop_culture,
+	// real_estate, religion_spirituality, science, shopping, sports, style_fashion, technology_computing,
+	// television, travel, video_gaming.
+	Topics []string `json:"topics,omitempty"`
+	// How likely each value of topics is right, from 0 to 1, by value.
+	TopicsProbability map[string]float64 `json:"topics_probability,omitempty"`
+}
+
 // Transcript is the transcript resource: Timed transcripts of public videos: the platform's caption track, or
 // speech-to-text on the audio when there is none.
 type Transcript struct {
@@ -7901,6 +8415,9 @@ type Transcript struct {
 	Text string `json:"text"`
 	// Fields only this platform has, under its ID (platform_specific.<platform>); each null when unknown.
 	PlatformSpecific TranscriptPlatformSpecific `json:"platform_specific"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *TranscriptAnalysis `json:"analysis,omitempty"`
 }
 
 type GoogleTrendMetrics struct {
@@ -8306,6 +8823,46 @@ type WebResultPlatformSpecific struct {
 	Yelp *YelpWebResultSpecific `json:"yelp,omitempty"`
 }
 
+type WebResultAnalysis struct {
+	// For each of the caller's brands (brand=Notion,Linear, or JSON with aliases, handles and domains): whether the
+	// item mentions it, not something else of that name, and how it speaks of it.
+	BrandMentions []BrandMention `json:"brand_mentions,omitempty"`
+	// The caller's own yes/no questions answered for the item (criteria=["asks for a refund?"]), each true or false
+	// with its probability.
+	Criteria []CriterionResult `json:"criteria,omitempty"`
+	// The people, organizations, products, places, events and works the item names, each with what it is and the
+	// probability that is right.
+	Entities []Entity `json:"entities,omitempty"`
+	// Which of the caller's own labels fit the item (labels=bug,feature_request,praise), most likely first, each
+	// with its probability.
+	Labels []string `json:"labels,omitempty"`
+	// How likely each value of labels is right, from 0 to 1, by value.
+	LabelsProbability map[string]float64 `json:"labels_probability,omitempty"`
+	// The language the item is written in (BCP 47 code: en, pt, ja), as the platform states it or read from its
+	// words; null when too short to tell.
+	Language *string `json:"language,omitempty"`
+	// The ID of an earlier item on the same page with nearly the same words (copy-pasted or lightly edited); null
+	// when the page holds none.
+	NearDuplicateOf *string `json:"near_duplicate_of,omitempty"`
+	// How likely the item is about what the caller's about describes: the same need, problem or kind of product (0
+	// to 1).
+	Relevance *float64 `json:"relevance,omitempty"`
+	// The overall feeling the author expresses: positive, negative, neutral, or mixed (clearly both). Known values:
+	// positive, negative, neutral, mixed.
+	Sentiment *string `json:"sentiment,omitempty"`
+	// How likely sentiment is right, from 0 to 1.
+	SentimentProbability *float64 `json:"sentiment_probability,omitempty"`
+	// What the item is about, as categories of the IAB Content Taxonomy's top level (most likely first; at most
+	// three), each with its probability. Known values: automotive, books_literature, business_finance, careers,
+	// education, events_attractions, family_relationships, fine_art, food_drink, healthy_living, hobbies_interests,
+	// home_garden, medical_health, movies, music_audio, news_politics, personal_finance, pets, pop_culture,
+	// real_estate, religion_spirituality, science, shopping, sports, style_fashion, technology_computing,
+	// television, travel, video_gaming.
+	Topics []string `json:"topics,omitempty"`
+	// How likely each value of topics is right, from 0 to 1, by value.
+	TopicsProbability map[string]float64 `json:"topics_probability,omitempty"`
+}
+
 // WebResult is the web_result resource: Profiles, posts and other platform pages found through a web search
 // engine: what the result shows and, on request, the platform's own record.
 type WebResult struct {
@@ -8359,6 +8916,9 @@ type WebResult struct {
 	ApproximateFields []string `json:"approximate_fields"`
 	// JSON paths of lists whose [] means unknown, not none; [] when every list is known (a result has none yet).
 	UnknownFields []string `json:"unknown_fields"`
+	// The analyses the request asked for (analysis=…), each by name; present only when it asked for any. A value is
+	// null when unknown, with an analysis_unavailable warning saying why.
+	Analysis *WebResultAnalysis `json:"analysis,omitempty"`
 }
 
 type WikiRef struct {
