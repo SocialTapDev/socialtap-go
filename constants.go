@@ -5,7 +5,7 @@ package socialtap
 import "time"
 
 // Version is the SDK version: 1.<contract facts>.<generator revision> (sdk/README.md).
-const Version = "1.672.59"
+const Version = "1.673.60"
 
 // clientName is what this SDK sends as its User-Agent's product and its MCP clientInfo name (catalog clients).
 const clientName = "socialtap-go"
@@ -139,7 +139,7 @@ var errorCodes = map[ErrorCode]errorInfo{
 	CodeIdempotencyKeyInProgress:   {409, true, "Retry after the seconds in the retry-after header to get that request's result."},
 	CodeJobNotFound:                {404, false, "Check the job ID. Finished jobs are kept for a limited time."},
 	CodeMonitorNotFound:            {404, false, "Check the ID: GET /v1/monitors lists the account's monitors."},
-	CodeUnknownEndpoint:            {404, false, "Call details.suggestion when it is set (the path you most likely meant); otherwise pick one from details.endpoints. Do not retry the same path."},
+	CodeUnknownEndpoint:            {404, false, "Call details.suggestion when it is set (the path you most likely meant); otherwise pick one from details.routes or details.endpoints. Do not retry the same path."},
 	CodeNotCached:                  {504, false, "Repeat the request without only-if-cached to read the platform live, at the endpoint's price."},
 	CodeNotFound:                   {404, false, "Check the link or ID. Do not retry."},
 	CodePrivateOrUnavailable:       {403, false, "Only public items can be fetched. Do not retry."},
@@ -211,7 +211,8 @@ var (
 	// account's monitors.
 	ErrMonitorNotFound = &codeError{CodeMonitorNotFound}
 	// ErrUnknownEndpoint matches unknown_endpoint errors. Remediation: Call details.suggestion when it is set (the
-	// path you most likely meant); otherwise pick one from details.endpoints. Do not retry the same path.
+	// path you most likely meant); otherwise pick one from details.routes or details.endpoints. Do not retry the
+	// same path.
 	ErrUnknownEndpoint = &codeError{CodeUnknownEndpoint}
 	// ErrNotCached matches not_cached errors. Remediation: Repeat the request without only-if-cached to read the
 	// platform live, at the endpoint's price.
