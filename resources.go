@@ -15819,9 +15819,8 @@ func (s *InstagramReelsService) Iterate(ctx context.Context, params InstagramRee
 
 // InstagramSearchHashtagsParams are the params of instagram.search_hashtags (GET /v1/instagram/search_hashtags).
 type InstagramSearchHashtagsParams struct {
-	// Required. A word or the start of a hashtag, with or without the # (cooking, #sourdough, 料理, ❤). Instagram also
-	// returns lookalikes (accents, case, emoji variants) and ignores spaces. At most 150 characters. Example:
-	// cooking
+	// Required. A word the hashtags' names contain, with or without the # (coffee, #sourdough, 料理). Case, accents
+	// and spaces are ignored: home cooking finds #homecooking. At most 150 characters. Example: coffee
 	Query string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -15835,7 +15834,7 @@ type InstagramSearchHashtagsParams struct {
 	// meta are always whole.
 	Fields *string
 	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
-	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 55. Default: 55.
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 50. Default: 50.
 	Limit *int
 	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
 	Cursor *string
@@ -15879,19 +15878,18 @@ func (p InstagramSearchHashtagsParams) JobRequest(customId string) JobRequest {
 	return JobRequest{CustomID: customId, Endpoint: "instagram.search_hashtags", Params: params}
 }
 
-// InstagramSearchHashtagsService is instagram.search_hashtags: Hashtags matching a word, with exact post counts.
+// InstagramSearchHashtagsService is instagram.search_hashtags: Hashtags that contain a word, with their links.
 type InstagramSearchHashtagsService struct{ t *transport }
 
-// List fetches one page of instagram.search_hashtags: Hashtags matching a word, with exact post counts.
+// List fetches one page of instagram.search_hashtags: Hashtags that contain a word, with their links.
 //
-// Returns the Instagram hashtags that match a word or the start of a hashtag, with exact post counts, in
-// Instagram's own ranking. Each has its name, page link and numeric tag ID. The cursor pages well past the first
-// screen Instagram's search shows.
+// Returns the Instagram hashtags whose name contains your word, as a web search engine has indexed their pages,
+// most relevant first. Each has its name and page link, and a post count when the index shows one.
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 //
-// Lists up to 55 items per page (Instagram's search ranking (most relevant first)); `page.next_cursor` continues
-// the list. An empty page with has_more is not the end.
+// Lists up to 50 items per page (the search engine's ranking (most relevant first)); `page.next_cursor`
+// continues the list. An empty page with has_more is not the end.
 //
 // With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
 // holds them, so nothing is invented for the others (Iterate: range over AllRaw).
@@ -16557,13 +16555,13 @@ type InstagramSearchSuggestionsService struct{ t *transport }
 // List fetches one page of instagram.search_suggestions: Accounts and hashtags matching a query.
 //
 // Returns what Instagram's search box offers logged out for a query: the account with that exact username, then
-// matching hashtags. The account has its user ID, display name, picture and verified badge, and each hashtag its
-// exact post count and tag ID, in Instagram's order. Send words, a username or a hashtag, in any language.
+// hashtags that contain the words. The account has its user ID, display name, picture and verified badge, and
+// each hashtag its name and page link. Send words, a username or a hashtag, in any language.
 //
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 //
-// Lists up to 56 items per page (the exact account first, then Instagram's tag search ranking);
-// `page.next_cursor` continues the list. An empty page with has_more is not the end.
+// Lists up to 56 items per page (the exact account first, then the exact hashtag, then the search engine's
+// ranking); `page.next_cursor` continues the list. An empty page with has_more is not the end.
 //
 // With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
 // holds them, so nothing is invented for the others (Iterate: range over AllRaw).
@@ -17384,7 +17382,7 @@ type InstagramService struct {
 	Profile *InstagramProfileService
 	// Reels is instagram.reels: Pinned then newest, with play counts.
 	Reels *InstagramReelsService
-	// SearchHashtags is instagram.search_hashtags: Hashtags matching a word, with exact post counts.
+	// SearchHashtags is instagram.search_hashtags: Hashtags that contain a word, with their links.
 	SearchHashtags *InstagramSearchHashtagsService
 	// SearchPlaces is instagram.search_places: Locations by name, kind of place or city.
 	SearchPlaces *InstagramSearchPlacesService

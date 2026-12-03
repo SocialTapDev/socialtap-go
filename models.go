@@ -6060,7 +6060,8 @@ type InstagramHashtagSpecific struct {
 	IsRestricted *bool `json:"is_restricted"`
 	// Instagram marks the tag trending; null where it does not say (search results).
 	IsTrending *bool `json:"is_trending"`
-	// Instagram's own numeric ID of the hashtag; null where the source does not show it (a tag Instagram withholds).
+	// Instagram's own numeric ID of the hashtag; null when not shown (Instagram shows it only to signed-in
+	// visitors).
 	TagID *string `json:"tag_id"`
 }
 
@@ -8117,7 +8118,8 @@ type TikTokSuggestionSpecific struct {
 }
 
 type InstagramSuggestionSpecific struct {
-	// Instagram's own numeric ID of a hashtag suggestion's tag; null for every other type.
+	// Instagram's own numeric ID of a hashtag suggestion's tag; null for every other type, and when not shown
+	// (Instagram shows it only to signed-in visitors).
 	TagID *string `json:"tag_id"`
 }
 
@@ -8187,8 +8189,8 @@ type Suggestion struct {
 	Hashtag *HashtagRef `json:"hashtag"`
 	// Fields only this platform has, under its ID (platform_specific.<platform>); each null when unknown.
 	PlatformSpecific SuggestionPlatformSpecific `json:"platform_specific"`
-	// JSON paths of values rounded or capped by the platform (hashtag.metrics.post_count at Instagram's ceiling). []
-	// when all exact.
+	// JSON paths of values that are rounded (hashtag.metrics.post_count read from a search result). [] when all
+	// exact.
 	ApproximateFields []string `json:"approximate_fields"`
 	// JSON paths of lists whose [] means unknown, not none; [] when every list is known (a suggestion has none yet).
 	UnknownFields []string `json:"unknown_fields"`
