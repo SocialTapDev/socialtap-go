@@ -9673,6 +9673,171 @@ type GoogleService struct {
 	SearchSuggestions *GoogleSearchSuggestionsService
 }
 
+// GoogleMapsContributorParams are the params of googlemaps.contributor (GET /v1/googlemaps/contributor).
+type GoogleMapsContributorParams struct {
+	// Required. A Google Maps contributor: their profile link (google.com/maps/contrib/<id>, with /reviews, /photos
+	// or a map after it, on any Google country domain) or the 21-digit contributor ID. At most 2048 characters.
+	// Example: https://www.google.com/maps/contrib/103582353305368112798
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p GoogleMapsContributorParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting googlemaps.contributor with these params (set its optional members on the
+// result).
+func (p GoogleMapsContributorParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "googlemaps.contributor", Params: params}
+}
+
+// GoogleMapsContributorService is googlemaps.contributor: Reviewer profile with Local Guide level and points.
+type GoogleMapsContributorService struct{ t *transport }
+
+// Get fetches googlemaps.contributor: Reviewer profile with Local Guide level and points.
+//
+// Returns a Google Maps contributor's public profile from their contributor link or ID. You get their name,
+// picture, bio and review count, their Local Guide level and points, and how many reviews, ratings, photos,
+// videos, edits and answers they have added.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *GoogleMapsContributorService) Get(ctx context.Context, params GoogleMapsContributorParams, opts ...Option) (*Response[Profile], error) {
+	return get[Profile](ctx, s.t, "/v1/googlemaps/contributor", params.query(), opts)
+}
+
+// GoogleMapsContributorReviewsParams are the params of googlemaps.contributor_reviews (GET /v1/googlemaps/contributor_reviews).
+type GoogleMapsContributorReviewsParams struct {
+	// Required. A Google Maps contributor: their profile link (google.com/maps/contrib/<id>, with /reviews, /photos
+	// or a map after it, on any Google country domain) or the 21-digit contributor ID. At most 2048 characters.
+	// Example: https://www.google.com/maps/contrib/103582353305368112798
+	Handle string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). The language Google
+	// translates reviews and replies into (platform_specific.googlemaps.translated_text; text stays as written), a
+	// BCP-47 tag such as en or de. Default: en. Example: en
+	Lang *string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 10. Default: 10.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+}
+
+func (p GoogleMapsContributorReviewsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting googlemaps.contributor_reviews with these params (set its optional members
+// on the result).
+func (p GoogleMapsContributorReviewsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "googlemaps.contributor_reviews", Params: params}
+}
+
+// GoogleMapsContributorReviewsService is googlemaps.contributor_reviews: A reviewer's latest reviews with each place.
+type GoogleMapsContributorReviewsService struct{ t *transport }
+
+// List fetches one page of googlemaps.contributor_reviews: A reviewer's latest reviews with each place.
+//
+// Returns a Google Maps contributor's latest reviews from their contributor link or ID. Each review has the
+// place it is about, with its address and coordinates, the exact time, stars, text, Google's translation, photos
+// and videos, and the owner's reply. When the contributor hides their reviews, it returns
+// private_or_unavailable.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 10 items per page (most recently written or edited first); `page.next_cursor` continues the list.
+// An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *GoogleMapsContributorReviewsService) List(ctx context.Context, params GoogleMapsContributorReviewsParams, opts ...Option) (*ListResponse[Review], error) {
+	return list[Review](ctx, s.t, "/v1/googlemaps/contributor_reviews", params.query(), opts)
+}
+
+// Iterate walks every page of googlemaps.contributor_reviews, starting at params.Cursor when set: `for item, err
+// := range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits and is not fetched
+// when it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *GoogleMapsContributorReviewsService) Iterate(ctx context.Context, params GoogleMapsContributorReviewsParams, guards IterateOptions, opts ...Option) *Pager[Review] {
+	return iterate[Review](ctx, s.t, "/v1/googlemaps/contributor_reviews", params.query(), 1, guards, opts)
+}
+
 // GoogleMapsPlaceParams are the params of googlemaps.place (GET /v1/googlemaps/place).
 type GoogleMapsPlaceParams struct {
 	// Required. A Google Maps place link (google.com/maps/place/…, maps.app.goo.gl/… share links,
@@ -10050,6 +10215,68 @@ func (s *GoogleMapsPlaceReviewsService) Iterate(ctx context.Context, params Goog
 	return iterate[Review](ctx, s.t, "/v1/googlemaps/place_reviews", params.query(), 1, guards, opts)
 }
 
+// GoogleMapsPostParams are the params of googlemaps.post (GET /v1/googlemaps/post).
+type GoogleMapsPostParams struct {
+	// Required. A Google Maps photo or video link, as the address bar shows it with the photo open
+	// (google.com/maps/place/…/data=…!1sCI…!2e10…), or its ID (CI…, or the older AF1Qip…). The Google Maps Photos
+	// API's items link here. At most 2048 characters. Example:
+	// https://www.google.com/maps/place/data=!3m4!1e2!3m2!1sCIABIhDQo5gVNYjr-YaX1R6j5bX2!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p GoogleMapsPostParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting googlemaps.post with these params (set its optional members on the
+// result).
+func (p GoogleMapsPostParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "googlemaps.post", Params: params}
+}
+
+// GoogleMapsPostService is googlemaps.post: A place photo or video with its uploader.
+type GoogleMapsPostService struct{ t *transport }
+
+// Get fetches googlemaps.post: A place photo or video with its uploader.
+//
+// Returns one Google Maps photo or video from its link or ID, with who uploaded it. It includes the uploader's
+// contributor ID and picture, the caption, and the picture at full size or the video's stream and length. It
+// also says when it was added, where it was taken, the place it belongs to and whether the business posted it.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *GoogleMapsPostService) Get(ctx context.Context, params GoogleMapsPostParams, opts ...Option) (*Response[Post], error) {
+	return get[Post](ctx, s.t, "/v1/googlemaps/post", params.query(), opts)
+}
+
 // GoogleMapsSearchPlacesParams are the params of googlemaps.search_places (GET /v1/googlemaps/search_places).
 type GoogleMapsSearchPlacesParams struct {
 	// Required. What to look for, as typed into Google Maps: a kind of place (pizza, dentist), a business's name or
@@ -10175,8 +10402,12 @@ func (s *GoogleMapsSearchPlacesService) Iterate(ctx context.Context, params Goog
 // its Maps link, place ID or CID, with its address, coordinates, phone, website, categories, rating and star
 // counts, opening hours, photos and whether it is claimed or closed. Its reviews come with their exact dates,
 // stars, photos and the owner's replies, and its photos and videos as posts, at full size, with the hour each
-// was added.
+// was added. Contributors come with their Local Guide level, points and contribution counts.
 type GoogleMapsService struct {
+	// Contributor is googlemaps.contributor: Reviewer profile with Local Guide level and points.
+	Contributor *GoogleMapsContributorService
+	// ContributorReviews is googlemaps.contributor_reviews: A reviewer's latest reviews with each place.
+	ContributorReviews *GoogleMapsContributorReviewsService
 	// Place is googlemaps.place: Business details, rating, hours and star counts.
 	Place *GoogleMapsPlaceService
 	// PlacePhotos is googlemaps.place_photos: Place photos and videos at full size, with dates.
@@ -10185,6 +10416,8 @@ type GoogleMapsService struct {
 	PlacePosts *GoogleMapsPlacePostsService
 	// PlaceReviews is googlemaps.place_reviews: Place reviews with exact dates, photos and replies.
 	PlaceReviews *GoogleMapsPlaceReviewsService
+	// Post is googlemaps.post: A place photo or video with its uploader.
+	Post *GoogleMapsPostService
 	// SearchPlaces is googlemaps.search_places: Businesses by keyword and location, with ratings.
 	SearchPlaces *GoogleMapsSearchPlacesService
 }

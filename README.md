@@ -5,7 +5,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.673.60). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.677.60). Docs: https://socialtap.dev/docs/. Source: https://github.com/SocialTapDev/socialtap-go.
 
 ## Install
 
@@ -211,10 +211,13 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `google.search_ads` | `client.Google.SearchAds.List()` | 1 credit |
 | `google.search_advertisers` | `client.Google.SearchAdvertisers.List()` | 1 credit |
 | `google.search_suggestions` | `client.Google.SearchSuggestions.List()` | 1 credit |
+| `googlemaps.contributor` | `client.GoogleMaps.Contributor.Get()` | 1 credit |
+| `googlemaps.contributor_reviews` | `client.GoogleMaps.ContributorReviews.List()` | 1 credit |
 | `googlemaps.place` | `client.GoogleMaps.Place.Get()` | 1 credit |
 | `googlemaps.place_photos` | `client.GoogleMaps.PlacePhotos.List()` | 1 credit |
 | `googlemaps.place_posts` | `client.GoogleMaps.PlacePosts.List()` | 1 credit |
 | `googlemaps.place_reviews` | `client.GoogleMaps.PlaceReviews.List()` | 1 credit |
+| `googlemaps.post` | `client.GoogleMaps.Post.Get()` | 1 credit |
 | `googlemaps.search_places` | `client.GoogleMaps.SearchPlaces.List()` | 1 credit |
 | `hackernews.comment` | `client.HackerNews.Comment.Get()` | 1 credit |
 | `hackernews.comments` | `client.HackerNews.Comments.List()` | 1 credit |
@@ -747,6 +750,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_products` | Products of a profile |
 | `list_profile_groups` | Profile groups |
 | `list_profile_pull_requests` | Profile pull requests |
+| `list_profile_reviews` | Profile reviews |
 | `list_releases` | Releases of a repository |
 | `list_repositories` | Repositories of a profile |
 | `list_schedule` | Schedule of a profile |

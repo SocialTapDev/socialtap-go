@@ -3616,6 +3616,53 @@ type CosmosProfileSpecific struct {
 	BrandPostCount *int64 `json:"brand_post_count"`
 }
 
+type GoogleMapsContributions struct {
+	// Reviews written, as the Local Guide card counts them; can be above metrics.post_count, the reviews the profile
+	// shows.
+	ReviewCount *int64 `json:"review_count"`
+	// Places rated with stars and no text.
+	RatingCount *int64 `json:"rating_count"`
+	// Photos added to places.
+	PhotoCount *int64 `json:"photo_count"`
+	// Videos added to places.
+	VideoCount *int64 `json:"video_count"`
+	// Captions written for photos.
+	CaptionCount *int64 `json:"caption_count"`
+	// Tips written for places.
+	TipCount *int64 `json:"tip_count"`
+	// Answers to Google's questions about places they visited.
+	AnswerCount *int64 `json:"answer_count"`
+	// Edits to place details that Google accepted.
+	EditCount *int64 `json:"edit_count"`
+	// Places or details reported as incorrect.
+	ReportedIncorrectCount *int64 `json:"reported_incorrect_count"`
+	// Places added to the map.
+	PlaceAddedCount *int64 `json:"place_added_count"`
+	// Roads added to the map.
+	RoadAddedCount *int64 `json:"road_added_count"`
+	// Questions asked and answered on places.
+	QaCount *int64 `json:"qa_count"`
+	// Feedback given on trips and directions.
+	TripFeedbackCount *int64 `json:"trip_feedback_count"`
+	// Traffic incidents reported.
+	IncidentReportCount *int64 `json:"incident_report_count"`
+}
+
+type GoogleMapsProfileSpecific struct {
+	// Google shows the contributor as a Local Guide.
+	IsLocalGuide *bool `json:"is_local_guide"`
+	// The contributor's Local Guide level, 1 to 10; null when they are not a Local Guide.
+	LocalGuideLevel *int64 `json:"local_guide_level"`
+	// Local Guide points the contributor has earned, exact; null when they are not a Local Guide.
+	Points *int64 `json:"points"`
+	// The points their current level starts at; null when they are not a Local Guide.
+	LevelPoints *int64 `json:"level_points"`
+	// The points the next level starts at; null at level 10 or when they are not a Local Guide.
+	NextLevelPoints *int64 `json:"next_level_points"`
+	// The contributor's contributions by kind, as their Local Guide card counts them.
+	Contributions GoogleMapsContributions `json:"contributions"`
+}
+
 type ProfilePlatformSpecific struct {
 	// A YouTube channel's own fields.
 	Youtube *YouTubeProfileSpecific `json:"youtube,omitempty"`
@@ -3675,6 +3722,8 @@ type ProfilePlatformSpecific struct {
 	Hackernews *HackernewsProfileSpecific `json:"hackernews,omitempty"`
 	// A Cosmos account's own fields.
 	Cosmos *CosmosProfileSpecific `json:"cosmos,omitempty"`
+	// A Google Maps contributor's own fields.
+	Googlemaps *GoogleMapsProfileSpecific `json:"googlemaps,omitempty"`
 }
 
 // Profile is the profile resource: Public accounts (creators, channels, pages, companies, communities) with
@@ -5245,6 +5294,25 @@ type FandomPostSpecific struct {
 	Links []string `json:"links"`
 }
 
+type PlaceRef struct {
+	// The place's ID as the platform's place endpoints key it (place.id); null for a venue given as free text.
+	ID *string `json:"id"`
+	// The place's name as shown (a venue's name, or the text its host typed).
+	Name *string `json:"name"`
+	// The place's page URL; null for a venue given as free text. Format: uri.
+	URL *string `json:"url"`
+	// Address as the platform shows it (one line, not normalized).
+	Address *string `json:"address"`
+	// City or locality, as shown.
+	City *string `json:"city"`
+	// ISO 3166-1 alpha-2 country of the place.
+	CountryCode *string `json:"country_code"`
+	// WGS 84 latitude in degrees; null when the platform shows no coordinates (set together with longitude).
+	Latitude *float64 `json:"latitude"`
+	// WGS 84 longitude in degrees; null when the platform shows no coordinates (set together with latitude).
+	Longitude *float64 `json:"longitude"`
+}
+
 type GoogleMapsPostSpecific struct {
 	// Posted by the business itself (from its Google Business Profile); false for a visitor's photo or Google's
 	// Street View; null when Google doesn't say.
@@ -5270,6 +5338,9 @@ type GoogleMapsPostSpecific struct {
 	CouponCode *string `json:"coupon_code"`
 	// The offer's terms and conditions, as the owner wrote them.
 	OfferTerms *string `json:"offer_terms"`
+	// The place the photo or video is of: its id and url, which the Google Maps Place API takes, and its name; null
+	// on a place's own lists (the list's parent is the place) and when Google files it under none.
+	Place *PlaceRef `json:"place"`
 }
 
 type PostPlatformSpecific struct {
@@ -5501,25 +5572,6 @@ type Engagement struct {
 	ApproximateFields []string `json:"approximate_fields"`
 	// JSON paths of lists whose [] means unknown, not none (posts, metrics.formats). [] when every list is known.
 	UnknownFields []string `json:"unknown_fields"`
-}
-
-type PlaceRef struct {
-	// The place's ID as the platform's place endpoints key it (place.id); null for a venue given as free text.
-	ID *string `json:"id"`
-	// The place's name as shown (a venue's name, or the text its host typed).
-	Name *string `json:"name"`
-	// The place's page URL; null for a venue given as free text. Format: uri.
-	URL *string `json:"url"`
-	// Address as the platform shows it (one line, not normalized).
-	Address *string `json:"address"`
-	// City or locality, as shown.
-	City *string `json:"city"`
-	// ISO 3166-1 alpha-2 country of the place.
-	CountryCode *string `json:"country_code"`
-	// WGS 84 latitude in degrees; null when the platform shows no coordinates (set together with longitude).
-	Latitude *float64 `json:"latitude"`
-	// WGS 84 longitude in degrees; null when the platform shows no coordinates (set together with latitude).
-	Longitude *float64 `json:"longitude"`
 }
 
 type EventMetrics struct {
