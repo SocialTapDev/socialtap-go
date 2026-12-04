@@ -30097,6 +30097,143 @@ func (s *TikTokRepliesService) Iterate(ctx context.Context, params TikTokReplies
 	return iterate[Comment](ctx, s.t, "/v1/tiktok/replies", q, pagePrice(q, 1, map[string]int{"analysis": 81}), guards, opts)
 }
 
+// TikTokRepostsParams are the params of tiktok.reposts (GET /v1/tiktok/reposts).
+type TikTokRepostsParams struct {
+	// Required. A TikTok username, with or without the @, a profile link (tiktok.com/@<username>,
+	// tiktok.com/share/user/<id>), a numeric user ID or a secUid (MS4wLjABAAAA…). Not a vm.tiktok.com share link. At
+	// most 2048 characters. Example: sia
+	Handle string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. TikTok doesn't date reposts, so since and until filter each page by the post's publish time and never
+	// end the walk. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 30. Default: 30.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
+}
+
+func (p TikTokRepostsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
+	return q
+}
+
+// JobRequest is a job item requesting tiktok.reposts with these params (set its optional members on the result).
+func (p TikTokRepostsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "tiktok.reposts", Params: params}
+}
+
+// TikTokRepostsService is tiktok.reposts: Videos an account reposted, newest repost first.
+type TikTokRepostsService struct{ t *transport }
+
+// List fetches one page of tiktok.reposts: Videos an account reposted, newest repost first.
+//
+// Returns the videos and photo posts a public TikTok account has reposted, most recent repost first, a page at a
+// time, from its username, profile link or user ID. Each has its author, caption, hashtags, publish time, sound
+// and view, like, comment and share counts.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 30 items per page (most recent repost first); `page.next_cursor` continues the list. An empty page
+// with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *TikTokRepostsService) List(ctx context.Context, params TikTokRepostsParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/tiktok/reposts", params.query(), opts)
+}
+
+// Iterate walks every page of tiktok.reposts, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *TikTokRepostsService) Iterate(ctx context.Context, params TikTokRepostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/reposts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
+}
+
 // TikTokSearchAdsSearchBy is a value of tiktok.search_ads's search_by param.
 type TikTokSearchAdsSearchBy string
 
@@ -32349,6 +32486,8 @@ type TikTokService struct {
 	Profile *TikTokProfileService
 	// Replies is tiktok.replies: Thread under a comment, with likes and authors.
 	Replies *TikTokRepliesService
+	// Reposts is tiktok.reposts: Videos an account reposted, newest repost first.
+	Reposts *TikTokRepostsService
 	// SearchAds is tiktok.search_ads: Ads by keyword or advertiser, with reach.
 	SearchAds *TikTokSearchAdsService
 	// SearchHashtags is tiktok.search_hashtags: Hashtags for a keyword, topic or niche.
