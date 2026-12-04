@@ -7,7 +7,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.682.64). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.685.64). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
 
 Every account starts with 100 free credits: [create an account](https://socialtap.dev/signup/?ref=gh-socialtap-go).
 
@@ -139,6 +139,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `applemusic.top_playlists` | `client.AppleMusic.TopPlaylists.List()` | 1 credit |
 | `applemusic.top_tracks` | `client.AppleMusic.TopTracks.List()` | 1 credit |
 | `applemusic.track` | `client.AppleMusic.Track.Get()` | 1 credit |
+| `applepodcasts.transcript` | `client.ApplePodcasts.Transcript.Get()` | 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
 | `bluesky.comments` | `client.Bluesky.Comments.List()` | 1 credit |
 | `bluesky.post` | `client.Bluesky.Post.Get()` | 1 credit |
 | `bluesky.posts` | `client.Bluesky.Posts.List()` | 1 credit |
@@ -342,6 +343,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `spotify.search_podcasts` | `client.Spotify.SearchPodcasts.List()` | 1 credit |
 | `spotify.search_tracks` | `client.Spotify.SearchTracks.List()` | 1 credit |
 | `spotify.track` | `client.Spotify.Track.Get()` | 1 credit |
+| `spotify.transcript` | `client.Spotify.Transcript.Get()` | 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
 | `telegram.channel` | `client.Telegram.Channel.Get()` | 1 credit |
 | `telegram.channel_posts` | `client.Telegram.ChannelPosts.List()` | 1 credit |
 | `telegram.post` | `client.Telegram.Post.Get()` | 1 credit |
@@ -382,6 +384,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `tiktok.search_top` | `client.TikTok.SearchTop.List()` | 1 credit + 1 per result filled in (with fill=true) |
 | `tiktok.sound` | `client.TikTok.Sound.Get()` | 1 credit |
 | `tiktok.sound_posts` | `client.TikTok.SoundPosts.List()` | 1 credit |
+| `tiktok.stories` | `client.TikTok.Stories.List()` | 1 credit |
 | `tiktok.top_ads` | `client.TikTok.TopAds.List()` | 1 credit |
 | `tiktok.top_posts` | `client.TikTok.TopPosts.List()` | 1 credit |
 | `tiktok.transcript` | `client.TikTok.Transcript.Get()` | 1 credit (captions) or 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
@@ -508,7 +511,7 @@ case err != nil:
 Retryable failures (the codes above, connection errors, timeouts) are retried 2 times by default with
 exponential backoff and jitter, honoring `retry-after`. A GET retry sends `max_age` set to the seconds since the first
 attempt: if the first response was lost in transit, the retry is served free from the cache. Timeouts are per
-attempt: 60 s by default, and 300 s for endpoints that may transcribe audio (`facebook.ad_transcript`, `facebook.transcript`, `instagram.transcript`, `kick.transcript`, `linkedin.transcript`, `reddit.transcript`, `rumble.transcript`, `tiktok.transcript`, `twitch.transcript`, `x.transcript`, `youtube.transcript`), because speech-to-text on long
+attempt: 60 s by default, and 300 s for endpoints that may transcribe audio (`applepodcasts.transcript`, `facebook.ad_transcript`, `facebook.transcript`, `instagram.transcript`, `kick.transcript`, `linkedin.transcript`, `reddit.transcript`, `rumble.transcript`, `spotify.transcript`, `tiktok.transcript`, `twitch.transcript`, `x.transcript`, `youtube.transcript`), because speech-to-text on long
 media takes minutes, and for create-and-wait's long-polls. Most requests answer in a few seconds. A timeout you set, on the client or on one request,
 applies to every endpoint, and so does `maxRetries`.
 
@@ -685,6 +688,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_post_reposts` | Post reposts |
 | `list_profile_mentions` | Profile mentions |
 | `list_shop_posts` | Shop posts of a profile |
+| `list_stories` | Stories of a profile |
 | `list_tracks` | Tracks of a profile |
 | `list_user_favorites` | User favorites of a profile |
 | `list_user_stories` | User stories of a profile |

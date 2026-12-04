@@ -2313,6 +2313,126 @@ type AppleMusicService struct {
 	Track *AppleMusicTrackService
 }
 
+// ApplePodcastsTranscriptTranscribeAudio is a value of applepodcasts.transcript's transcribe_audio param.
+type ApplePodcastsTranscriptTranscribeAudio string
+
+// Values of ApplePodcastsTranscriptTranscribeAudio.
+const (
+	ApplePodcastsTranscriptTranscribeAudioTrue  ApplePodcastsTranscriptTranscribeAudio = "true"
+	ApplePodcastsTranscriptTranscribeAudioFalse ApplePodcastsTranscriptTranscribeAudio = "false"
+)
+
+// ApplePodcastsTranscriptParams are the params of applepodcasts.transcript (GET /v1/applepodcasts/transcript).
+type ApplePodcastsTranscriptParams struct {
+	// Required. A podcast episode: its link (podcasts.apple.com/<country>/podcast/<show>/id<show ID>?i=<episode ID>,
+	// also on itunes.apple.com or embed.podcasts.apple.com, or podcasts.apple.com/<country>/episode/<episode ID>) or
+	// its episode ID. A show's link without ?i= returns invalid_input. At most 2048 characters. Example:
+	// https://podcasts.apple.com/us/podcast/serial-s04-trailer/id917918570?i=1000649980246
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). The language spoken
+	// in the episode, as a hint to speech-to-text. Omit to detect it. It doesn't translate. Example: en
+	Lang *string
+	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
+	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
+	// true: longer media too, up to the speech-to-text limit. false: captions only. Apple shows no transcript logged
+	// out, so false always returns no_transcript. One of: true, false. Example: true
+	TranscribeAudio *ApplePodcastsTranscriptTranscribeAudio
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
+}
+
+func (p ApplePodcastsTranscriptParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.TranscribeAudio != nil {
+		q.Set("transcribe_audio", string(*p.TranscribeAudio))
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
+	return q
+}
+
+// JobRequest is a job item requesting applepodcasts.transcript with these params (set its optional members on
+// the result).
+func (p ApplePodcastsTranscriptParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "applepodcasts.transcript", Params: params}
+}
+
+// ApplePodcastsTranscriptService is applepodcasts.transcript: Timed transcript of a podcast episode.
+type ApplePodcastsTranscriptService struct{ t *transport }
+
+// Get fetches applepodcasts.transcript: Timed transcript of a podcast episode.
+//
+// Returns the timed transcript of a public Apple Podcasts episode from its link, transcribed from the episode's
+// public audio. Each segment has its start and end time, with the full text and the language heard. A show's
+// link names no episode and returns invalid_input.
+//
+// Cost: 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with
+// transcribe_audio=true). Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *ApplePodcastsTranscriptService) Get(ctx context.Context, params ApplePodcastsTranscriptParams, opts ...Option) (*Response[Transcript], error) {
+	return get[Transcript](ctx, s.t, "/v1/applepodcasts/transcript", params.query(), longOptions(opts))
+}
+
+// ApplePodcastsService groups the Apple Podcasts endpoints. Apple Podcasts episode transcripts with each line's
+// start and end time, from an episode's link. We transcribe the episode's public audio, in the language spoken.
+type ApplePodcastsService struct {
+	// Transcript is applepodcasts.transcript: Timed transcript of a podcast episode.
+	Transcript *ApplePodcastsTranscriptService
+}
+
 // BlueskyCommentsSort is a value of bluesky.comments's sort param.
 type BlueskyCommentsSort string
 
@@ -26475,10 +26595,125 @@ func (s *SpotifyTrackService) Get(ctx context.Context, params SpotifyTrackParams
 	return get[Post](ctx, s.t, "/v1/spotify/track", params.query(), opts)
 }
 
+// SpotifyTranscriptTranscribeAudio is a value of spotify.transcript's transcribe_audio param.
+type SpotifyTranscriptTranscribeAudio string
+
+// Values of SpotifyTranscriptTranscribeAudio.
+const (
+	SpotifyTranscriptTranscribeAudioTrue  SpotifyTranscriptTranscribeAudio = "true"
+	SpotifyTranscriptTranscribeAudioFalse SpotifyTranscriptTranscribeAudio = "false"
+)
+
+// SpotifyTranscriptParams are the params of spotify.transcript (GET /v1/spotify/transcript).
+type SpotifyTranscriptParams struct {
+	// Required. A podcast episode: its link (open.spotify.com/episode/<id>, also under /intl-<lang>/, /embed/ or
+	// /embed-podcast/, /embed?uri=spotify:episode:<id>, play.spotify.com/episode/<id>), a share link
+	// (spotify.link/<code>, spoti.fi/<code>), its URI (spotify:episode:<id>) or its 22-character ID. A track's link
+	// returns invalid_input; an audiobook chapter's, not_found. At most 2048 characters. Example:
+	// https://open.spotify.com/episode/62WRXZZt4VnodmFNmGcE0X
+	URL string
+	// Preferred language: a BCP-47 tag such as en or pt-BR (case-insensitive; _ is read as -). The language spoken
+	// in the episode, as a hint to speech-to-text. Omit to detect it. It doesn't translate. Example: en
+	Lang *string
+	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
+	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
+	// true: longer media too, up to the speech-to-text limit. false: captions only. Spotify shows no transcript
+	// logged out, so false always returns no_transcript. One of: true, false. Example: true
+	TranscribeAudio *SpotifyTranscriptTranscribeAudio
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, brand_safety, criteria, disclosure, entities, labels, language, near_duplicate_of,
+	// promotion_type, segments, sentiment, topics.
+	Analysis []AnalysisName
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
+}
+
+func (p SpotifyTranscriptParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.Lang != nil {
+		q.Set("lang", *p.Lang)
+	}
+	if p.TranscribeAudio != nil {
+		q.Set("transcribe_audio", string(*p.TranscribeAudio))
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
+	return q
+}
+
+// JobRequest is a job item requesting spotify.transcript with these params (set its optional members on the
+// result).
+func (p SpotifyTranscriptParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "spotify.transcript", Params: params}
+}
+
+// SpotifyTranscriptService is spotify.transcript: Timed transcript of a podcast episode.
+type SpotifyTranscriptService struct{ t *transport }
+
+// Get fetches spotify.transcript: Timed transcript of a podcast episode.
+//
+// Returns the timed transcript of a public Spotify podcast episode from its link, transcribed from the episode's
+// public audio. Each segment has its start and end time, with the full text and the language heard. An episode
+// that only Spotify carries returns no_transcript.
+//
+// Cost: 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with
+// transcribe_audio=true). Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *SpotifyTranscriptService) Get(ctx context.Context, params SpotifyTranscriptParams, opts ...Option) (*Response[Transcript], error) {
+	return get[Transcript](ctx, s.t, "/v1/spotify/transcript", params.query(), longOptions(opts))
+}
+
 // SpotifyService groups the Spotify endpoints. Spotify tracks with exact play counts, ISRC, songwriter credits
 // and label, and artists with monthly listeners, followers and top cities. Albums with every track's plays,
-// playlists with their followers and each track's BPM and key, and podcasts with ratings and episodes. Search
-// tracks, albums, artists, playlists and podcasts by keyword, or send a Spotify link, URI or ID.
+// playlists with their followers and each track's BPM and key, and podcasts with ratings, episodes and episode
+// transcripts. Search tracks, albums, artists, playlists and podcasts by keyword, or send a Spotify link, URI or
+// ID.
 type SpotifyService struct {
 	// Album is spotify.album: Full tracklist with plays, label and UPC.
 	Album *SpotifyAlbumService
@@ -26504,6 +26739,8 @@ type SpotifyService struct {
 	SearchTracks *SpotifySearchTracksService
 	// Track is spotify.track: Song with exact plays, ISRC and songwriter credits.
 	Track *SpotifyTrackService
+	// Transcript is spotify.transcript: Timed transcript of a podcast episode.
+	Transcript *SpotifyTranscriptService
 }
 
 // TelegramChannelParams are the params of telegram.channel (GET /v1/telegram/channel).
@@ -31075,6 +31312,144 @@ func (s *TikTokSoundPostsService) Iterate(ctx context.Context, params TikTokSoun
 	return iterate[Post](ctx, s.t, "/v1/tiktok/sound_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
+// TikTokStoriesParams are the params of tiktok.stories (GET /v1/tiktok/stories).
+type TikTokStoriesParams struct {
+	// Required. A TikTok username, with or without the @, a profile link (tiktok.com/@<username>,
+	// tiktok.com/share/user/<id>), a numeric user ID or a secUid (MS4wLjABAAAA…). Not a vm.tiktok.com share link. At
+	// most 2048 characters. Example: dollyparton
+	Handle string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Only stories posted at or after this time: RFC 3339 or a date (midnight UTC). Stories come oldest first,
+	// so each page is filtered. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Only stories posted before this
+	// time (exclusive): RFC 3339 or a date. The walk stops at the first story past it. Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 3. Default: 3.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers attack_target, brand_mentions, brand_safety, buying_intent, criteria, disclosure, entities, format,
+	// image_safety_labels, labels, language, near_duplicate_of, outlier_score, promotion_type, relevance,
+	// safety_labels, sentiment, themes, topics, toxicity, video_brand_safety, video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
+}
+
+func (p TikTokStoriesParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
+	return q
+}
+
+// JobRequest is a job item requesting tiktok.stories with these params (set its optional members on the result).
+func (p TikTokStoriesParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "tiktok.stories", Params: params}
+}
+
+// TikTokStoriesService is tiktok.stories: Stories an account has up now, with views and expiry.
+type TikTokStoriesService struct{ t *transport }
+
+// List fetches one page of tiktok.stories: Stories an account has up now, with views and expiry.
+//
+// Returns the stories a public TikTok account has up now, oldest first, from its username, profile link or user
+// ID. Each story has its photos or its video's cover, its sound, publish time, the time it disappears, and its
+// view and like counts. An account with no story up returns an empty list.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 3 items per page (oldest first); `page.next_cursor` continues the list. An empty page with
+// has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *TikTokStoriesService) List(ctx context.Context, params TikTokStoriesParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/tiktok/stories", params.query(), opts)
+}
+
+// Iterate walks every page of tiktok.stories, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 7 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *TikTokStoriesService) Iterate(ctx context.Context, params TikTokStoriesParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/tiktok/stories", q, pagePrice(q, 1, map[string]int{"analysis": 7}), guards, opts)
+}
+
 // TikTokTopAdsPeriod is a value of tiktok.top_ads's period param.
 type TikTokTopAdsPeriod string
 
@@ -31992,6 +32367,8 @@ type TikTokService struct {
 	Sound *TikTokSoundService
 	// SoundPosts is tiktok.sound_posts: Videos and photo posts that use a sound.
 	SoundPosts *TikTokSoundPostsService
+	// Stories is tiktok.stories: Stories an account has up now, with views and expiry.
+	Stories *TikTokStoriesService
 	// TopAds is tiktok.top_ads: Best-performing ads by country, period and industry.
 	TopAds *TikTokTopAdsService
 	// TopPosts is tiktok.top_posts: Ranked by country, period and metric.

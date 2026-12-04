@@ -4120,6 +4120,8 @@ type TikTokPostSpecific struct {
 	AuthorFollowerCount *int64 `json:"author_follower_count"`
 	// The post on Creative Center's top videos board (the TikTok Top Videos API); null off a board.
 	Board *TikTokPostBoard `json:"board"`
+	// When the story leaves the profile, RFC 3339 UTC; null on a post that is not a story. Format: date-time.
+	StoryExpiresAt *string `json:"story_expires_at"`
 }
 
 type YouTubeChapter struct {
