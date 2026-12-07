@@ -38845,6 +38845,36 @@ func (s *BillingSubscriptionService) Get(ctx context.Context, opts ...Option) (*
 	return call[Subscription](ctx, s.t, "GET", "/v1/billing/subscription", nil, nil, false, opts)
 }
 
+// BillingPurchaseLinkCreateParams are the params of billing.purchase_link.create (POST /v1/billing/purchase_link).
+type BillingPurchaseLinkCreateParams struct {
+	// Optional (left out unless set: Value or Null). A credit pack's ID (catalog packs): the link opens that pack's
+	// checkout. Leave it out for the page that lists every pack and plan the account can buy.
+	Pack Optional[string]
+}
+
+func (p BillingPurchaseLinkCreateParams) body() map[string]any {
+	body := map[string]any{}
+	p.Pack.put(body, "pack")
+	return body
+}
+
+// BillingPurchaseLinkService is the billing.purchase_link routes (billing.purchase_link.create).
+type BillingPurchaseLinkService struct{ t *transport }
+
+// Create calls billing.purchase_link.create: Get a link to buy credits.
+//
+// Returns a link a person opens to buy credits for this account, without signing in: a page that lists every
+// pack and plan it can buy, or one pack's checkout when you name it. They pay on Stripe's checkout, and the
+// credits are added when they do. Any key may make one: it spends nothing.
+//
+// Free; needs an API key with the `account:read` scope (POST /v1/billing/purchase_link).
+//
+// Sends an Idempotency-Key (yours, or a new UUID reused by this call's retries), so it is retried like a GET and
+// a retry never repeats the work.
+func (s *BillingPurchaseLinkService) Create(ctx context.Context, params BillingPurchaseLinkCreateParams, opts ...Option) (*RouteResponse[PurchaseLink], error) {
+	return call[PurchaseLink](ctx, s.t, "POST", "/v1/billing/purchase_link", nil, params.body(), true, opts)
+}
+
 // BillingAutoTopupService is the billing.auto_topup routes (billing.auto_topup.get).
 type BillingAutoTopupService struct{ t *transport }
 
@@ -38917,6 +38947,8 @@ type BillingService struct {
 	Checkout *BillingCheckoutService
 	// Subscription is the billing.subscription routes (billing.subscription.get).
 	Subscription *BillingSubscriptionService
+	// PurchaseLink is the billing.purchase_link routes (billing.purchase_link.create).
+	PurchaseLink *BillingPurchaseLinkService
 	// AutoTopup is the billing.auto_topup routes (billing.auto_topup.get).
 	AutoTopup *BillingAutoTopupService
 	// Purchases is the billing.purchases routes (billing.purchases.list, billing.purchases.receipt).

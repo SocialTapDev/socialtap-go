@@ -171,7 +171,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Account = &AccountService{t}
 	c.Usage = &UsageService{t: t, Rate: &UsageRateService{t}}
 	c.CreditTransactions = &CreditTransactionsService{t}
-	c.Billing = &BillingService{t: t, Checkout: &BillingCheckoutService{t}, Subscription: &BillingSubscriptionService{t}, AutoTopup: &BillingAutoTopupService{t}, Purchases: &BillingPurchasesService{t}}
+	c.Billing = &BillingService{t: t, Checkout: &BillingCheckoutService{t}, Subscription: &BillingSubscriptionService{t}, PurchaseLink: &BillingPurchaseLinkService{t}, AutoTopup: &BillingAutoTopupService{t}, Purchases: &BillingPurchasesService{t}}
 	c.Requests = &RequestsService{t}
 	c.APIKeys = &APIKeysService{t}
 	c.Jobs = &JobsService{t: t, Results: &JobsResultsService{t}}

@@ -914,6 +914,36 @@ func TestRouteBillingSubscriptionGet(t *testing.T) {
 	}
 }
 
+func TestRouteBillingPurchaseLinkCreate(t *testing.T) {
+	c, m := exampleClient(t)
+	ctx := context.Background()
+	reply := "{\"data\":{\"expires_at\":\"2030-01-01T00:00:00Z\",\"object\":\"purchase_link\",\"pack\":\"x\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	var env struct {
+		Data, Meta, Page json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(reply), &env); err != nil {
+		t.Fatal(err)
+	}
+	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
+	res, err := c.Billing.PurchaseLink.Create(ctx, BillingPurchaseLinkCreateParams{Pack: Value("x")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, res.Data, string(env.Data))
+	sameJSON(t, res.Meta, string(env.Meta))
+	if res.StatusCode != 200 || !res.Replayed {
+		t.Errorf("status %d, replayed %v", res.StatusCode, res.Replayed)
+	}
+	reqs := m.reqs()
+	if len(reqs) != 1 || reqs[0].Method != "POST" || reqs[0].RawPath != "/v1/billing/purchase_link" || reqs[0].Header.Get(headerAPIKey) != "st_live_sdk" {
+		t.Fatalf("requests: %+v", reqs)
+	}
+	if k := reqs[0].Header.Get(headerIdempotencyKey); len(k) != 36 {
+		t.Errorf("idempotency key %q", k)
+	}
+	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"pack\":\"x\"}")
+}
+
 func TestRouteBillingAutoTopupGet(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()

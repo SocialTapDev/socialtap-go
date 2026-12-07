@@ -7,7 +7,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.686.65). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.688.65). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
 
 Every account starts with 100 free credits: [create an account](https://socialtap.dev/signup/?ref=gh-socialtap-go).
 
@@ -561,6 +561,7 @@ fmt.Println(res.Data, res.Meta.RequestID)
 | `credit_transactions.list` | `client.CreditTransactions.List(ctx, socialtap.CreditTransactionsListParams{...})` | `account:read` |
 | `billing.checkout.get` | `client.Billing.Checkout.Get(ctx, id)` | `account:read` |
 | `billing.subscription.get` | `client.Billing.Subscription.Get(ctx)` | `account:read` |
+| `billing.purchase_link.create` | `client.Billing.PurchaseLink.Create(ctx, socialtap.BillingPurchaseLinkCreateParams{...})` | `account:read` |
 | `billing.auto_topup.get` | `client.Billing.AutoTopup.Get(ctx)` | `account:read` |
 | `billing.purchases.list` | `client.Billing.Purchases.List(ctx, socialtap.BillingPurchasesListParams{...})` | `account:read` |
 | `billing.purchases.receipt` | `client.Billing.Purchases.Receipt(ctx, id)` | `account:read` |
@@ -663,7 +664,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `update_monitor` | Update, pause or resume a monitor |
 | `delete_monitor` | Delete a monitor |
 | `get_account` | Get account balance |
-| `buy_credits` | Buy credits (checkout link) |
+| `buy_credits` | Buy credits |
 | `send_feedback` | Report a problem to SocialTap |
 | `get_story` | Story by link |
 | `list_community_posts` | Community posts |

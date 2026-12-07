@@ -9488,6 +9488,17 @@ type Subscription struct {
 	Notice *string `json:"notice"`
 }
 
+type PurchaseLink struct {
+	// Always purchase_link. Known values: purchase_link.
+	Object string `json:"object"`
+	// Give it to the person who pays: it opens in their browser, and they pay on Stripe's checkout.
+	URL string `json:"url"`
+	// The pack its checkout is for; null for the page that lists every pack and plan.
+	Pack *string `json:"pack"`
+	// When it stops working, RFC 3339 UTC. Format: date-time.
+	ExpiresAt string `json:"expires_at"`
+}
+
 type PaymentMethodSummary struct {
 	// What kind of payment method: card (Apple Pay and Google Pay included), link (Stripe's Link), cashapp (Cash App
 	// Pay) or amazon_pay (Amazon Pay). New values may be added. Known values: card, link, cashapp, amazon_pay.
