@@ -38847,14 +38847,17 @@ func (s *BillingSubscriptionService) Get(ctx context.Context, opts ...Option) (*
 
 // BillingPurchaseLinkCreateParams are the params of billing.purchase_link.create (POST /v1/billing/purchase_link).
 type BillingPurchaseLinkCreateParams struct {
-	// Optional (left out unless set: Value or Null). A credit pack's ID (catalog packs): the link opens that pack's
-	// checkout. Leave it out for the page that lists every pack and plan the account can buy.
+	// Optional (left out unless set: Value or Null). A credit pack's ID (catalog packs) to select on the page.
 	Pack Optional[string]
+	// Optional (left out unless set: Value or Null). A monthly plan's ID (catalog plans) to select on the page, for
+	// work that repeats every month. Not with pack.
+	Plan Optional[string]
 }
 
 func (p BillingPurchaseLinkCreateParams) body() map[string]any {
 	body := map[string]any{}
 	p.Pack.put(body, "pack")
+	p.Plan.put(body, "plan")
 	return body
 }
 
@@ -38863,9 +38866,9 @@ type BillingPurchaseLinkService struct{ t *transport }
 
 // Create calls billing.purchase_link.create: Get a link to buy credits.
 //
-// Returns a link a person opens to buy credits for this account, without signing in: a page that lists every
-// pack and plan it can buy, or one pack's checkout when you name it. They pay on Stripe's checkout, and the
-// credits are added when they do. Any key may make one: it spends nothing.
+// Returns a link a person opens to buy credits for this account, without signing in: a page of every pack and
+// plan it can buy, with the one you name selected. options gives each one's price and best_for. They pay on
+// Stripe's checkout, and the credits are added when they do. Any key may make one: it spends nothing.
 //
 // Free; needs an API key with the `account:read` scope (POST /v1/billing/purchase_link).
 //

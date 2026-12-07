@@ -917,7 +917,7 @@ func TestRouteBillingSubscriptionGet(t *testing.T) {
 func TestRouteBillingPurchaseLinkCreate(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"expires_at\":\"2030-01-01T00:00:00Z\",\"object\":\"purchase_link\",\"pack\":\"x\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"expires_at\":\"2030-01-01T00:00:00Z\",\"object\":\"purchase_link\",\"options\":[{\"best_for\":\"x\",\"credits\":1,\"id\":\"x\",\"name\":\"x\",\"price_cents\":1,\"recommended\":true,\"type\":\"pack\",\"url\":\"x\",\"usd_per_1000_credits\":1.5}],\"pack\":\"x\",\"plan\":\"x\",\"url\":\"x\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -925,7 +925,7 @@ func TestRouteBillingPurchaseLinkCreate(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
-	res, err := c.Billing.PurchaseLink.Create(ctx, BillingPurchaseLinkCreateParams{Pack: Value("x")})
+	res, err := c.Billing.PurchaseLink.Create(ctx, BillingPurchaseLinkCreateParams{Pack: Value("x"), Plan: Value("x")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -941,7 +941,7 @@ func TestRouteBillingPurchaseLinkCreate(t *testing.T) {
 	if k := reqs[0].Header.Get(headerIdempotencyKey); len(k) != 36 {
 		t.Errorf("idempotency key %q", k)
 	}
-	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"pack\":\"x\"}")
+	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"pack\":\"x\",\"plan\":\"x\"}")
 }
 
 func TestRouteBillingAutoTopupGet(t *testing.T) {

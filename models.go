@@ -9488,13 +9488,38 @@ type Subscription struct {
 	Notice *string `json:"notice"`
 }
 
+type PurchaseOption struct {
+	// pack (credits once, never expiring) or plan (credits every month). Known values: pack, plan.
+	Type string `json:"type"`
+	// Its ID: send it as pack or plan.
+	ID string `json:"id"`
+	// Its name with its kind (Growth plan, Growth pack): a plan and a pack may share a name.
+	Name string `json:"name"`
+	// Credits it adds; a plan's, each month.
+	Credits int64 `json:"credits"`
+	// Its price, USD cents before tax; a plan's, each month.
+	PriceCents int64 `json:"price_cents"`
+	// Its price per 1,000 credits, USD.
+	UsdPer1000Credits float64 `json:"usd_per_1000_credits"`
+	// When it costs your user least: the size and kind of task it fits.
+	BestFor string `json:"best_for"`
+	// The pack to recommend when the task's size is unclear.
+	Recommended bool `json:"recommended"`
+	// The page with it selected: give your user the one you recommend.
+	URL string `json:"url"`
+}
+
 type PurchaseLink struct {
 	// Always purchase_link. Known values: purchase_link.
 	Object string `json:"object"`
 	// Give it to the person who pays: it opens in their browser, and they pay on Stripe's checkout.
 	URL string `json:"url"`
-	// The pack its checkout is for; null for the page that lists every pack and plan.
+	// The pack the page opens with selected; null when none was named.
 	Pack *string `json:"pack"`
+	// The plan the page opens with selected; null when none was named.
+	Plan *string `json:"plan"`
+	// What the account can buy, packs first, smallest up, then the plans: each with when it fits and its own url.
+	Options []PurchaseOption `json:"options"`
 	// When it stops working, RFC 3339 UTC. Format: date-time.
 	ExpiresAt string `json:"expires_at"`
 }

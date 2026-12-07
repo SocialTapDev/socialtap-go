@@ -5,7 +5,7 @@ package socialtap
 import "time"
 
 // Version is the SDK version: 1.<contract facts>.<generator revision> (sdk/README.md).
-const Version = "1.688.65"
+const Version = "1.689.65"
 
 // clientName is what this SDK sends as its User-Agent's product and its MCP clientInfo name (catalog clients).
 const clientName = "socialtap-go"
@@ -129,7 +129,7 @@ var errorCodes = map[ErrorCode]errorInfo{
 	CodeInvalidCursor:              {400, false, "Repeat the original request without cursor to start the list again."},
 	CodeUnauthorized:               {401, false, "Send a valid API key in the x-api-key header. No key yet? A person gets one at details.signup_url; an AI agent follows details.agent_auth_url."},
 	CodeForbidden:                  {403, false, "Act on details.reason. suspended: contact support. scope: use a key with details.required_scope. previous_secret: use the new secret. key_expired or key_revoked: create a new key. ip_not_allowed: call from an allowed IP. not_confirmed: ask your user before calling again."},
-	CodeInsufficientCredits:        {402, false, "Have a person buy credits at details.purchase_url (details.options lists the plans and packs with their prices; details.checkout makes a checkout link for a pack), then repeat the request. Do not retry automatically."},
+	CodeInsufficientCredits:        {402, false, "Have a person buy credits at details.purchase_url: recommend the option that costs them least for their task (details.options lists each with its price and when it fits; details.checkout makes a checkout link for a pack), then repeat the request. Do not retry automatically."},
 	CodeSpendLimitReached:          {402, false, "Wait until details.resets_at, or raise the key's spend limit (PATCH /v1/api_keys/{id}). Do not retry automatically."},
 	CodeRateLimited:                {429, true, "Wait the seconds in the retry-after header, then retry. If your steady traffic needs more, ask support to raise the ceiling; without an API key, send one."},
 	CodeRequestTooLarge:            {413, false, "Send a smaller body, or split a large job into several."},
@@ -179,8 +179,9 @@ var (
 	// a new key. ip_not_allowed: call from an allowed IP. not_confirmed: ask your user before calling again.
 	ErrForbidden = &codeError{CodeForbidden}
 	// ErrInsufficientCredits matches insufficient_credits errors. Remediation: Have a person buy credits at
-	// details.purchase_url (details.options lists the plans and packs with their prices; details.checkout makes a
-	// checkout link for a pack), then repeat the request. Do not retry automatically.
+	// details.purchase_url: recommend the option that costs them least for their task (details.options lists each
+	// with its price and when it fits; details.checkout makes a checkout link for a pack), then repeat the request.
+	// Do not retry automatically.
 	ErrInsufficientCredits = &codeError{CodeInsufficientCredits}
 	// ErrSpendLimitReached matches spend_limit_reached errors. Remediation: Wait until details.resets_at, or raise
 	// the key's spend limit (PATCH /v1/api_keys/{id}). Do not retry automatically.
