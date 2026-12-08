@@ -7204,6 +7204,12 @@ type ProductShipping struct {
 	IsOffered *bool `json:"is_offered"`
 	// Standard shipping fee in major units of the product's currency; 0 = free shipping.
 	Fee *float64 `json:"fee"`
+	// First day of the standard delivery estimate, as that date at 00:00:00Z (date-only: approximate_fields); equal
+	// to latest_delivery_at for a one-day estimate; null when the platform gives no start. Format: date-time.
+	EarliestDeliveryAt *string `json:"earliest_delivery_at"`
+	// Last day of the standard delivery estimate, as that date at 00:00:00Z (date-only: approximate_fields); null
+	// when the platform gives no estimate. Format: date-time.
+	LatestDeliveryAt *string `json:"latest_delivery_at"`
 }
 
 type AmazonContributor struct {
@@ -7339,6 +7345,14 @@ type AmazonProductSpecific struct {
 	// The buy box's stock line, as Amazon words it (Only 1 left in stock - order soon.); null when the page shows
 	// none.
 	AvailabilityLabel *string `json:"availability_label"`
+	// The standard delivery line, as Amazon words it for a visitor without Prime (FREE delivery Sat 12 Dec on your
+	// first eligible order); its fee and days are in shipping. Null when not shown (Kindle books, unavailable
+	// products, pages that show none).
+	DeliveryLabel *string `json:"delivery_label"`
+	// Amazon offers the product with Prime delivery (fast free delivery for Prime members); null where the
+	// marketplace shows a signed-out visitor no Prime offer (most marketplaces but amazon.com) and outside search
+	// results.
+	IsPrime *bool `json:"is_prime"`
 	// Who ships the featured offer (Amazon, or the seller), as the buy box says; null when not shown.
 	ShipsFrom *string `json:"ships_from"`
 	// The deal Amazon's deals list shows the product with: its type, badge, end time, share claimed and coupon; null
