@@ -7,7 +7,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.696.66). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.697.66). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
 
 Every account starts with 100 free credits: [create an account](https://socialtap.dev/signup/?ref=gh-socialtap-go).
 
@@ -665,7 +665,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `delete_monitor` | Delete a monitor |
 | `get_account` | Get account balance |
 | `buy_credits` | Buy credits |
-| `send_feedback` | Report a problem to SocialTap |
+| `send_feedback` | Report a bug or request a feature |
 | `get_story` | Story by link |
 | `list_community_posts` | Community posts |
 | `list_playlist_posts` | Playlist posts |
