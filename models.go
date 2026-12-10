@@ -3147,16 +3147,17 @@ type SoundcloudProfileSpecific struct {
 }
 
 type SnapchatSnap struct {
-	// The Snap's ID; null on a saved Story's Snaps, where the platform names none.
+	// The Snap's ID.
 	ID *string `json:"id"`
 	// image or video; null when the platform names another kind. New values may be added. Known values: image,
 	// video.
 	Type *string `json:"type"`
 	// The Snap's image or video file. Format: uri.
 	MediaURL *string `json:"media_url"`
-	// A preview image of the Snap. Format: uri.
+	// A preview image of the Snap; null on most Snaps. Format: uri.
 	PreviewURL *string `json:"preview_url"`
-	// When it was posted, RFC 3339 UTC. Format: date-time.
+	// When it was posted, RFC 3339 UTC; null on a saved Story's Snaps, which the platform doesn't date. Format:
+	// date-time.
 	PostedAt *string `json:"posted_at"`
 }
 
@@ -3225,7 +3226,8 @@ type SnapchatProfileSpecific struct {
 	// The account's user ID, in the form comments name their authors with no public profile; id is its public
 	// profile's.
 	UserID *string `json:"user_id"`
-	// Image of the account's Snapcode, the scannable code that adds it. Format: uri.
+	// Image of the account's Snapcode, the scannable code that adds it; null since Snapchat stopped serving it.
+	// Format: uri.
 	SnapcodeURL *string `json:"snapcode_url"`
 	// The category the account chose, as the platform identifies it (public-profile-category-v3-people).
 	CategoryID *string `json:"category_id"`
