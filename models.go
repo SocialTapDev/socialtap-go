@@ -1859,6 +1859,118 @@ type Community struct {
 	UnknownFields []string `json:"unknown_fields"`
 }
 
+type ContactSource struct {
+	// Where it was found: bio (the account's bio or description), profile_field (another field of the account's
+	// page: its links, a contact email or phone the platform shows), link_in_bio, website or linked_profile (a page
+	// of pages[] of that type). New values may be added. Known values: bio, profile_field, link_in_bio, website,
+	// linked_profile.
+	Type string `json:"type"`
+	// The page it was found on: the account's own page for bio and profile_field, else the page of pages[] it was
+	// read from. Format: uri.
+	URL string `json:"url"`
+	// The words the page puts beside it: a link's or button's text, a contact block's title, or in text the words
+	// before it on its line (Business:, Booking:); null when there are none.
+	Label *string `json:"label"`
+}
+
+type ContactEmail struct {
+	// The address, lower case. A template's placeholder (you@domain.com), a no-reply address and an address of a
+	// reserved domain are never returned. Format: email.
+	Address string `json:"address"`
+	// True when the address's domain names a mail server in DNS (MX records); false when it does not exist, declares
+	// it takes no mail (a null MX) or has neither a mail server nor an address, so mail to it bounces; null when the
+	// lookup failed, or when the domain names no mail server but has an address, which may still take its mail. A
+	// DNS check of the domain only: it says nothing of the mailbox.
+	IsMxValid *bool `json:"is_mx_valid"`
+	// Every place the address was found, in the order found; at least one.
+	Sources []ContactSource `json:"sources"`
+}
+
+type ContactPhone struct {
+	// The number in E.164 form (+14155550123); null when it was written without its country code, which is never
+	// guessed.
+	Number *string `json:"number"`
+	// The number as the first page it was found on writes it; for a WhatsApp link, + and the digits the link holds.
+	Text string `json:"text"`
+	// True when the creator published the number as a WhatsApp link; null otherwise (a number written plainly may be
+	// on WhatsApp too).
+	IsWhatsapp *bool `json:"is_whatsapp"`
+	// Every place the number was found, in the order found; at least one.
+	Sources []ContactSource `json:"sources"`
+}
+
+type ContactLink struct {
+	// The page's link, after a link shortener's redirect. Format: uri.
+	URL string `json:"url"`
+	// What the page is: link_in_bio (a link-in-bio page), website (a website of the creator's own) or linked_profile
+	// (another account of theirs). New values may be added. Known values: link_in_bio, website, linked_profile.
+	Type string `json:"type"`
+	// The SocialTap platform the link belongs to (linktree, tiktok, …): pass it to that platform's endpoints. Null
+	// for a page of no platform SocialTap covers.
+	Platform *string `json:"platform"`
+	// Every place the creator links this page from, in the order found; at least one.
+	Sources []ContactSource `json:"sources"`
+}
+
+type ContactPage struct {
+	// The page's link, after a link shortener's redirect. Format: uri.
+	URL string `json:"url"`
+	// What the page is: profile (the account looked up), link_in_bio, website or linked_profile (another account of
+	// the creator's). New values may be added. Known values: profile, link_in_bio, website, linked_profile.
+	Type string `json:"type"`
+	// What became of it: read (the creator's, credited), partial (the creator's, read in part), unverified (read,
+	// not shown to be theirs, nothing credited), failed (unread now, a later lookup may read it), refused (never
+	// read: not a web page, a private host, or a store, shop, ticket or payment page), over_limit (past the lookup's
+	// bounds), not_found (no such host or account). New values may be added. Known values: read, partial,
+	// unverified, failed, refused, over_limit, not_found.
+	Status string `json:"status"`
+}
+
+type YouTubeContactSpecific struct {
+	// True when the channel lists a business email on YouTube, which YouTube shows to signed-in viewers only, so the
+	// address is not in emails; null otherwise, since YouTube shows nothing for a channel without one.
+	IsBusinessEmailListed *bool `json:"is_business_email_listed"`
+}
+
+type ContactPlatformSpecific struct {
+	// A YouTube channel's own contact fields.
+	Youtube *YouTubeContactSpecific `json:"youtube,omitempty"`
+}
+
+// Contact is the contact resource: Emails, phone numbers and links a creator published in their bio, on their
+// link-in-bio page or on their own website, each with the page it was found on.
+type Contact struct {
+	// Platform ID of the account looked up (instagram, tiktok, …).
+	Platform string `json:"platform"`
+	// Platform-native ID of the account looked up (equals account.id).
+	ID string `json:"id"`
+	// Canonical profile URL of the account looked up (equals account.url). Format: uri.
+	URL string `json:"url"`
+	// The account whose contact details these are.
+	Account ProfileRef `json:"account"`
+	// Email addresses the creator published, each once, in the order found (the account's own page first), each with
+	// every page it was found on. [] when none was found on the pages read: see unknown_fields.
+	Emails []ContactEmail `json:"emails"`
+	// Phone numbers the creator published, each once, in the order found, each with every page it was found on. []
+	// when none was found on the pages read: see unknown_fields.
+	Phones []ContactPhone `json:"phones"`
+	// The creator's own pages beyond this account (link-in-bio pages, websites, other accounts), each read and shown
+	// to be theirs, in the order found. Links to anyone else's pages (a shop, a ticket seller, a video) are not
+	// here: the profile's external_links has every link as published.
+	Links []ContactLink `json:"links"`
+	// Every page the lookup considered, the account's own first, in the order followed, with what became of each.
+	// App stores, shops, ticket sellers and payment pages are listed refused.
+	Pages []ContactPage `json:"pages"`
+	// Fields only this platform has, under its ID (platform_specific.<platform>); each null when unknown.
+	PlatformSpecific ContactPlatformSpecific `json:"platform_specific"`
+	// JSON paths of lists that may be incomplete: emails, phones or links when a page could not be read
+	// (pages[].status failed, over_limit or partial) and the list holds something. [] when every page was read.
+	ApproximateFields []string `json:"approximate_fields"`
+	// JSON paths of lists whose [] means unknown, not none: emails, phones or links when a page could not be read
+	// and the list is empty. [] when every page was read, so an empty list means none was published.
+	UnknownFields []string `json:"unknown_fields"`
+}
+
 type ContributionDayMetrics struct {
 	// Contributions that day as the platform counts them (GitHub: commits, issues, pull requests, reviews, and
 	// private ones when the account shows them); 0 when none.
@@ -2318,6 +2430,8 @@ type FacebookProfileSpecific struct {
 	Email *string `json:"email"`
 	// The public contact phone number the profile shows, as written there.
 	Phone *string `json:"phone"`
+	// The WhatsApp number the profile shows, as written there.
+	WhatsappNumber *string `json:"whatsapp_number"`
 	// A business's price range as shown, such as $$.
 	PriceRange *string `json:"price_range"`
 	// The rating line as shown, such as 96% recommend (1,121 reviews).
@@ -3100,6 +3214,10 @@ type BlueskyProfileSpecific struct {
 	// True when the account runs a moderation service that labels other accounts and posts. Null when the public
 	// page answered instead of the AppView.
 	IsLabeler *bool `json:"is_labeler"`
+	// The handle, when it is a domain of the account's own (nytimes.com): Bluesky shows such a handle only while the
+	// domain's DNS or website names the account, so the domain is the account's. Null for a name under someone
+	// else's domain (alice.bsky.social, jay.bsky.team).
+	HandleDomain *string `json:"handle_domain"`
 }
 
 type SoundcloudSocialLink struct {
@@ -3326,6 +3444,17 @@ type TwitchTeam struct {
 	DisplayName *string `json:"display_name"`
 }
 
+type TwitchPanel struct {
+	// The panel's heading; null when it has none.
+	Title *string `json:"title"`
+	// The panel's text, in Markdown as the streamer wrote it; null when it has none.
+	Description *string `json:"description"`
+	// Where the panel's image links to; null when it links nowhere. Format: uri.
+	LinkURL *string `json:"link_url"`
+	// The panel's image; null when it has none. Format: uri.
+	ImageURL *string `json:"image_url"`
+}
+
 type TwitchProfileSpecific struct {
 	// True while the channel is on air, false when it is not.
 	IsLive *bool `json:"is_live"`
@@ -3352,6 +3481,9 @@ type TwitchProfileSpecific struct {
 	OfflineImageURL *string `json:"offline_image_url"`
 	// The Twitch team the channel lists first; null when it lists none.
 	Team *TwitchTeam `json:"team"`
+	// The panels on the channel's About tab, in their order: the blocks of text and images the streamer wrote under
+	// the stream. [] when it has none.
+	Panels []TwitchPanel `json:"panels"`
 }
 
 type TelegramProfileSpecific struct {
@@ -3778,6 +3910,10 @@ type GithubProfileSpecific struct {
 	// True when the user marked itself available for hire; null on an organization or bot, or when the profile page
 	// answered instead of the API.
 	IsHireable *bool `json:"is_hireable"`
+	// True when the organization's website in external_links is on a domain it proved to GitHub it controls (its
+	// Verified badge, which GitHub shows only then); false when the organization shows a website without the badge;
+	// null on a user or bot, or with no website.
+	IsWebsiteVerified *bool `json:"is_website_verified"`
 	// When the account's profile last changed, RFC 3339 UTC; null when the profile page answered instead of the API.
 	// Format: date-time.
 	UpdatedAt *string `json:"updated_at"`

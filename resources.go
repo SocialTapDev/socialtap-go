@@ -2588,6 +2588,67 @@ func (s *BlueskyCommentsService) Iterate(ctx context.Context, params BlueskyComm
 	return iterate[Comment](ctx, s.t, "/v1/bluesky/comments", q, pagePrice(q, 1, map[string]int{"analysis": 1601}), guards, opts)
 }
 
+// BlueskyContactParams are the params of bluesky.contact (GET /v1/bluesky/contact).
+type BlueskyContactParams struct {
+	// Required. A Bluesky account: its handle, with or without the @ (alice.bsky.social, espn.com), its DID
+	// (did:plc:…, did:web:…), or bsky.app/profile/<handle or DID> with any tab after it. A bare word isn't a handle:
+	// send alice.bsky.social, not alice. At most 2048 characters. Example: gracezhuart.com
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p BlueskyContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting bluesky.contact with these params (set its optional members on the
+// result).
+func (p BlueskyContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "bluesky.contact", Params: params}
+}
+
+// BlueskyContactService is bluesky.contact: Emails and phones a creator published.
+type BlueskyContactService struct{ t *transport }
+
+// Get fetches bluesky.contact: Emails and phones a creator published.
+//
+// Returns the email addresses and phone numbers a Bluesky account published, from its handle, DID or profile
+// link. Each comes with the page it was found on, from the bio, link-in-bio page, own website or other accounts,
+// and whether its domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *BlueskyContactService) Get(ctx context.Context, params BlueskyContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/bluesky/contact", params.query(), opts)
+}
+
 // BlueskyPostParams are the params of bluesky.post (GET /v1/bluesky/post).
 type BlueskyPostParams struct {
 	// Required. A Bluesky post: bsky.app/profile/<handle or DID>/post/<key>, with /liked-by, /reposted-by or /quotes
@@ -3111,10 +3172,13 @@ func (s *BlueskySearchPostsService) Iterate(ctx context.Context, params BlueskyS
 // BlueskyService groups the Bluesky endpoints. Public Bluesky profiles with exact follower counts and the DID
 // that survives a rename, and posts with exact likes, replies, reposts, quotes and bookmarks. Get an account's
 // posts and the comments under a post, nested replies included. Search posts by words, author, mention, hashtag,
-// link, language and date.
+// link, language and date, and find the contact emails and phone numbers creators publish in their bio and the
+// pages it links.
 type BlueskyService struct {
 	// Comments is bluesky.comments: Replies to a post, nested ones included.
 	Comments *BlueskyCommentsService
+	// Contact is bluesky.contact: Emails and phones a creator published.
+	Contact *BlueskyContactService
 	// Post is bluesky.post: Exact likes, replies, reposts and quotes.
 	Post *BlueskyPostService
 	// Posts is bluesky.posts: Posts and reposts with exact counts.
@@ -4632,6 +4696,67 @@ func (s *FacebookCommentsService) List(ctx context.Context, params FacebookComme
 func (s *FacebookCommentsService) Iterate(ctx context.Context, params FacebookCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
 	q := params.query()
 	return iterate[Comment](ctx, s.t, "/v1/facebook/comments", q, pagePrice(q, 1, map[string]int{"analysis": 17}), guards, opts)
+}
+
+// FacebookContactParams are the params of facebook.contact (GET /v1/facebook/contact).
+type FacebookContactParams struct {
+	// Required. A Page's or person's vanity name (NASA, any case), numeric profile ID, Page ID or link
+	// (facebook.com/<name> with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>,
+	// /pages/category/…, fb.me/<name>). At most 2048 characters. Example: mantraindianfolsom
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p FacebookContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting facebook.contact with these params (set its optional members on the
+// result).
+func (p FacebookContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "facebook.contact", Params: params}
+}
+
+// FacebookContactService is facebook.contact: Emails and phones a Page or creator published.
+type FacebookContactService struct{ t *transport }
+
+// Get fetches facebook.contact: Emails and phones a Page or creator published.
+//
+// Returns the email addresses and phone numbers a Facebook Page or creator published, from a Page name, ID or
+// profile link. Each comes with the page it was found on: the Page's intro, its website, link-in-bio page or
+// other accounts, and whether its domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FacebookContactService) Get(ctx context.Context, params FacebookContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/facebook/contact", params.query(), opts)
 }
 
 // FacebookEngagementParams are the params of facebook.engagement (GET /v1/facebook/engagement).
@@ -7332,6 +7457,8 @@ type FacebookService struct {
 	Advertiser *FacebookAdvertiserService
 	// Comments is facebook.comments: Top-level, with exact reactions and reply counts.
 	Comments *FacebookCommentsService
+	// Contact is facebook.contact: Emails and phones a Page or creator published.
+	Contact *FacebookContactService
 	// Engagement is facebook.engagement: Engagement rate, cadence and top posts.
 	Engagement *FacebookEngagementService
 	// Event is facebook.event: Date, venue, hosts and exact RSVP counts.
@@ -8762,6 +8889,68 @@ func (s *GitHubActivityService) List(ctx context.Context, params GitHubActivityP
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *GitHubActivityService) Iterate(ctx context.Context, params GitHubActivityParams, guards IterateOptions, opts ...Option) *Pager[Activity] {
 	return iterate[Activity](ctx, s.t, "/v1/github/activity", params.query(), 1, guards, opts)
+}
+
+// GitHubContactParams are the params of github.contact (GET /v1/github/contact).
+type GitHubContactParams struct {
+	// Required. A username, with or without @ (an all-digit username needs it), a bot's login (dependabot[bot]), a
+	// numeric account ID, or a link: github.com/<username> with any tab, github.com/orgs/<org>, /apps/<app>,
+	// /sponsors/<username>, gist.github.com/<username>, api.github.com/users/<username> or /user/<id>. At most 2048
+	// characters. Example: wesbos
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p GitHubContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting github.contact with these params (set its optional members on the result).
+func (p GitHubContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "github.contact", Params: params}
+}
+
+// GitHubContactService is github.contact: Emails and links a developer published.
+type GitHubContactService struct{ t *transport }
+
+// Get fetches github.contact: Emails and links a developer published.
+//
+// Returns the email addresses and phone numbers a GitHub user or organization published, from a username or
+// profile link. Each comes with the page it was found on, from their bio, an organization's public email, their
+// own website or other accounts, and whether its domain takes mail. Every page we tried is listed with what
+// became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *GitHubContactService) Get(ctx context.Context, params GitHubContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/github/contact", params.query(), opts)
 }
 
 // GitHubContributionsParams are the params of github.contributions (GET /v1/github/contributions).
@@ -10993,11 +11182,14 @@ func (s *GitHubTrendingRepositoriesService) Iterate(ctx context.Context, params 
 // follower, following and repository counts. Each comes with the name, bio, company, location, links and join
 // date, by username, profile link or account ID. An account's public activity too: pushes, pull requests,
 // issues, reviews and releases, and its monthly history. A user's contribution calendar too: the count for every
-// day of a year. A repository's issues and pull requests come with their labels, state, reactions and comments,
-// and its README with its full text.
+// day of a year. The contact emails a developer or organization publishes on their profile and the website it
+// links, never from commits. A repository's issues and pull requests come with their labels, state, reactions
+// and comments, and its README with its full text.
 type GitHubService struct {
 	// Activity is github.activity: Pushes, pull requests, issues, reviews, releases and stars.
 	Activity *GitHubActivityService
+	// Contact is github.contact: Emails and links a developer published.
+	Contact *GitHubContactService
 	// Contributions is github.contributions: A user's daily contribution counts for a year.
 	Contributions *GitHubContributionsService
 	// Followers is github.followers: Followers of any user or organization, with IDs.
@@ -14598,6 +14790,67 @@ func (s *InstagramCommentsService) Iterate(ctx context.Context, params Instagram
 	return iterate[Comment](ctx, s.t, "/v1/instagram/comments", q, pagePrice(q, 1, map[string]int{"analysis": 40}), guards, opts)
 }
 
+// InstagramContactParams are the params of instagram.contact (GET /v1/instagram/contact).
+type InstagramContactParams struct {
+	// Required. A username or @username, a user ID, or a profile link (instagram.com/<username>/ with any tab or
+	// query, /_u/<username>, /stories/<username>/; m.instagram.com, instagr.am). Digits are a user ID unless no
+	// account has it; @digits is a username. At most 2048 characters. Example: natgeo
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p InstagramContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting instagram.contact with these params (set its optional members on the
+// result).
+func (p InstagramContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "instagram.contact", Params: params}
+}
+
+// InstagramContactService is instagram.contact: Emails and phones a creator published.
+type InstagramContactService struct{ t *transport }
+
+// Get fetches instagram.contact: Emails and phones a creator published.
+//
+// Returns the email addresses and phone numbers an Instagram creator published, from a username or profile link.
+// Each comes with the page it was found on, from their bio, link-in-bio page, own website or other accounts, and
+// whether its domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *InstagramContactService) Get(ctx context.Context, params InstagramContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/instagram/contact", params.query(), opts)
+}
+
 // InstagramEmbedParams are the params of instagram.embed (GET /v1/instagram/embed).
 type InstagramEmbedParams struct {
 	// Required. An Instagram post, reel or profile link (instagram.com/p/<code>/, /reel/<code>/, /reels/<code>/,
@@ -17467,16 +17720,19 @@ func (s *InstagramUsernameService) Get(ctx context.Context, params InstagramUser
 }
 
 // InstagramService groups the Instagram endpoints. Public Instagram profiles with exact follower counts, posts
-// and reels with their likes and views, comments, and transcripts of reels. You also get engagement rates,
-// stories and highlight playlists, similar accounts, hashtags and places with exact post counts, songs and
-// original sounds with the reels that use them, topics and embed code, and trends: the searches Instagram
-// promotes on its popular page. Search reels and hashtags by keyword, get Instagram's search-box suggestions,
-// find accounts, places and audio in a search engine's web results, and check whether a username is free.
+// and reels with their likes and views, comments, transcripts of reels, and the contact emails and phone numbers
+// creators publish in their bio and the pages it links. You also get engagement rates, stories and highlight
+// playlists, similar accounts, hashtags and places with exact post counts, songs and original sounds with the
+// reels that use them, topics and embed code, and trends: the searches Instagram promotes on its popular page.
+// Search reels and hashtags by keyword, get Instagram's search-box suggestions, find accounts, places and audio
+// in a search engine's web results, and check whether a username is free.
 type InstagramService struct {
 	// Comment is instagram.comment: Text, exact likes and author, from its link.
 	Comment *InstagramCommentService
 	// Comments is instagram.comments: On a post or reel, newest first, with likes.
 	Comments *InstagramCommentsService
+	// Contact is instagram.contact: Emails and phones a creator published.
+	Contact *InstagramContactService
 	// Embed is instagram.embed: Embed code for a post, reel or profile.
 	Embed *InstagramEmbedService
 	// Engagement is instagram.engagement: Engagement rate over an account's latest posts.
@@ -18461,6 +18717,68 @@ func (s *LinkedInCommentsService) List(ctx context.Context, params LinkedInComme
 func (s *LinkedInCommentsService) Iterate(ctx context.Context, params LinkedInCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
 	q := params.query()
 	return iterate[Comment](ctx, s.t, "/v1/linkedin/comments", q, pagePrice(q, 5, map[string]int{"analysis": 325}), guards, opts)
+}
+
+// LinkedInContactParams are the params of linkedin.contact (GET /v1/linkedin/contact).
+type LinkedInContactParams struct {
+	// Required. A LinkedIn account: linkedin.com/company/<name>, /school/<name>, /showcase/<name> (any tab) or
+	// /in/<name>, its name with that prefix (company/google, in/williamhgates) or domain/<website>. A bare name is a
+	// company's, or the school or showcase Page it redirects to. No numeric IDs: they need a login. At most 2048
+	// characters. Example: https://www.linkedin.com/company/37signals/
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p LinkedInContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting linkedin.contact with these params (set its optional members on the
+// result).
+func (p LinkedInContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "linkedin.contact", Params: params}
+}
+
+// LinkedInContactService is linkedin.contact: Emails and phones a company or member published.
+type LinkedInContactService struct{ t *transport }
+
+// Get fetches linkedin.contact: Emails and phones a company or member published.
+//
+// Returns the email addresses and phone numbers a LinkedIn company or member published, from a Page or profile
+// link. Each comes with the page it was found on, mostly the website the Page or profile lists, and whether its
+// domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *LinkedInContactService) Get(ctx context.Context, params LinkedInContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/linkedin/contact", params.query(), opts)
 }
 
 // LinkedInEmployeesParams are the params of linkedin.employees (GET /v1/linkedin/employees).
@@ -20773,7 +21091,8 @@ func (s *LinkedInTranscriptService) Get(ctx context.Context, params LinkedInTran
 // industry, size, headquarters and exact follower and employee counts, a member's headline, experience,
 // education, skills and the groups they joined. Posts and articles come with their text, media, exact reaction
 // and comment counts and top comments, and video posts with timed transcripts. Get an account's engagement rate
-// and posting cadence over its latest posts. Search companies, people and posts by keyword in a search engine's
+// and posting cadence over its latest posts, and the contact emails and phone numbers a company or member
+// publishes on the website its page lists. Search companies, people and posts by keyword in a search engine's
 // web results. Jobs come with their description, pay range, applicants, criteria and hiring team. LinkedIn Ad
 // Library: Ads from LinkedIn's public Ad Library in every format, searched by keyword, advertiser, company ID or
 // payer and filtered by country and dates. An ad by its link or ID comes in full with its advertiser, who paid,
@@ -20783,6 +21102,8 @@ type LinkedInService struct {
 	Ad *LinkedInAdService
 	// Comments is linkedin.comments: Comments and replies on a post or article.
 	Comments *LinkedInCommentsService
+	// Contact is linkedin.contact: Emails and phones a company or member published.
+	Contact *LinkedInContactService
 	// Employees is linkedin.employees: People who work at a company, with their headlines.
 	Employees *LinkedInEmployeesService
 	// Engagement is linkedin.engagement: Engagement rate, cadence and top posts.
@@ -20993,12 +21314,160 @@ func (s *LinktreeProfileService) Get(ctx context.Context, params LinktreeProfile
 	return get[Profile](ctx, s.t, "/v1/linktree/profile", params.query(), opts)
 }
 
+// LinktreeSearchProfilesFill is a value of linktree.search_profiles's fill param.
+type LinktreeSearchProfilesFill string
+
+// Values of LinktreeSearchProfilesFill.
+const (
+	LinktreeSearchProfilesFillTrue  LinktreeSearchProfilesFill = "true"
+	LinktreeSearchProfilesFillFalse LinktreeSearchProfilesFill = "false"
+)
+
+// LinktreeSearchProfilesParams are the params of linktree.search_profiles (GET /v1/linktree/search_profiles).
+type LinktreeSearchProfilesParams struct {
+	// Required. Words to find Linktree pages by: a name, a brand, a niche, or a trade and a city (real estate agent
+	// austin). Quotes keep a phrase, and a leading - drops a word. At most 200 characters. Example: coffee roaster
+	Query string
+	// true also fetches each result's full, current record from the platform into details (exact counts, its ID).
+	// Priced per result filled; one the platform no longer serves stays unfilled, uncharged, named in a partial_data
+	// warning. One of: true, false. Example: true
+	Fill *LinktreeSearchProfilesFill
+	// Favor this country's results; pages from elsewhere still appear. Without it, the US ranking. One of AR, AT,
+	// AU, BE, BR, CA, CH, CL, CN, DE, DK, ES, FI, FR, GB, GR, HK, ID, IN, IT, JP, KR, MX, MY, NL, NO, NZ, PH, PL,
+	// PT, RU, SA, SE, SG, TR, TW, US, ZA (case-insensitive). Example: BR
+	Country *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 50. Default: 50.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add a flat extra per page, image analyses per image, video analyses per video. Omit for none. This endpoint
+	// offers brand_mentions, criteria, entities, labels, language, near_duplicate_of, relevance, sentiment, topics.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
+}
+
+func (p LinktreeSearchProfilesParams) query() url.Values {
+	q := url.Values{}
+	q.Set("query", p.Query)
+	if p.Fill != nil {
+		q.Set("fill", string(*p.Fill))
+	}
+	if p.Country != nil {
+		q.Set("country", *p.Country)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
+	return q
+}
+
+// JobRequest is a job item requesting linktree.search_profiles with these params (set its optional members on
+// the result).
+func (p LinktreeSearchProfilesParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "linktree.search_profiles", Params: params}
+}
+
+// LinktreeSearchProfilesService is linktree.search_profiles: Pages by name, niche or place.
+type LinktreeSearchProfilesService struct{ t *transport }
+
+// List fetches one page of linktree.search_profiles: Pages by name, niche or place.
+//
+// Returns the Linktree pages a web search finds for your words, like a name, a niche or a trade and a city, with
+// each page's username, link and display name. Add fill=true for each page's current record (every link in
+// order, social icons, contact email, bio) in the same response.
+//
+// Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
+//
+// Lists up to 50 items per page (the search engine's ranking (most relevant first)); `page.next_cursor`
+// continues the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *LinktreeSearchProfilesService) List(ctx context.Context, params LinktreeSearchProfilesParams, opts ...Option) (*ListResponse[WebResult], error) {
+	return list[WebResult](ctx, s.t, "/v1/linktree/search_profiles", params.query(), opts)
+}
+
+// Iterate walks every page of linktree.search_profiles, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 51 with fill=true, 103
+// with analysis= (text; image and video analyses add per image or video) and is not fetched when it could take
+// the total over).
+//
+// Cost per page: 1 credit + 1 per result filled in (with fill=true). Failed requests and cache hits are free.
+func (s *LinktreeSearchProfilesService) Iterate(ctx context.Context, params LinktreeSearchProfilesParams, guards IterateOptions, opts ...Option) *Pager[WebResult] {
+	q := params.query()
+	return iterate[WebResult](ctx, s.t, "/v1/linktree/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
+}
+
 // LinktreeService groups the Linktree endpoints. Linktree profiles with every link on the page in order, each
 // with its type, group and thumbnail, plus the social icons and contact email. Each profile also has the bio,
-// avatar, verified badge, country and join date.
+// avatar, verified badge, country and join date. Find pages by name or keyword in a search engine's web results.
 type LinktreeService struct {
 	// Profile is linktree.profile: Every link on a page, with social icons and email.
 	Profile *LinktreeProfileService
+	// SearchProfiles is linktree.search_profiles: Pages by name, niche or place.
+	SearchProfiles *LinktreeSearchProfilesService
 }
 
 // PillarPageParams are the params of pillar.page (GET /v1/pillar/page).
@@ -21370,6 +21839,68 @@ func (s *PinterestBoardsService) List(ctx context.Context, params PinterestBoard
 // Cost per page: 1 credit. Failed requests and cache hits are free.
 func (s *PinterestBoardsService) Iterate(ctx context.Context, params PinterestBoardsParams, guards IterateOptions, opts ...Option) *Pager[Playlist] {
 	return iterate[Playlist](ctx, s.t, "/v1/pinterest/boards", params.query(), 1, guards, opts)
+}
+
+// PinterestContactParams are the params of pinterest.contact (GET /v1/pinterest/contact).
+type PinterestContactParams struct {
+	// Required. The Pinterest account: its username (any case, @ optional), a link to its profile or a tab of it
+	// (pinterest.com/<username>/, /<username>/_created/, /<username>/_saved/) on any country's site
+	// (uk.pinterest.com, pinterest.co.uk), or its numeric ID. At most 2048 characters. Example: sugarandcharm
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p PinterestContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting pinterest.contact with these params (set its optional members on the
+// result).
+func (p PinterestContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "pinterest.contact", Params: params}
+}
+
+// PinterestContactService is pinterest.contact: Emails and phones an account published.
+type PinterestContactService struct{ t *transport }
+
+// Get fetches pinterest.contact: Emails and phones an account published.
+//
+// Returns the email addresses and phone numbers a Pinterest account published, from a username or profile link.
+// Each comes with the page it was found on: the bio, the website Pinterest verified as theirs, its contact page,
+// or their linked Instagram account. Each address says whether its domain takes mail, and every page tried is
+// listed.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *PinterestContactService) Get(ctx context.Context, params PinterestContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/pinterest/contact", params.query(), opts)
 }
 
 // PinterestPinParams are the params of pinterest.pin (GET /v1/pinterest/pin).
@@ -22147,10 +22678,10 @@ func (s *PinterestWebPageService) Get(ctx context.Context, params PinterestWebPa
 
 // PinterestService groups the Pinterest endpoints. Pinterest pins (posts) with their pictures and videos, exact
 // saves, reactions and comments, the link each pin points to, its board and the account that first pinned it.
-// Profiles with exact follower, pin and board counts and monthly views. Send a pin's link, a pin.it short link
-// or its ID. Ideas pages are topics, with their related searches, refinements and search counts. Also how many
-// times any web page was saved to Pinterest, by its link, and Pinterest Trends: the top and rising searches by
-// country.
+// Profiles with exact follower, pin and board counts and monthly views, and the contact emails and phone numbers
+// an account publishes on its website and the pages it links. Send a pin's link, a pin.it short link or its ID.
+// Ideas pages are topics, with their related searches, refinements and search counts. Also how many times any
+// web page was saved to Pinterest, by its link, and Pinterest Trends: the top and rising searches by country.
 type PinterestService struct {
 	// Board is pinterest.board: Board with exact pins, followers and collaborators.
 	Board *PinterestBoardService
@@ -22158,6 +22689,8 @@ type PinterestService struct {
 	BoardPins *PinterestBoardPinsService
 	// Boards is pinterest.boards: Account's boards with pin counts, covers and links.
 	Boards *PinterestBoardsService
+	// Contact is pinterest.contact: Emails and phones an account published.
+	Contact *PinterestContactService
 	// Pin is pinterest.pin: Pin with saves, reactions, media and its link.
 	Pin *PinterestPinService
 	// Pins is pinterest.pins: Every pin an account saved or created, page by page.
@@ -22347,6 +22880,67 @@ func (s *RedditCommentsService) List(ctx context.Context, params RedditCommentsP
 func (s *RedditCommentsService) Iterate(ctx context.Context, params RedditCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
 	q := params.query()
 	return iterate[Comment](ctx, s.t, "/v1/reddit/comments", q, pagePrice(q, 1, map[string]int{"analysis": 321}), guards, opts)
+}
+
+// RedditContactParams are the params of reddit.contact (GET /v1/reddit/contact).
+type RedditContactParams struct {
+	// Required. A Reddit username, with or without u/, in any case (spez, u/spez), or a profile link with any tab on
+	// any reddit.com host: /user/<name>, /u/<name>, /u/<name>/s/<code>, /r/u_<name>. Not a t2_ ID or a subreddit. At
+	// most 2048 characters. Example: natassa_i
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p RedditContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting reddit.contact with these params (set its optional members on the result).
+func (p RedditContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "reddit.contact", Params: params}
+}
+
+// RedditContactService is reddit.contact: Emails and phones a Reddit user published.
+type RedditContactService struct{ t *transport }
+
+// Get fetches reddit.contact: Emails and phones a Reddit user published.
+//
+// Returns the email addresses and phone numbers a Reddit user published, from a username or profile link. Each
+// comes with the page it was found on, from their profile description, Social Links, link-in-bio page, own
+// website or other accounts, and whether its domain takes mail. Every page we tried is listed with what became
+// of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *RedditContactService) Get(ctx context.Context, params RedditContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/reddit/contact", params.query(), opts)
 }
 
 // RedditEngagementParams are the params of reddit.engagement (GET /v1/reddit/engagement).
@@ -23778,12 +24372,15 @@ func (s *RedditTranscriptService) Get(ctx context.Context, params RedditTranscri
 
 // RedditService groups the Reddit endpoints. Public Reddit posts with their upvotes, comment counts and media,
 // comment threads with their replies, and user profiles with karma and trophies. You also get subreddits with
-// their rules and weekly visitors, a user's posts and comments, engagement figures over their latest posts, and
-// transcripts of video posts. Search posts and comments by keyword, sitewide or in one subreddit, and find users
-// and subreddits by name or topic.
+// their rules and weekly visitors, a user's posts and comments, engagement figures over their latest posts,
+// transcripts of video posts, and the contact emails and phone numbers users publish in their profile and the
+// pages it links. Search posts and comments by keyword, sitewide or in one subreddit, and find users and
+// subreddits by name or topic.
 type RedditService struct {
 	// Comments is reddit.comments: Post comments and replies, in thread order.
 	Comments *RedditCommentsService
+	// Contact is reddit.contact: Emails and phones a Reddit user published.
+	Contact *RedditContactService
 	// Engagement is reddit.engagement: Upvotes per post, posting cadence and top posts.
 	Engagement *RedditEngagementService
 	// Post is reddit.post: Upvotes, comment count, media and flair.
@@ -24865,6 +25462,67 @@ func (s *SnapchatCommentsService) Iterate(ctx context.Context, params SnapchatCo
 	return iterate[Comment](ctx, s.t, "/v1/snapchat/comments", q, pagePrice(q, 1, map[string]int{"analysis": 43}), guards, opts)
 }
 
+// SnapchatContactParams are the params of snapchat.contact (GET /v1/snapchat/contact).
+type SnapchatContactParams struct {
+	// Required. An account: its username (mrbeast or @mrbeast) or its link (snapchat.com/@<name>, /add/<name>,
+	// /s/<name>, on any tab such as /spotlight or a saved Story's /highlight/<uuid>,
+	// app.snapchat.com/web/deeplink/snapcode?username=<name>). At most 2048 characters. Example: josh.kreuger
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p SnapchatContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting snapchat.contact with these params (set its optional members on the
+// result).
+func (p SnapchatContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "snapchat.contact", Params: params}
+}
+
+// SnapchatContactService is snapchat.contact: Emails and phones a creator published.
+type SnapchatContactService struct{ t *transport }
+
+// Get fetches snapchat.contact: Emails and phones a creator published.
+//
+// Returns the email addresses and phone numbers a Snapchat creator published, from a username or profile link.
+// Each comes with the page it was found on, from their public profile's bio, link-in-bio page, own website or
+// other accounts, and whether its domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *SnapchatContactService) Get(ctx context.Context, params SnapchatContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/snapchat/contact", params.query(), opts)
+}
+
 // SnapchatProfileParams are the params of snapchat.profile (GET /v1/snapchat/profile).
 type SnapchatProfileParams struct {
 	// Required. An account: its username (mrbeast or @mrbeast) or its link (snapchat.com/@<name>, /add/<name>,
@@ -25043,11 +25701,14 @@ func (s *SnapchatSpotlightService) Get(ctx context.Context, params SnapchatSpotl
 }
 
 // SnapchatService groups the Snapchat endpoints. Public Snapchat profiles with their subscriber count, public
-// Story and saved Stories. Spotlights with their video or image, exact views and likes and a transcript, plus
-// the comments and replies under them.
+// Story and saved Stories, and the contact emails and phone numbers creators publish in their bio and the pages
+// it links. Spotlights with their video or image, exact views and likes and a transcript, plus the comments and
+// replies under them.
 type SnapchatService struct {
 	// Comments is snapchat.comments: Spotlight comments and replies with like counts.
 	Comments *SnapchatCommentsService
+	// Contact is snapchat.contact: Emails and phones a creator published.
+	Contact *SnapchatContactService
 	// Profile is snapchat.profile: Subscribers, bio, Story and Spotlights.
 	Profile *SnapchatProfileService
 	// Spotlight is snapchat.spotlight: Video or image with exact views and likes.
@@ -25135,6 +25796,68 @@ type SoundCloudArtistService struct{ t *transport }
 // holds them, so nothing is invented for the others (Iterate: range over AllRaw).
 func (s *SoundCloudArtistService) Get(ctx context.Context, params SoundCloudArtistParams, opts ...Option) (*Response[Profile], error) {
 	return get[Profile](ctx, s.t, "/v1/soundcloud/artist", params.query(), opts)
+}
+
+// SoundCloudContactParams are the params of soundcloud.contact (GET /v1/soundcloud/contact).
+type SoundCloudContactParams struct {
+	// Required. An account: its name (forss or @forss, any case; @123 is a name, 123 an ID), its link
+	// (soundcloud.com/<name>, soundcloud.com/<name>/<tab>, also on m.soundcloud.com), api.soundcloud.com/users/<id>,
+	// a URN (soundcloud:users:<id>) or a numeric ID. Not a share link (on.soundcloud.com/<code>): send the link it
+	// opens. At most 2048 characters. Example: dariussyrossian
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p SoundCloudContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting soundcloud.contact with these params (set its optional members on the
+// result).
+func (p SoundCloudContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "soundcloud.contact", Params: params}
+}
+
+// SoundCloudContactService is soundcloud.contact: Booking emails and phones an artist published.
+type SoundCloudContactService struct{ t *transport }
+
+// Get fetches soundcloud.contact: Booking emails and phones an artist published.
+//
+// Returns the email addresses and phone numbers a SoundCloud artist published, from a name or profile link. Each
+// comes with the page it was found on, from their bio, the links on their profile, link-in-bio page, own website
+// or other accounts, and whether its domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *SoundCloudContactService) Get(ctx context.Context, params SoundCloudContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/soundcloud/contact", params.query(), opts)
 }
 
 // SoundCloudTrackParams are the params of soundcloud.track (GET /v1/soundcloud/track).
@@ -25374,10 +26097,13 @@ func (s *SoundCloudTracksService) Iterate(ctx context.Context, params SoundCloud
 
 // SoundCloudService groups the SoundCloud endpoints. SoundCloud tracks with exact play, like, repost, comment
 // and download counts, genre, tags, license, and the ISRC, label and UPC that labels fill in. Artists with their
-// bio, exact follower counts and the links they list, and every public track an artist has posted, newest first.
+// bio, exact follower counts and the links they list, the booking and contact emails and phone numbers artists
+// publish in their bio and the pages it links, and every public track an artist has posted, newest first.
 type SoundCloudService struct {
 	// Artist is soundcloud.artist: Exact followers, bio and social links.
 	Artist *SoundCloudArtistService
+	// Contact is soundcloud.contact: Booking emails and phones an artist published.
+	Contact *SoundCloudContactService
 	// Track is soundcloud.track: Exact plays, likes, reposts and ISRC.
 	Track *SoundCloudTrackService
 	// Tracks is soundcloud.tracks: Newest first, with exact plays and ISRC.
@@ -26972,6 +27698,68 @@ func (s *TelegramChannelPostsService) Iterate(ctx context.Context, params Telegr
 	return iterate[Post](ctx, s.t, "/v1/telegram/channel_posts", q, pagePrice(q, 1, map[string]int{"analysis": 36}), guards, opts)
 }
 
+// TelegramContactParams are the params of telegram.contact (GET /v1/telegram/contact).
+type TelegramContactParams struct {
+	// Required. A Telegram channel, group, user or bot: its username, with or without the @, in any case, or a link
+	// (t.me/<name>, t.me/s/<name>, t.me/boost/<name>, <name>.t.me; telegram.me and telegram.dog too). At most 2048
+	// characters. Example: breakingmash
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p TelegramContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting telegram.contact with these params (set its optional members on the
+// result).
+func (p TelegramContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "telegram.contact", Params: params}
+}
+
+// TelegramContactService is telegram.contact: Emails and phones a channel published.
+type TelegramContactService struct{ t *transport }
+
+// Get fetches telegram.contact: Emails and phones a channel published.
+//
+// Returns the email addresses and phone numbers a Telegram channel, group, user or bot published, from a
+// username or t.me link. Each comes with the page it was found on, from the description, the link-in-bio page,
+// website or other accounts it links, and whether its domain takes mail. Every page we tried is listed with what
+// became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *TelegramContactService) Get(ctx context.Context, params TelegramContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/telegram/contact", params.query(), opts)
+}
+
 // TelegramPostParams are the params of telegram.post (GET /v1/telegram/post).
 type TelegramPostParams struct {
 	// Required. A Telegram post link (t.me/<name>/<number>, t.me/s/<name>/<number>, a forum topic's
@@ -27228,7 +28016,8 @@ func (s *TelegramSearchChannelsService) Iterate(ctx context.Context, params Tele
 }
 
 // TelegramService groups the Telegram endpoints. Telegram channels, groups and bots with their subscriber or
-// member counts, bio, links and photo. Each channel's posts with their text, media, views and reactions, newest
+// member counts, bio, links and photo, and the contact emails and phone numbers a channel publishes in its
+// description and the pages it links. Each channel's posts with their text, media, views and reactions, newest
 // first, or one post by its t.me link. Find channels by topic or name in a search engine's web results, each
 // filled in with its live record on request.
 type TelegramService struct {
@@ -27236,6 +28025,8 @@ type TelegramService struct {
 	Channel *TelegramChannelService
 	// ChannelPosts is telegram.channel_posts: Full history with views and reactions.
 	ChannelPosts *TelegramChannelPostsService
+	// Contact is telegram.contact: Emails and phones a channel published.
+	Contact *TelegramContactService
 	// Post is telegram.post: Views, reactions, media and forwards.
 	Post *TelegramPostService
 	// SearchChannels is telegram.search_channels: Channels for any topic, niche or name.
@@ -27378,6 +28169,67 @@ func (s *ThreadsCommentsService) List(ctx context.Context, params ThreadsComment
 func (s *ThreadsCommentsService) Iterate(ctx context.Context, params ThreadsCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
 	q := params.query()
 	return iterate[Comment](ctx, s.t, "/v1/threads/comments", q, pagePrice(q, 1, map[string]int{"analysis": 81}), guards, opts)
+}
+
+// ThreadsContactParams are the params of threads.contact (GET /v1/threads/contact).
+type ThreadsContactParams struct {
+	// Required. A username or @username, a numeric account ID, or a profile link (threads.com/@<username> with
+	// /replies, /reposts or /media and any query; threads.net too). 5 or more digits are an account ID; @digits is a
+	// username. At most 2048 characters. Example: zuck
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p ThreadsContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting threads.contact with these params (set its optional members on the
+// result).
+func (p ThreadsContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "threads.contact", Params: params}
+}
+
+// ThreadsContactService is threads.contact: Emails and phones a creator published.
+type ThreadsContactService struct{ t *transport }
+
+// Get fetches threads.contact: Emails and phones a creator published.
+//
+// Returns the email addresses and phone numbers a Threads creator published, from a username or profile link.
+// Each comes with the page it was found on, from their bio, link-in-bio page, own website or other accounts, and
+// whether its domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *ThreadsContactService) Get(ctx context.Context, params ThreadsContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/threads/contact", params.query(), opts)
 }
 
 // ThreadsPostParams are the params of threads.post (GET /v1/threads/post).
@@ -27956,11 +28808,14 @@ func (s *ThreadsSearchProfilesService) Iterate(ctx context.Context, params Threa
 }
 
 // ThreadsService groups the Threads endpoints. Public Threads profiles with exact follower counts, and posts
-// with exact likes, replies, reposts, quotes and shares. Get the comments (replies) under a post and an
-// account's posts with their media. Search posts by keyword and accounts by name or username.
+// with exact likes, replies, reposts, quotes and shares. Get the comments (replies) under a post, an account's
+// posts with their media, and the contact emails and phone numbers creators publish in their bio and the pages
+// it links. Search posts by keyword and accounts by name or username.
 type ThreadsService struct {
 	// Comments is threads.comments: Replies to a public post, newest first.
 	Comments *ThreadsCommentsService
+	// Contact is threads.contact: Emails and phones a creator published.
+	Contact *ThreadsContactService
 	// Post is threads.post: Post or reply with exact likes and reposts.
 	Post *ThreadsPostService
 	// Posts is threads.posts: Pinned first, with exact likes, replies and reposts.
@@ -28351,6 +29206,66 @@ func (s *TikTokCommentsService) List(ctx context.Context, params TikTokCommentsP
 func (s *TikTokCommentsService) Iterate(ctx context.Context, params TikTokCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
 	q := params.query()
 	return iterate[Comment](ctx, s.t, "/v1/tiktok/comments", q, pagePrice(q, 1, map[string]int{"analysis": 81}), guards, opts)
+}
+
+// TikTokContactParams are the params of tiktok.contact (GET /v1/tiktok/contact).
+type TikTokContactParams struct {
+	// Required. A TikTok username, with or without the @, a profile link (tiktok.com/@<username>,
+	// tiktok.com/share/user/<id>), a numeric user ID or a secUid (MS4wLjABAAAA…). Not a vm.tiktok.com share link. At
+	// most 2048 characters. Example: mussbefitt
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p TikTokContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting tiktok.contact with these params (set its optional members on the result).
+func (p TikTokContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "tiktok.contact", Params: params}
+}
+
+// TikTokContactService is tiktok.contact: Emails and phones a creator published.
+type TikTokContactService struct{ t *transport }
+
+// Get fetches tiktok.contact: Emails and phones a creator published.
+//
+// Returns the email addresses and phone numbers a TikTok creator published, from a username or profile link.
+// Each comes with the page it was found on, from their bio, link-in-bio page, own website or other accounts, and
+// whether its domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *TikTokContactService) Get(ctx context.Context, params TikTokContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/tiktok/contact", params.query(), opts)
 }
 
 // TikTokDownloadParams are the params of tiktok.download (GET /v1/tiktok/download).
@@ -32438,13 +33353,14 @@ func (s *TikTokTrendingPostsService) Iterate(ctx context.Context, params TikTokT
 }
 
 // TikTokService groups the TikTok endpoints. Public TikTok profiles with exact follower counts, videos and photo
-// posts with their views and likes, comments and transcripts. You also get engagement rates, audience countries,
-// playlists, effects, LIVE rooms, watermark-free downloads and what's trending by country. Search videos,
-// hashtags and sounds by keyword, get the search box's suggestions for a partial query, and find accounts by
-// keyword, niche or place in a search engine's web results. TikTok Ad Library: Ads shown in Europe from TikTok's
-// public ad library, looked up by link or ID or searched by keyword or advertiser. Each ad has its advertiser
-// and who paid, text, media, landing page, days shown, reach, targeting and takedowns. Creative Center's Top Ads
-// board adds the best-performing ads by market, the US included.
+// posts with their views and likes, comments, transcripts, and the contact emails and phone numbers creators
+// publish in their bio and the pages it links. You also get engagement rates, audience countries, playlists,
+// effects, LIVE rooms, watermark-free downloads and what's trending by country. Search videos, hashtags and
+// sounds by keyword, get the search box's suggestions for a partial query, and find accounts by keyword, niche
+// or place in a search engine's web results. TikTok Ad Library: Ads shown in Europe from TikTok's public ad
+// library, looked up by link or ID or searched by keyword or advertiser. Each ad has its advertiser and who
+// paid, text, media, landing page, days shown, reach, targeting and takedowns. Creative Center's Top Ads board
+// adds the best-performing ads by market, the US included.
 type TikTokService struct {
 	// Ad is tiktok.ad: Targeting, reach by country and takedowns.
 	Ad *TikTokAdService
@@ -32454,6 +33370,8 @@ type TikTokService struct {
 	Comment *TikTokCommentService
 	// Comments is tiktok.comments: Top-level comments with exact like and reply counts.
 	Comments *TikTokCommentsService
+	// Contact is tiktok.contact: Emails and phones a creator published.
+	Contact *TikTokContactService
 	// Download is tiktok.download: Watermark-free video files and slideshow photos.
 	Download *TikTokDownloadService
 	// Effect is tiktok.effect: Effect or filter with exact post and view counts.
@@ -33229,6 +34147,67 @@ type TruthSocialService struct {
 	Profile *TruthSocialProfileService
 }
 
+// TwitchContactParams are the params of twitch.contact (GET /v1/twitch/contact).
+type TwitchContactParams struct {
+	// Required. A Twitch channel: its login, with or without the @ (ninja), twitch.tv/<login>, or its numeric ID
+	// (19571641). A bare number is read as the ID: write an all-digit login with its @ (@12345). At most 2048
+	// characters. Example: pokimane
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p TwitchContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting twitch.contact with these params (set its optional members on the result).
+func (p TwitchContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "twitch.contact", Params: params}
+}
+
+// TwitchContactService is twitch.contact: Emails and phones a streamer published.
+type TwitchContactService struct{ t *transport }
+
+// Get fetches twitch.contact: Emails and phones a streamer published.
+//
+// Returns the email addresses and phone numbers a Twitch streamer published, from a channel name or link. Each
+// comes with the page it was found on, from their bio, About panels, channel links, link-in-bio page, own
+// website or other accounts, and whether its domain takes mail. Every page we tried is listed with what became
+// of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *TwitchContactService) Get(ctx context.Context, params TwitchContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/twitch/contact", params.query(), opts)
+}
+
 // TwitchProfileParams are the params of twitch.profile (GET /v1/twitch/profile).
 type TwitchProfileParams struct {
 	// Required. A Twitch channel: its login, with or without the @ (ninja), twitch.tv/<login>, or its numeric ID
@@ -33299,8 +34278,8 @@ type TwitchProfileService struct{ t *transport }
 //
 // Returns a public Twitch channel from its login, link or numeric ID, with its bio, exact followers and whether
 // it is live now. A live channel adds its stream title, category, tags and viewer count. It also has the display
-// name, avatar, banner, listed links, Partner or Affiliate status, creation date, video count and latest
-// broadcast.
+// name, avatar, banner, listed links, About panels, Partner or Affiliate status, creation date, video count and
+// latest broadcast.
 //
 // Cost: 1 credit. Failed requests and cache hits are free.
 //
@@ -33782,9 +34761,12 @@ func (s *TwitchVideosService) Iterate(ctx context.Context, params TwitchVideosPa
 
 // TwitchService groups the Twitch endpoints. Public Twitch profiles with exact followers, links, Partner badge
 // and whether the channel is live, with its viewer count. Videos and clips come with exact views, category,
-// chapters and video files. You also get the streams a channel has scheduled and a clip's transcript from
+// chapters and video files, and you get the contact emails and phone numbers streamers publish in their bio and
+// the pages it links. You also get the streams a channel has scheduled and a clip's transcript from
 // speech-to-text.
 type TwitchService struct {
+	// Contact is twitch.contact: Emails and phones a streamer published.
+	Contact *TwitchContactService
 	// Profile is twitch.profile: Channel with exact followers and live status.
 	Profile *TwitchProfileService
 	// Schedule is twitch.schedule: Upcoming streams a channel has announced.
@@ -34145,6 +35127,67 @@ func (s *XCommunityPostsService) List(ctx context.Context, params XCommunityPost
 func (s *XCommunityPostsService) Iterate(ctx context.Context, params XCommunityPostsParams, guards IterateOptions, opts ...Option) *Pager[Post] {
 	q := params.query()
 	return iterate[Post](ctx, s.t, "/v1/x/community_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
+}
+
+// XContactParams are the params of x.contact (GET /v1/x/contact).
+type XContactParams struct {
+	// Required. An X account: a username (@ optional, any case), a user ID, or a profile link: x.com/<username> with
+	// any tab, twitter.com/<username>, mobile.twitter.com/<username>, x.com/i/user/<id>, x.com/intent/user or
+	// /intent/follow with ?screen_name=<name> or ?user_id=<id>. A number is a user ID unless no account has it; @123
+	// is a username. At most 2048 characters. Example: fitnessista
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p XContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting x.contact with these params (set its optional members on the result).
+func (p XContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "x.contact", Params: params}
+}
+
+// XContactService is x.contact: Emails and phones an account published.
+type XContactService struct{ t *transport }
+
+// Get fetches x.contact: Emails and phones an account published.
+//
+// Returns the email addresses and phone numbers an X (formerly Twitter) account published, from a username or
+// profile link. Each comes with the page it was found on, from the bio, website, link-in-bio page or other
+// accounts, and whether its domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *XContactService) Get(ctx context.Context, params XContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/x/contact", params.query(), opts)
 }
 
 // XEngagementParams are the params of x.engagement (GET /v1/x/engagement).
@@ -35695,10 +36738,11 @@ func (s *XTranscriptService) Get(ctx context.Context, params XTranscriptParams, 
 
 // XService groups the X endpoints. Public X (formerly Twitter) profiles with exact follower counts and
 // engagement rates, and posts with their full text, media and exact views, likes and reposts, transcripts of
-// their videos, and the top replies to a post as comments with the same counts. Communities come with their
-// rules, admin and exact member count, Lists with their owner and exact member and follower counts, Spaces with
-// their host, listeners and recording, and friendships say whether one account follows another and is followed
-// back. Find accounts, posts, Communities and hashtags by keyword in a search engine's web results.
+// their videos, the top replies to a post as comments with the same counts, and the contact emails and phone
+// numbers an account publishes in its bio and the pages it links. Communities come with their rules, admin and
+// exact member count, Lists with their owner and exact member and follower counts, Spaces with their host,
+// listeners and recording, and friendships say whether one account follows another and is followed back. Find
+// accounts, posts, Communities and hashtags by keyword in a search engine's web results.
 type XService struct {
 	// Comments is x.comments: Top replies to a post, with exact counts.
 	Comments *XCommentsService
@@ -35706,6 +36750,8 @@ type XService struct {
 	Community *XCommunityService
 	// CommunityPosts is x.community_posts: Top posts and media with exact counts.
 	CommunityPosts *XCommunityPostsService
+	// Contact is x.contact: Emails and phones an account published.
+	Contact *XContactService
 	// Engagement is x.engagement: Engagement rate, views per post and posting cadence.
 	Engagement *XEngagementService
 	// Friendship is x.friendship: Does one account follow another, and back.
@@ -36171,6 +37217,68 @@ func (s *YouTubeCommentsService) List(ctx context.Context, params YouTubeComment
 func (s *YouTubeCommentsService) Iterate(ctx context.Context, params YouTubeCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
 	q := params.query()
 	return iterate[Comment](ctx, s.t, "/v1/youtube/comments", q, pagePrice(q, 1, map[string]int{"analysis": 33}), guards, opts)
+}
+
+// YouTubeContactParams are the params of youtube.contact (GET /v1/youtube/contact).
+type YouTubeContactParams struct {
+	// Required. A YouTube channel: a handle (NASA, @NASA, any case), a channel link on any tab
+	// (youtube.com/@NASA/about, /channel/UC…, legacy /c/<name>, /user/<name>, /<name>; m. and music. hosts), a UC…
+	// channel ID, or c/<name>, user/<name>, vanity/<name>. A bare string is a handle, even one shaped like a video
+	// ID. At most 2048 characters. Example: @NASA
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p YouTubeContactParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.contact with these params (set its optional members on the
+// result).
+func (p YouTubeContactParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.contact", Params: params}
+}
+
+// YouTubeContactService is youtube.contact: Emails and phones a creator published.
+type YouTubeContactService struct{ t *transport }
+
+// Get fetches youtube.contact: Emails and phones a creator published.
+//
+// Returns the email addresses and phone numbers a YouTube creator published, from a channel handle, link or ID.
+// Each comes with the page it was found on, from the channel's description, its link-in-bio page, own website or
+// other accounts, and whether its domain takes mail. Every page we tried is listed with what became of it.
+//
+// Cost: 1 credit + 9 per answer with an email or phone number. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubeContactService) Get(ctx context.Context, params YouTubeContactParams, opts ...Option) (*Response[Contact], error) {
+	return get[Contact](ctx, s.t, "/v1/youtube/contact", params.query(), opts)
 }
 
 // YouTubeDownloadParams are the params of youtube.download (GET /v1/youtube/download).
@@ -38529,7 +39637,8 @@ func (s *YouTubeTrendingPostsService) Iterate(ctx context.Context, params YouTub
 // posts: any video, short or live stream with exact view, like and comment counts, or a channel's uploads,
 // newest or most popular first. Get a video's timed transcript, from its captions or its audio, its comments a
 // page at a time, and downloads of its files. Engagement adds a channel's views per upload, median views and
-// posting cadence. Read any public playlist or podcast with its owner, video count and exact views. Search
+// posting cadence, and contact finds the emails and phone numbers a creator publishes in their description and
+// the pages it links. Read any public playlist or podcast with its owner, video count and exact views. Search
 // YouTube by keyword for videos, shorts and live streams, or for channels, and get the suggestions its search
 // box shows for a query.
 type YouTubeService struct {
@@ -38537,6 +39646,8 @@ type YouTubeService struct {
 	ChannelPosts *YouTubeChannelPostsService
 	// Comments is youtube.comments: Newest or top first, with likes and reply counts.
 	Comments *YouTubeCommentsService
+	// Contact is youtube.contact: Emails and phones a creator published.
+	Contact *YouTubeContactService
 	// Download is youtube.download: MP4 and audio files of shorts and videos.
 	Download *YouTubeDownloadService
 	// Engagement is youtube.engagement: Views per upload, cadence and outlier videos.

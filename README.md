@@ -7,7 +7,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.700.66). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.718.66). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
 
 Every account starts with 100 free credits: [create an account](https://socialtap.dev/signup/?ref=gh-socialtap-go).
 
@@ -141,6 +141,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `applemusic.track` | `client.AppleMusic.Track.Get()` | 1 credit |
 | `applepodcasts.transcript` | `client.ApplePodcasts.Transcript.Get()` | 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
 | `bluesky.comments` | `client.Bluesky.Comments.List()` | 1 credit |
+| `bluesky.contact` | `client.Bluesky.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `bluesky.post` | `client.Bluesky.Post.Get()` | 1 credit |
 | `bluesky.posts` | `client.Bluesky.Posts.List()` | 1 credit |
 | `bluesky.profile` | `client.Bluesky.Profile.Get()` | 1 credit |
@@ -158,6 +159,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `facebook.ads` | `client.Facebook.Ads.List()` | 1 credit |
 | `facebook.advertiser` | `client.Facebook.Advertiser.Get()` | 1 credit |
 | `facebook.comments` | `client.Facebook.Comments.List()` | 1 credit |
+| `facebook.contact` | `client.Facebook.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `facebook.engagement` | `client.Facebook.Engagement.Get()` | 1 credit |
 | `facebook.event` | `client.Facebook.Event.Get()` | 1 credit |
 | `facebook.events` | `client.Facebook.Events.List()` | 1 credit |
@@ -191,6 +193,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `fandom.wiki_posts` | `client.Fandom.WikiPosts.List()` | 1 credit |
 | `fandom.wiki_recent_posts` | `client.Fandom.WikiRecentPosts.List()` | 1 credit |
 | `github.activity` | `client.GitHub.Activity.List()` | 1 credit |
+| `github.contact` | `client.GitHub.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `github.contributions` | `client.GitHub.Contributions.Get()` | 1 credit |
 | `github.followers` | `client.GitHub.Followers.List()` | 1 credit |
 | `github.following` | `client.GitHub.Following.List()` | 1 credit |
@@ -237,6 +240,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `hackernews.whoishiring_jobs` | `client.HackerNews.WhoishiringJobs.List()` | 1 credit |
 | `instagram.comment` | `client.Instagram.Comment.Get()` | 1 credit |
 | `instagram.comments` | `client.Instagram.Comments.List()` | 1 credit |
+| `instagram.contact` | `client.Instagram.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `instagram.embed` | `client.Instagram.Embed.Get()` | 1 credit |
 | `instagram.engagement` | `client.Instagram.Engagement.Get()` | 1 credit |
 | `instagram.hashtag` | `client.Instagram.Hashtag.Get()` | 1 credit |
@@ -273,6 +277,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `linkbio.profile` | `client.LnkBio.Profile.Get()` | 1 credit |
 | `linkedin.ad` | `client.LinkedIn.Ad.Get()` | 1 credit |
 | `linkedin.comments` | `client.LinkedIn.Comments.List()` | 1 credit (public page) or 5 credits (data partner) |
+| `linkedin.contact` | `client.LinkedIn.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `linkedin.employees` | `client.LinkedIn.Employees.List()` | 5 credits |
 | `linkedin.engagement` | `client.LinkedIn.Engagement.Get()` | 1 credit (public page) or 15 credits (data partner) |
 | `linkedin.following` | `client.LinkedIn.Following.List()` | 5 credits |
@@ -294,10 +299,12 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `linkedin.transcript` | `client.LinkedIn.Transcript.Get()` | 1 credit (captions) or 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
 | `linkme.profile` | `client.Linkme.Profile.Get()` | 1 credit |
 | `linktree.profile` | `client.Linktree.Profile.Get()` | 1 credit |
+| `linktree.search_profiles` | `client.Linktree.SearchProfiles.List()` | 1 credit + 1 per result filled in (with fill=true) |
 | `pillar.page` | `client.Pillar.Page.Get()` | 1 credit |
 | `pinterest.board` | `client.Pinterest.Board.Get()` | 1 credit |
 | `pinterest.board_pins` | `client.Pinterest.BoardPins.List()` | 1 credit |
 | `pinterest.boards` | `client.Pinterest.Boards.List()` | 1 credit |
+| `pinterest.contact` | `client.Pinterest.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `pinterest.pin` | `client.Pinterest.Pin.Get()` | 1 credit |
 | `pinterest.pins` | `client.Pinterest.Pins.List()` | 1 credit |
 | `pinterest.profile` | `client.Pinterest.Profile.Get()` | 1 credit |
@@ -306,6 +313,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `pinterest.topic` | `client.Pinterest.Topic.Get()` | 1 credit |
 | `pinterest.web_page` | `client.Pinterest.WebPage.Get()` | 1 credit |
 | `reddit.comments` | `client.Reddit.Comments.List()` | 1 credit |
+| `reddit.contact` | `client.Reddit.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `reddit.engagement` | `client.Reddit.Engagement.Get()` | 1 credit |
 | `reddit.post` | `client.Reddit.Post.Get()` | 1 credit |
 | `reddit.posts` | `client.Reddit.Posts.List()` | 1 credit |
@@ -326,9 +334,11 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `rumble.search_posts` | `client.Rumble.SearchPosts.List()` | 1 credit |
 | `rumble.transcript` | `client.Rumble.Transcript.Get()` | 1 credit (captions) or 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
 | `snapchat.comments` | `client.Snapchat.Comments.List()` | 1 credit |
+| `snapchat.contact` | `client.Snapchat.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `snapchat.profile` | `client.Snapchat.Profile.Get()` | 1 credit |
 | `snapchat.spotlight` | `client.Snapchat.Spotlight.Get()` | 1 credit |
 | `soundcloud.artist` | `client.SoundCloud.Artist.Get()` | 1 credit |
+| `soundcloud.contact` | `client.SoundCloud.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `soundcloud.track` | `client.SoundCloud.Track.Get()` | 1 credit |
 | `soundcloud.tracks` | `client.SoundCloud.Tracks.List()` | 1 credit |
 | `spotify.album` | `client.Spotify.Album.Get()` | 1 credit |
@@ -346,9 +356,11 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `spotify.transcript` | `client.Spotify.Transcript.Get()` | 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
 | `telegram.channel` | `client.Telegram.Channel.Get()` | 1 credit |
 | `telegram.channel_posts` | `client.Telegram.ChannelPosts.List()` | 1 credit |
+| `telegram.contact` | `client.Telegram.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `telegram.post` | `client.Telegram.Post.Get()` | 1 credit |
 | `telegram.search_channels` | `client.Telegram.SearchChannels.List()` | 1 credit + 1 per result filled in (with fill=true) |
 | `threads.comments` | `client.Threads.Comments.List()` | 1 credit |
+| `threads.contact` | `client.Threads.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `threads.post` | `client.Threads.Post.Get()` | 1 credit |
 | `threads.posts` | `client.Threads.Posts.List()` | 1 credit |
 | `threads.profile` | `client.Threads.Profile.Get()` | 1 credit |
@@ -358,6 +370,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `tiktok.audience` | `client.TikTok.Audience.Get()` | 5 credits |
 | `tiktok.comment` | `client.TikTok.Comment.Get()` | 1 credit |
 | `tiktok.comments` | `client.TikTok.Comments.List()` | 1 credit |
+| `tiktok.contact` | `client.TikTok.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `tiktok.download` | `client.TikTok.Download.Get()` | 1 credit |
 | `tiktok.effect` | `client.TikTok.Effect.Get()` | 1 credit |
 | `tiktok.effect_posts` | `client.TikTok.EffectPosts.List()` | 1 credit |
@@ -398,6 +411,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `truthsocial.post` | `client.TruthSocial.Post.Get()` | 1 credit |
 | `truthsocial.posts` | `client.TruthSocial.Posts.List()` | 1 credit |
 | `truthsocial.profile` | `client.TruthSocial.Profile.Get()` | 1 credit |
+| `twitch.contact` | `client.Twitch.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `twitch.profile` | `client.Twitch.Profile.Get()` | 1 credit |
 | `twitch.schedule` | `client.Twitch.Schedule.List()` | 1 credit |
 | `twitch.transcript` | `client.Twitch.Transcript.Get()` | 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
@@ -406,6 +420,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `x.comments` | `client.X.Comments.List()` | 1 credit |
 | `x.community` | `client.X.Community.Get()` | 1 credit |
 | `x.community_posts` | `client.X.CommunityPosts.List()` | 1 credit |
+| `x.contact` | `client.X.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `x.engagement` | `client.X.Engagement.Get()` | 1 credit |
 | `x.friendship` | `client.X.Friendship.Get()` | 1 credit |
 | `x.list` | `client.X.List.Get()` | 1 credit |
@@ -423,6 +438,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `yelp.search_businesses` | `client.Yelp.SearchBusinesses.List()` | 1 credit |
 | `youtube.channel_posts` | `client.YouTube.ChannelPosts.List()` | 1 credit |
 | `youtube.comments` | `client.YouTube.Comments.List()` | 1 credit |
+| `youtube.contact` | `client.YouTube.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `youtube.download` | `client.YouTube.Download.Get()` | 1 credit |
 | `youtube.engagement` | `client.YouTube.Engagement.Get()` | 1 credit |
 | `youtube.hashtag_posts` | `client.YouTube.HashtagPosts.List()` | 1 credit |
@@ -651,6 +667,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `get_profile` | Profile by handle |
 | `list_comments` | Comments of a post |
 | `get_transcript` | Transcript by link |
+| `get_contact` | Contact by handle |
 | `get_engagement` | Engagement by handle |
 | `get_playlist` | Playlist by link |
 | `search` | Search by query |
