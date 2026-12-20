@@ -17125,7 +17125,7 @@ func (s *InstagramSimilarProfilesService) Iterate(ctx context.Context, params In
 type InstagramSoundParams struct {
 	// Required. An Instagram audio link (instagram.com/reels/audio/<id>/) or its numeric ID: a song's audio cluster
 	// or asset ID, or an original audio's ID. At most 2048 characters. Example:
-	// https://www.instagram.com/reels/audio/822282777968975/
+	// https://www.instagram.com/reels/audio/1584203999231664/
 	URL string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -17187,7 +17187,7 @@ func (s *InstagramSoundService) Get(ctx context.Context, params InstagramSoundPa
 type InstagramSoundPostsParams struct {
 	// Required. An Instagram audio link (instagram.com/reels/audio/<id>/) or its numeric ID: a song's audio cluster
 	// or asset ID, or an original audio's ID. At most 2048 characters. Example:
-	// https://www.instagram.com/reels/audio/822282777968975/
+	// https://www.instagram.com/reels/audio/1584203999231664/
 	URL string
 	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
 	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
