@@ -585,7 +585,7 @@ func TestEventTypedData(t *testing.T) {
 func TestRouteAccountGet(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"api_key\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"available\":1,\"balance\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"email\":\"x\",\"free_credits_skipped\":\"disposable_address\",\"id\":\"x\",\"keep_response_bodies\":true,\"low_balance_threshold\":1,\"max_rps\":1,\"monitor_min_interval_s\":1,\"object\":\"account\",\"plan\":\"x\",\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"api_key\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"max_credits\":1,\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"available\":1,\"balance\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"email\":\"x\",\"free_credits_skipped\":\"disposable_address\",\"id\":\"x\",\"keep_response_bodies\":true,\"low_balance_threshold\":1,\"max_rps\":1,\"monitor_min_interval_s\":1,\"object\":\"account\",\"plan\":\"x\",\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -617,7 +617,7 @@ func TestRouteAccountGet(t *testing.T) {
 func TestRouteAccountUpdate(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"api_key\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"available\":1,\"balance\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"email\":\"x\",\"free_credits_skipped\":\"disposable_address\",\"id\":\"x\",\"keep_response_bodies\":true,\"low_balance_threshold\":1,\"max_rps\":1,\"monitor_min_interval_s\":1,\"object\":\"account\",\"plan\":\"x\",\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"api_key\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"max_credits\":1,\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"available\":1,\"balance\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"email\":\"x\",\"free_credits_skipped\":\"disposable_address\",\"id\":\"x\",\"keep_response_bodies\":true,\"low_balance_threshold\":1,\"max_rps\":1,\"monitor_min_interval_s\":1,\"object\":\"account\",\"plan\":\"x\",\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1209,7 +1209,7 @@ func TestRouteRequestsGetResponse(t *testing.T) {
 func TestRouteAPIKeysCreate(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"secret\":\"x\",\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"max_credits\":1,\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"secret\":\"x\",\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1217,7 +1217,7 @@ func TestRouteAPIKeysCreate(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.reply(mockReply{status: 201, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
-	res, err := c.APIKeys.Create(ctx, APIKeysCreateParams{Name: Value("x"), Mode: Value("live"), Scopes: Value([]string{"endpoints"}), SpendLimit: Value(SpendLimit{Amount: int64(1), Interval: "day"}), ConfirmAbove: Value(1), ExpiresAt: Value("2030-01-01T00:00:00Z"), IPAllowlist: Value([]string{"x"})})
+	res, err := c.APIKeys.Create(ctx, APIKeysCreateParams{Name: Value("x"), Mode: Value("live"), Scopes: Value([]string{"endpoints"}), SpendLimit: Value(SpendLimit{Amount: int64(1), Interval: "day"}), ConfirmAbove: Value(1), MaxCredits: Value(1), ExpiresAt: Value("2030-01-01T00:00:00Z"), IPAllowlist: Value([]string{"x"})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1233,13 +1233,13 @@ func TestRouteAPIKeysCreate(t *testing.T) {
 	if k := reqs[0].Header.Get(headerIdempotencyKey); len(k) != 36 {
 		t.Errorf("idempotency key %q", k)
 	}
-	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"confirm_above\":1,\"expires_at\":\"2030-01-01T00:00:00Z\",\"ip_allowlist\":[\"x\"],\"mode\":\"live\",\"name\":\"x\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\"}}")
+	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"confirm_above\":1,\"expires_at\":\"2030-01-01T00:00:00Z\",\"ip_allowlist\":[\"x\"],\"max_credits\":1,\"mode\":\"live\",\"name\":\"x\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\"}}")
 }
 
 func TestRouteAPIKeysList(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":[{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":\"end\",\"filtered_count\":1,\"has_more\":false,\"next_cursor\":null,\"next_cursor_expires_at\":null}}"
+	reply := "{\"data\":[{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"max_credits\":1,\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":\"end\",\"filtered_count\":1,\"has_more\":false,\"next_cursor\":null,\"next_cursor_expires_at\":null}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1274,7 +1274,7 @@ func TestRouteAPIKeysList(t *testing.T) {
 		t.Errorf("body: %s", reqs[0].Body)
 	}
 
-	more := "{\"data\":[{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":null,\"filtered_count\":1,\"has_more\":true,\"next_cursor\":\"c1.next\",\"next_cursor_expires_at\":\"2030-01-01T00:00:00Z\"}}"
+	more := "{\"data\":[{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"max_credits\":1,\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"}],\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]},\"page\":{\"end_reason\":null,\"filtered_count\":1,\"has_more\":true,\"next_cursor\":\"c1.next\",\"next_cursor_expires_at\":\"2030-01-01T00:00:00Z\"}}"
 	m.reply(mockReply{text: more}, mockReply{text: reply})
 	pager := c.APIKeys.Iterate(ctx, APIKeysListParams{Limit: Ptr(1), Cursor: Ptr("x")}, IterateOptions{})
 	n := 0
@@ -1295,7 +1295,7 @@ func TestRouteAPIKeysList(t *testing.T) {
 func TestRouteAPIKeysGet(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"max_credits\":1,\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1327,7 +1327,7 @@ func TestRouteAPIKeysGet(t *testing.T) {
 func TestRouteAPIKeysUpdate(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"max_credits\":1,\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1335,7 +1335,7 @@ func TestRouteAPIKeysUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
-	res, err := c.APIKeys.Update(ctx, "id 1", APIKeysUpdateParams{Name: Value("x"), Scopes: Value([]string{"endpoints"}), SpendLimit: Value(SpendLimit{Amount: int64(1), Interval: "day"}), ConfirmAbove: Value(1), ExpiresAt: Value("2030-01-01T00:00:00Z"), IPAllowlist: Value([]string{"x"})})
+	res, err := c.APIKeys.Update(ctx, "id 1", APIKeysUpdateParams{Name: Value("x"), Scopes: Value([]string{"endpoints"}), SpendLimit: Value(SpendLimit{Amount: int64(1), Interval: "day"}), ConfirmAbove: Value(1), MaxCredits: Value(1), ExpiresAt: Value("2030-01-01T00:00:00Z"), IPAllowlist: Value([]string{"x"})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1351,13 +1351,13 @@ func TestRouteAPIKeysUpdate(t *testing.T) {
 	if k := reqs[0].Header.Get(headerIdempotencyKey); k != "" {
 		t.Errorf("idempotency key %q", k)
 	}
-	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"confirm_above\":1,\"expires_at\":\"2030-01-01T00:00:00Z\",\"ip_allowlist\":[\"x\"],\"name\":\"x\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\"}}")
+	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"confirm_above\":1,\"expires_at\":\"2030-01-01T00:00:00Z\",\"ip_allowlist\":[\"x\"],\"max_credits\":1,\"name\":\"x\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\"}}")
 }
 
 func TestRouteAPIKeysRotateSecret(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"secret\":\"x\",\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"max_credits\":1,\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"secret\":\"x\",\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}
@@ -1387,7 +1387,7 @@ func TestRouteAPIKeysRotateSecret(t *testing.T) {
 func TestRouteAPIKeysRevoke(t *testing.T) {
 	c, m := exampleClient(t)
 	ctx := context.Background()
-	reply := "{\"data\":{\"also_revoked\":[{\"id\":\"x\",\"name\":\"x\",\"prefix\":\"x\",\"scopes\":[\"endpoints\"]}],\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"left_standing\":[{\"id\":\"x\",\"name\":\"x\",\"prefix\":\"x\",\"scopes\":[\"endpoints\"]}],\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
+	reply := "{\"data\":{\"also_revoked\":[{\"id\":\"x\",\"name\":\"x\",\"prefix\":\"x\",\"scopes\":[\"endpoints\"]}],\"confirm_above\":1,\"created_at\":\"2030-01-01T00:00:00Z\",\"created_by_key\":\"x\",\"created_by_user\":\"x\",\"dashboard\":true,\"expires_at\":\"2030-01-01T00:00:00Z\",\"id\":\"x\",\"ip_allowlist\":[\"x\"],\"last_used_at\":\"2030-01-01T00:00:00Z\",\"left_standing\":[{\"id\":\"x\",\"name\":\"x\",\"prefix\":\"x\",\"scopes\":[\"endpoints\"]}],\"max_credits\":1,\"name\":\"x\",\"object\":\"api_key\",\"prefix\":\"x\",\"previous_secret_expires_at\":\"2030-01-01T00:00:00Z\",\"revoked_at\":\"2030-01-01T00:00:00Z\",\"scopes\":[\"endpoints\"],\"spend_limit\":{\"amount\":1,\"interval\":\"day\",\"resets_at\":\"2030-01-01T00:00:00Z\",\"used\":1},\"status\":\"active\"},\"meta\":{\"client_request_id\":\"x\",\"credits_charged\":1,\"credits_remaining\":1,\"request_id\":\"x\",\"warnings\":[{\"code\":\"x\",\"doc_url\":\"x\",\"fields\":[\"x\"],\"message\":\"x\"}]}}"
 	var env struct {
 		Data, Meta, Page json.RawMessage
 	}

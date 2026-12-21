@@ -40341,6 +40341,10 @@ type APIKeysCreateParams struct {
 	// person to confirm first, or stops free in a client that can't ask unless the call sets max_credits. Default:
 	// the creating key's (none from the dashboard); a key with one can't set it higher or remove it.
 	ConfirmAbove Optional[int]
+	// Optional (left out unless set: Value or Null). Credits: the most one request made with the key may be charged;
+	// a request that would cost more stops, free. Default: the creating key's (none from the dashboard); a key with
+	// one can't set it higher or remove it.
+	MaxCredits Optional[int]
 	// Optional (left out unless set: Value or Null). RFC 3339, in the future. Default: never; made with an API key,
 	// that key's expiry (never later). Format: date-time.
 	ExpiresAt Optional[string]
@@ -40356,6 +40360,7 @@ func (p APIKeysCreateParams) body() map[string]any {
 	p.Scopes.put(body, "scopes")
 	p.SpendLimit.put(body, "spend_limit")
 	p.ConfirmAbove.put(body, "confirm_above")
+	p.MaxCredits.put(body, "max_credits")
 	p.ExpiresAt.put(body, "expires_at")
 	p.IPAllowlist.put(body, "ip_allowlist")
 	return body
@@ -40392,6 +40397,9 @@ type APIKeysUpdateParams struct {
 	// Optional (left out unless set: Value or Null). New confirmation threshold in credits; null removes it. A key
 	// with one of its own can't set it higher or remove it.
 	ConfirmAbove Optional[int]
+	// Optional (left out unless set: Value or Null). New most one request with the key may be charged, in credits;
+	// null removes it. A key with one of its own can't set it higher or remove it.
+	MaxCredits Optional[int]
 	// Optional (left out unless set: Value or Null). New expiry (RFC 3339, in the future); null: never expires.
 	// Format: date-time.
 	ExpiresAt Optional[string]
@@ -40405,6 +40413,7 @@ func (p APIKeysUpdateParams) body() map[string]any {
 	p.Scopes.put(body, "scopes")
 	p.SpendLimit.put(body, "spend_limit")
 	p.ConfirmAbove.put(body, "confirm_above")
+	p.MaxCredits.put(body, "max_credits")
 	p.ExpiresAt.put(body, "expires_at")
 	p.IPAllowlist.put(body, "ip_allowlist")
 	return body
@@ -40428,9 +40437,10 @@ type APIKeysService struct{ t *transport }
 
 // Create calls api_keys.create: Create an API key.
 //
-// Creates an API key with the scopes, spend limit, expiry and IP allowlist you give; its secret is in this
-// answer only. A key creates only keys within its own scopes and limits, and never an admin key without a spend
-// limit, expiry or allowlist: only the dashboard makes those. An account has a cap on keys not revoked.
+// Creates an API key with the scopes, spend limit, most credits per request, expiry and IP allowlist you give;
+// its secret is in this answer only. A key creates only keys within its own scopes and limits, and never an
+// admin key without a spend limit, expiry or allowlist: only the dashboard makes those. An account has a cap on
+// keys not revoked.
 //
 // Free; needs an API key with the `admin` scope (POST /v1/api_keys).
 //
@@ -40468,8 +40478,8 @@ func (s *APIKeysService) Get(ctx context.Context, id string, opts ...Option) (*R
 
 // Update calls api_keys.update: Update an API key.
 //
-// Changes a key's name, scopes, spend limit, expiry or IP allowlist; fields left out keep their value. Changes
-// reach every server within a minute.
+// Changes a key's name, scopes, spend limit, most credits per request, expiry or IP allowlist; fields left out
+// keep their value. Changes reach every server within a minute.
 //
 // Free; needs an API key with the `admin` scope (PATCH /v1/api_keys/{id}).
 func (s *APIKeysService) Update(ctx context.Context, id string, params APIKeysUpdateParams, opts ...Option) (*RouteResponse[APIKey], error) {

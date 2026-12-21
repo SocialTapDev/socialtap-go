@@ -9416,6 +9416,10 @@ type APIKey struct {
 	// Credits: an MCP call that could cost more than this asks the person to confirm first in a client that can ask
 	// (MCP elicitation), and in one that can't stops free unless the call sets max_credits. Null: none asks.
 	ConfirmAbove *int64 `json:"confirm_above"`
+	// Credits: the most one request made with the key may be charged, on every route (endpoints, jobs, MCP). A
+	// request's own max_credits can only lower it. A request that would cost more stops before that work, free, with
+	// insufficient_credits (reason key_max_credits). Null: no cap.
+	MaxCredits *int64 `json:"max_credits"`
 	// When the key stops working, RFC 3339 UTC; null when it never expires. Format: date-time.
 	ExpiresAt *string `json:"expires_at"`
 	// IP addresses or CIDR ranges (IPv4 or IPv6) the key works from; [] = any.
@@ -9931,6 +9935,10 @@ type APIKeyCreated struct {
 	// Credits: an MCP call that could cost more than this asks the person to confirm first in a client that can ask
 	// (MCP elicitation), and in one that can't stops free unless the call sets max_credits. Null: none asks.
 	ConfirmAbove *int64 `json:"confirm_above"`
+	// Credits: the most one request made with the key may be charged, on every route (endpoints, jobs, MCP). A
+	// request's own max_credits can only lower it. A request that would cost more stops before that work, free, with
+	// insufficient_credits (reason key_max_credits). Null: no cap.
+	MaxCredits *int64 `json:"max_credits"`
 	// When the key stops working, RFC 3339 UTC; null when it never expires. Format: date-time.
 	ExpiresAt *string `json:"expires_at"`
 	// IP addresses or CIDR ranges (IPv4 or IPv6) the key works from; [] = any.
@@ -9989,6 +9997,10 @@ type APIKeyRevoked struct {
 	// Credits: an MCP call that could cost more than this asks the person to confirm first in a client that can ask
 	// (MCP elicitation), and in one that can't stops free unless the call sets max_credits. Null: none asks.
 	ConfirmAbove *int64 `json:"confirm_above"`
+	// Credits: the most one request made with the key may be charged, on every route (endpoints, jobs, MCP). A
+	// request's own max_credits can only lower it. A request that would cost more stops before that work, free, with
+	// insufficient_credits (reason key_max_credits). Null: no cap.
+	MaxCredits *int64 `json:"max_credits"`
 	// When the key stops working, RFC 3339 UTC; null when it never expires. Format: date-time.
 	ExpiresAt *string `json:"expires_at"`
 	// IP addresses or CIDR ranges (IPv4 or IPv6) the key works from; [] = any.
