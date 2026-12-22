@@ -926,7 +926,7 @@ func TestRouteBillingPurchaseLinkCreate(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.reply(mockReply{status: 200, text: reply, header: map[string]string{headerIdempotentReplayed: "true"}})
-	res, err := c.Billing.PurchaseLink.Create(ctx, BillingPurchaseLinkCreateParams{Pack: Value("x"), Plan: Value("x")})
+	res, err := c.Billing.PurchaseLink.Create(ctx, BillingPurchaseLinkCreateParams{Pack: Value("x"), Plan: Value("x"), Credits: Value(1)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -942,7 +942,7 @@ func TestRouteBillingPurchaseLinkCreate(t *testing.T) {
 	if k := reqs[0].Header.Get(headerIdempotencyKey); len(k) != 36 {
 		t.Errorf("idempotency key %q", k)
 	}
-	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"pack\":\"x\",\"plan\":\"x\"}")
+	sameJSON(t, json.RawMessage(reqs[0].Body), "{\"credits\":1,\"pack\":\"x\",\"plan\":\"x\"}")
 }
 
 func TestRouteBillingAutoTopupGet(t *testing.T) {

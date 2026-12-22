@@ -9687,7 +9687,8 @@ type PurchaseLink struct {
 	Object string `json:"object"`
 	// Give it to the person who pays: it opens in their browser, and they pay on Stripe's checkout.
 	URL string `json:"url"`
-	// The pack the page opens with selected; null when none was named.
+	// The pack the page opens with selected: the one named, or the one that covers credits. Null when neither was
+	// sent.
 	Pack *string `json:"pack"`
 	// The plan the page opens with selected; null when none was named.
 	Plan *string `json:"plan"`

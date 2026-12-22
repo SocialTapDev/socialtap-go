@@ -40121,12 +40121,16 @@ type BillingPurchaseLinkCreateParams struct {
 	// Optional (left out unless set: Value or Null). A monthly plan's ID (catalog plans) to select on the page, for
 	// work that repeats every month. Not with pack.
 	Plan Optional[string]
+	// Optional (left out unless set: Value or Null). How many credits the task still needs. The page opens with the
+	// cheapest pack that covers it, less what the account has. Not with pack or plan.
+	Credits Optional[int]
 }
 
 func (p BillingPurchaseLinkCreateParams) body() map[string]any {
 	body := map[string]any{}
 	p.Pack.put(body, "pack")
 	p.Plan.put(body, "plan")
+	p.Credits.put(body, "credits")
 	return body
 }
 
