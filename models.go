@@ -9625,6 +9625,23 @@ type CheckoutSession struct {
 	Currency *string `json:"currency"`
 }
 
+type PaymentMethodSummary struct {
+	// What kind of payment method: card (Apple Pay and Google Pay included), link (Stripe's Link), cashapp (Cash App
+	// Pay) or amazon_pay (Amazon Pay). New values may be added. Known values: card, link, cashapp, amazon_pay.
+	Type string `json:"type"`
+	// Card brand (visa, mastercard, amex, …); null when type isn't card.
+	Brand *string `json:"brand"`
+	// The card number's last four digits; null when type isn't card.
+	Last4 *string `json:"last4"`
+	// Expiry month (1–12); null when type isn't card.
+	ExpMonth *int64 `json:"exp_month"`
+	// Expiry year; null when type isn't card.
+	ExpYear *int64 `json:"exp_year"`
+	// The wallet account it charges, as its provider shows it: the Link account's email, or the Cash App $Cashtag;
+	// null for a card, for Amazon Pay, or when the provider doesn't say.
+	Account *string `json:"account"`
+}
+
 type Subscription struct {
 	// Always subscription. Known values: subscription.
 	Object string `json:"object"`
@@ -9696,23 +9713,6 @@ type PurchaseLink struct {
 	Options []PurchaseOption `json:"options"`
 	// When it stops working, RFC 3339 UTC. Format: date-time.
 	ExpiresAt string `json:"expires_at"`
-}
-
-type PaymentMethodSummary struct {
-	// What kind of payment method: card (Apple Pay and Google Pay included), link (Stripe's Link), cashapp (Cash App
-	// Pay) or amazon_pay (Amazon Pay). New values may be added. Known values: card, link, cashapp, amazon_pay.
-	Type string `json:"type"`
-	// Card brand (visa, mastercard, amex, …); null when type isn't card.
-	Brand *string `json:"brand"`
-	// The card number's last four digits; null when type isn't card.
-	Last4 *string `json:"last4"`
-	// Expiry month (1–12); null when type isn't card.
-	ExpMonth *int64 `json:"exp_month"`
-	// Expiry year; null when type isn't card.
-	ExpYear *int64 `json:"exp_year"`
-	// The wallet account it charges, as its provider shows it: the Link account's email, or the Cash App $Cashtag;
-	// null for a card, for Amazon Pay, or when the provider doesn't say.
-	Account *string `json:"account"`
 }
 
 type AutoTopupCharge struct {
