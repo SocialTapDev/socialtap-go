@@ -2339,8 +2339,9 @@ type ApplePodcastsTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. Apple shows no transcript logged
-	// out, so false always returns no_transcript. One of: true, false. Example: true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. Apple shows no transcript logged out, so false always returns
+	// no_transcript. One of: true, false. Example: true
 	TranscribeAudio *ApplePodcastsTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -4190,9 +4191,10 @@ type FacebookAdTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. Ad Library videos have no
-	// captions, so false always returns no_transcript. A video past the speech-to-text length limit returns
-	// no_transcript too. One of: true, false. Example: true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. Ad Library videos have no captions, so false always returns
+	// no_transcript. A video past the speech-to-text length limit returns no_transcript too. One of: true, false.
+	// Example: true
 	TranscribeAudio *FacebookAdTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -7365,9 +7367,9 @@ type FacebookTranscriptParams struct {
 	URL string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. A video with only
-	// auto-translated captions counts as having none. A video past the speech-to-text length limit returns
-	// invalid_input. One of: true, false. Example: true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. A video with only auto-translated captions counts as having none. A
+	// video past the speech-to-text length limit returns invalid_input. One of: true, false. Example: true
 	TranscribeAudio *FacebookTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -17497,8 +17499,9 @@ type InstagramTranscriptParams struct {
 	URL string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. Instagram shows no captions
-	// logged out, so false returns no_transcript. One of: true, false. Example: true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. Instagram shows no captions logged out, so false returns
+	// no_transcript. One of: true, false. Example: true
 	TranscribeAudio *InstagramTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -17964,8 +17967,9 @@ type KickTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. Kick clips have no captions, so
-	// false always returns no_transcript. One of: true, false. Example: true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. Kick clips have no captions, so false always returns no_transcript.
+	// One of: true, false. Example: true
 	TranscribeAudio *KickTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -21073,8 +21077,8 @@ type LinkedInTranscriptParams struct {
 	URL string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. One of: true, false. Example:
-	// true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. One of: true, false. Example: true
 	TranscribeAudio *LinkedInTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -24366,8 +24370,8 @@ type RedditTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. One of: true, false. Example:
-	// true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. One of: true, false. Example: true
 	TranscribeAudio *RedditTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -25297,8 +25301,8 @@ type RumbleTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. One of: true, false. Example:
-	// true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. One of: true, false. Example: true
 	TranscribeAudio *RumbleTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -27441,8 +27445,9 @@ type SpotifyTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. Spotify shows no transcript
-	// logged out, so false always returns no_transcript. One of: true, false. Example: true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. Spotify shows no transcript logged out, so false always returns
+	// no_transcript. One of: true, false. Example: true
 	TranscribeAudio *SpotifyTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -33080,8 +33085,8 @@ type TikTokTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. One of: true, false. Example:
-	// true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. One of: true, false. Example: true
 	TranscribeAudio *TikTokTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -34531,9 +34536,9 @@ type TwitchTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. Twitch clips have no captions
-	// and last a minute at most, so every clip is transcribed unless you send false, which returns no_transcript.
-	// One of: true, false. Example: true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. Twitch clips have no captions and last a minute at most, so every
+	// clip is transcribed unless you send false, which returns no_transcript. One of: true, false. Example: true
 	TranscribeAudio *TwitchTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -36784,8 +36789,8 @@ type XTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. One of: true, false. Example:
-	// true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. One of: true, false. Example: true
 	TranscribeAudio *XTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -39548,8 +39553,8 @@ type YouTubeTranscriptParams struct {
 	Lang *string
 	// Speech-to-text for media without captions, at the speech-to-text price. Omitted: media up to 3 minutes is
 	// transcribed; longer media returns no_transcript, free, with details.reason transcribe_audio and the price.
-	// true: longer media too, up to the speech-to-text limit. false: captions only. One of: true, false. Example:
-	// true
+	// true: longer media too, up to the speech-to-text limit. false: captions only, as when max_credits is below the
+	// speech-to-text price and this is omitted. One of: true, false. Example: true
 	TranscribeAudio *YouTubeTranscriptTranscribeAudio
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.

@@ -94,8 +94,8 @@ const (
 	// region-restricted, or needs a login. It shares 403 with forbidden, which is about the key: branch on the code.
 	CodePrivateOrUnavailable ErrorCode = "private_or_unavailable"
 	// CodeNoTranscript (HTTP 404): The video or audio exists but has no transcript: no captions, and speech-to-text
-	// found no speech or didn't run (the media is too long without transcribe_audio=true, or
-	// transcribe_audio=false).
+	// found no speech or didn't run (the media is too long without transcribe_audio=true, transcribe_audio=false, or
+	// a max_credits below the speech-to-text price).
 	CodeNoTranscript ErrorCode = "no_transcript"
 	// CodeNoLive (HTTP 404): The account exists but has no live broadcast to show: nothing on air or scheduled, and
 	// no past broadcast the platform still shows.
