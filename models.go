@@ -8728,15 +8728,21 @@ type Username struct {
 	// case-insensitive).
 	Username string `json:"username"`
 	// The profile page at this username: the account's when taken, else the page it would have (not found until
-	// registered); null when the address is the platform's own page (instagram.com/explore/). Format: uri.
+	// registered); null when the address is the platform's own page (instagram.com/explore/) or the platform has no
+	// page by username. Format: uri.
 	URL *string `json:"url"`
 	// True when the platform would let someone register the username now; false when it is taken, reserved or breaks
 	// its rules (see reason and message).
 	IsAvailable *bool `json:"is_available"`
-	// Why it is unavailable. taken: registered or reserved (platforms don't tell them apart); invalid: breaks the
-	// platform's rules (length, characters). Null when available or unexplained. New values may be added. Known
-	// values: taken, invalid.
+	// Why it is unavailable. taken: registered, or reserved where the platform doesn't tell them apart; reserved: a
+	// name or word the platform lets nobody register; invalid: breaks its rules (length, characters); for_sale: only
+	// sold, at a price. Null when available or unexplained. New values may be added. Known values: taken, reserved,
+	// invalid, for_sale.
 	Reason *string `json:"reason"`
+	// What is_available rests on. signup_check: the platform's own sign-up check answered; account_lookup: we looked
+	// for an account or listing at the name, so true means none was found, and the platform can still refuse a name
+	// it reserves or holds. New values may be added. Known values: signup_check, account_lookup.
+	Basis *string `json:"basis"`
 	// The platform's own explanation when the username is not available, as its sign-up form shows it (English);
 	// null when it is available.
 	Message *string `json:"message"`

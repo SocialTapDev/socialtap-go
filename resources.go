@@ -4089,6 +4089,75 @@ type CosmosService struct {
 	SearchPosts *CosmosSearchPostsService
 }
 
+// DiscordUsernameParams are the params of discord.username (GET /v1/discord/username).
+type DiscordUsernameParams struct {
+	// Required. The username to check, with or without the @, in any case: 2 to 32 letters, digits, underscores and
+	// periods. A profile link (discord.com/users/<id>) holds the account's ID, not its username, so it is refused.
+	// At most 2048 characters. Example: nasa
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p DiscordUsernameParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting discord.username with these params (set its optional members on the
+// result).
+func (p DiscordUsernameParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "discord.username", Params: params}
+}
+
+// DiscordUsernameService is discord.username: Free or taken, with a free alternative.
+type DiscordUsernameService struct{ t *transport }
+
+// Get fetches discord.username: Free or taken, with a free alternative.
+//
+// Checks whether a Discord username is free to register now, the way Discord's sign-up form does. When it isn't,
+// reason says whether the name is taken, reserved or against Discord's rules. For a taken name you also get the
+// free alternative Discord suggests, when it has one.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *DiscordUsernameService) Get(ctx context.Context, params DiscordUsernameParams, opts ...Option) (*Response[Username], error) {
+	return get[Username](ctx, s.t, "/v1/discord/username", params.query(), opts)
+}
+
+// DiscordService groups the Discord endpoints. Discord usernames: whether a name is free to register, why not
+// when it isn't, and a free alternative. Usernames are all we check. Servers, messages and profiles are open
+// only to Discord's members, so we don't return them.
+type DiscordService struct {
+	// Username is discord.username: Free or taken, with a free alternative.
+	Username *DiscordUsernameService
+}
+
 // FacebookAdParams are the params of facebook.ad (GET /v1/facebook/ad).
 type FacebookAdParams struct {
 	// Required. The ad's Ad Library link (facebook.com/ads/library/?id=<id>, on any facebook.com or fb.com host),
@@ -24499,6 +24568,75 @@ type RedditService struct {
 	Transcript *RedditTranscriptService
 }
 
+// RobloxUsernameParams are the params of roblox.username (GET /v1/roblox/username).
+type RobloxUsernameParams struct {
+	// Required. The username to check, with or without the @, or a link that names it
+	// (roblox.com/users/profile?username=<name>, roblox.com/user.aspx?username=<name>). A profile link with only the
+	// account's number is refused. At most 2048 characters. Example: goldenotter
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p RobloxUsernameParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting roblox.username with these params (set its optional members on the
+// result).
+func (p RobloxUsernameParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "roblox.username", Params: params}
+}
+
+// RobloxUsernameService is roblox.username: Free, taken or not allowed, with ideas.
+type RobloxUsernameService struct{ t *transport }
+
+// Get fetches roblox.username: Free, taken or not allowed, with ideas.
+//
+// Checks whether a Roblox username can be registered now, with the check Roblox's sign-up form runs. When it
+// can't, you get why: taken, not allowed by Roblox, or against its length and underscore rules, in Roblox's
+// words. For a taken name you also get the free variants Roblox suggests.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *RobloxUsernameService) Get(ctx context.Context, params RobloxUsernameParams, opts ...Option) (*Response[Username], error) {
+	return get[Username](ctx, s.t, "/v1/roblox/username", params.query(), opts)
+}
+
+// RobloxService groups the Roblox endpoints. Check whether a Roblox username is free to register, taken or not
+// allowed, with Roblox's reason and the free usernames it suggests instead. Usernames are all we check on
+// Roblox: no profiles, games, groups or items.
+type RobloxService struct {
+	// Username is roblox.username: Free, taken or not allowed, with ideas.
+	Username *RobloxUsernameService
+}
+
 // RumbleCommentsSort is a value of rumble.comments's sort param.
 type RumbleCommentsSort string
 
@@ -33483,15 +33621,76 @@ func (s *TikTokTrendingPostsService) Iterate(ctx context.Context, params TikTokT
 	return iterate[Post](ctx, s.t, "/v1/tiktok/trending_posts", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
 }
 
+// TikTokUsernameParams are the params of tiktok.username (GET /v1/tiktok/username).
+type TikTokUsernameParams struct {
+	// Required. The username to check, with or without the @, or a profile link (tiktok.com/@<username>). The
+	// lowercase name is checked. At most 2048 characters. Example: khaby.lame
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p TikTokUsernameParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting tiktok.username with these params (set its optional members on the
+// result).
+func (p TikTokUsernameParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "tiktok.username", Params: params}
+}
+
+// TikTokUsernameService is tiktok.username: Free, taken or reserved, and why.
+type TikTokUsernameService struct{ t *transport }
+
+// Get fetches tiktok.username: Free, taken or reserved, and why.
+//
+// Checks whether a TikTok username can be registered, from a username or profile link, with a check TikTok's web
+// sign-up uses. When it can't, you get why (taken, reserved by TikTok, or against its username rules), the
+// sentence its form shows, and the name it suggests instead when it has one.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *TikTokUsernameService) Get(ctx context.Context, params TikTokUsernameParams, opts ...Option) (*Response[Username], error) {
+	return get[Username](ctx, s.t, "/v1/tiktok/username", params.query(), opts)
+}
+
 // TikTokService groups the TikTok endpoints. Public TikTok profiles with exact follower counts, videos and photo
 // posts with their views and likes, comments, transcripts, and the contact emails and phone numbers creators
 // publish in their bio and the pages it links. You also get engagement rates, audience countries, playlists,
 // effects, LIVE rooms, watermark-free downloads and what's trending by country. Search videos, hashtags and
 // sounds by keyword, get the search box's suggestions for a partial query, and find accounts by keyword, niche
-// or place in a search engine's web results. TikTok Ad Library: Ads shown in Europe from TikTok's public ad
-// library, looked up by link or ID or searched by keyword or advertiser. Each ad has its advertiser and who
-// paid, text, media, landing page, days shown, reach, targeting and takedowns. Creative Center's Top Ads board
-// adds the best-performing ads by market, the US included.
+// or place in a search engine's web results. Check whether usernames are free, taken or reserved. TikTok Ad
+// Library: Ads shown in Europe from TikTok's public ad library, looked up by link or ID or searched by keyword
+// or advertiser. Each ad has its advertiser and who paid, text, media, landing page, days shown, reach,
+// targeting and takedowns. Creative Center's Top Ads board adds the best-performing ads by market, the US
+// included.
 type TikTokService struct {
 	// Ad is tiktok.ad: Targeting, reach by country and takedowns.
 	Ad *TikTokAdService
@@ -33569,6 +33768,8 @@ type TikTokService struct {
 	TrendingHashtags *TikTokTrendingHashtagsService
 	// TrendingPosts is tiktok.trending_posts: What the explore page shows now, by topic.
 	TrendingPosts *TikTokTrendingPostsService
+	// Username is tiktok.username: Free, taken or reserved, and why.
+	Username *TikTokUsernameService
 }
 
 // TikTokShopProductParams are the params of tiktokshop.product (GET /v1/tiktokshop/product).
@@ -36878,13 +37079,75 @@ func (s *XTranscriptService) Get(ctx context.Context, params XTranscriptParams, 
 	return get[Transcript](ctx, s.t, "/v1/x/transcript", params.query(), longOptions(opts))
 }
 
+// XUsernameParams are the params of x.username (GET /v1/x/username).
+type XUsernameParams struct {
+	// Required. The username to check: with or without the @, any case, or a profile link (x.com/<username> with any
+	// tab, twitter.com/<username>, mobile.twitter.com/<username>, x.com/intent/user or /intent/follow with
+	// ?screen_name=<name>). A number is checked as a username, never read as a user ID. At most 2048 characters.
+	// Example: nasagoddard
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p XUsernameParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting x.username with these params (set its optional members on the result).
+func (p XUsernameParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "x.username", Params: params}
+}
+
+// XUsernameService is x.username: Free, taken or reserved, and why.
+type XUsernameService struct{ t *transport }
+
+// Get fetches x.username: Free, taken or reserved, and why.
+//
+// Checks whether an X (Twitter) username can be registered now, from X's own sign-up check. When it can't, you
+// get why (taken by an account, reserved by X, or against its username rules), X's explanation, and similar
+// names that are free.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *XUsernameService) Get(ctx context.Context, params XUsernameParams, opts ...Option) (*Response[Username], error) {
+	return get[Username](ctx, s.t, "/v1/x/username", params.query(), opts)
+}
+
 // XService groups the X endpoints. Public X (formerly Twitter) profiles with exact follower counts and
 // engagement rates, and posts with their full text, media and exact views, likes and reposts, transcripts of
 // their videos, the top replies to a post as comments with the same counts, and the contact emails and phone
 // numbers an account publishes in its bio and the pages it links. Communities come with their rules, admin and
 // exact member count, Lists with their owner and exact member and follower counts, Spaces with their host,
-// listeners and recording, and friendships say whether one account follows another and is followed back. Find
-// accounts, posts, Communities and hashtags by keyword in a search engine's web results.
+// listeners and recording, and friendships say whether one account follows another and is followed back. Check
+// whether a username is free, taken or reserved. Find accounts, posts, Communities and hashtags by keyword in a
+// search engine's web results.
 type XService struct {
 	// Comments is x.comments: Top replies to a post, with exact counts.
 	Comments *XCommentsService
@@ -36922,6 +37185,8 @@ type XService struct {
 	Space *XSpaceService
 	// Transcript is x.transcript: Video post transcript, from captions or audio.
 	Transcript *XTranscriptService
+	// Username is x.username: Free, taken or reserved, and why.
+	Username *XUsernameService
 }
 
 // YelpSearchBusinessesParams are the params of yelp.search_businesses (GET /v1/yelp/search_businesses).
