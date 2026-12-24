@@ -6667,10 +6667,10 @@ func (p FacebookSearchGroupsParams) JobRequest(customId string) JobRequest {
 	return JobRequest{CustomID: customId, Endpoint: "facebook.search_groups", Params: params}
 }
 
-// FacebookSearchGroupsService is facebook.search_groups: Groups by topic, place or name.
+// FacebookSearchGroupsService is facebook.search_groups: Groups by keyword, place or name.
 type FacebookSearchGroupsService struct{ t *transport }
 
-// List fetches one page of facebook.search_groups: Groups by topic, place or name.
+// List fetches one page of facebook.search_groups: Groups by keyword, place or name.
 //
 // Returns the Facebook groups a web search finds for a topic, place or name, with each group's link, vanity
 // name, title and description. Its privacy comes when the index shows it. With fill=true, each result adds the
@@ -7517,7 +7517,7 @@ type FacebookService struct {
 	SearchAdvertisers *FacebookSearchAdvertisersService
 	// SearchEvents is facebook.search_events: Events by keyword, anywhere or in one city.
 	SearchEvents *FacebookSearchEventsService
-	// SearchGroups is facebook.search_groups: Groups by topic, place or name.
+	// SearchGroups is facebook.search_groups: Groups by keyword, place or name.
 	SearchGroups *FacebookSearchGroupsService
 	// SearchListings is facebook.search_listings: Listings by keyword and location, with prices.
 	SearchListings *FacebookSearchListingsService
