@@ -128,8 +128,8 @@ type ActivityMetrics struct {
 }
 
 type GitHubActivitySpecific struct {
-	// For an item grouping a month's commits to one repository (the contribution timeline), the month's first day,
-	// RFC 3339 UTC; created_at is its last. Null for a single action. Format: date-time.
+	// For an item grouping a month's commits to one repository (the contribution timeline), the first day it covers,
+	// RFC 3339 UTC; created_at is the last. Null for a single action. Format: date-time.
 	PeriodStartAt *string `json:"period_start_at"`
 	// For a created repository on the contribution timeline, its main language as GitHub shows it (JavaScript); null
 	// for other items and on the event feed.
