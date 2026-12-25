@@ -28257,11 +28257,72 @@ func (s *TelegramSearchChannelsService) Iterate(ctx context.Context, params Tele
 	return iterate[WebResult](ctx, s.t, "/v1/telegram/search_channels", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
+// TelegramUsernameParams are the params of telegram.username (GET /v1/telegram/username).
+type TelegramUsernameParams struct {
+	// Required. The username to check, with or without the @, or its link (t.me/<username>, <username>.t.me). At
+	// most 2048 characters. Example: games
+	Handle string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+}
+
+func (p TelegramUsernameParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	return q
+}
+
+// JobRequest is a job item requesting telegram.username with these params (set its optional members on the
+// result).
+func (p TelegramUsernameParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "telegram.username", Params: params}
+}
+
+// TelegramUsernameService is telegram.username: Free, taken or for sale, and the price.
+type TelegramUsernameService struct{ t *transport }
+
+// Get fetches telegram.username: Free, taken or for sale, and the price.
+//
+// Returns whether a Telegram username is taken, banned, for sale or looks free, from the name or its t.me link.
+// A name on Fragment, Telegram's username marketplace, comes with its price in TON and US dollars, the highest
+// bid, when the auction ends and what it last sold for.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *TelegramUsernameService) Get(ctx context.Context, params TelegramUsernameParams, opts ...Option) (*Response[Username], error) {
+	return get[Username](ctx, s.t, "/v1/telegram/username", params.query(), opts)
+}
+
 // TelegramService groups the Telegram endpoints. Telegram channels, groups and bots with their subscriber or
 // member counts, bio, links and photo, and the contact emails and phone numbers a channel publishes in its
 // description and the pages it links. Each channel's posts with their text, media, views and reactions, newest
 // first, or one post by its t.me link. Find channels by topic or name in a search engine's web results, each
-// filled in with its live record on request.
+// filled in with its live record on request. Check whether a username is taken, for sale on Fragment and at what
+// price, or looks free.
 type TelegramService struct {
 	// Channel is telegram.channel: Subscribers, bio and links of channels and groups.
 	Channel *TelegramChannelService
@@ -28273,6 +28334,8 @@ type TelegramService struct {
 	Post *TelegramPostService
 	// SearchChannels is telegram.search_channels: Channels for any topic, niche or name.
 	SearchChannels *TelegramSearchChannelsService
+	// Username is telegram.username: Free, taken or for sale, and the price.
+	Username *TelegramUsernameService
 }
 
 // ThreadsCommentsParams are the params of threads.comments (GET /v1/threads/comments).

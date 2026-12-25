@@ -7,7 +7,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.732.67). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.733.67). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
 
 Every account starts with 100 free credits: [create an account](https://socialtap.dev/signup/?ref=gh-socialtap-go).
 
@@ -361,6 +361,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `telegram.contact` | `client.Telegram.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `telegram.post` | `client.Telegram.Post.Get()` | 1 credit |
 | `telegram.search_channels` | `client.Telegram.SearchChannels.List()` | 1 credit + 1 per result filled in (with fill=true) |
+| `telegram.username` | `client.Telegram.Username.Get()` | 1 credit |
 | `threads.comments` | `client.Threads.Comments.List()` | 1 credit |
 | `threads.contact` | `client.Threads.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `threads.post` | `client.Threads.Post.Get()` | 1 credit |

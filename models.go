@@ -8713,7 +8713,41 @@ type Trend struct {
 	UnknownFields []string `json:"unknown_fields"`
 }
 
+type TelegramUsernameSpecific struct {
+	// What Fragment shows for the username. taken: in use, not for sale; sold: someone bought it; available: opens
+	// for auction at the first bid; on_auction: bidding is on; for_sale: at a fixed price; not_listed: no page. New
+	// values may be added. Known values: taken, sold, available, on_auction, for_sale, not_listed.
+	FragmentStatus *string `json:"fragment_status"`
+	// The username's page on Fragment; null when it has none. Format: uri.
+	FragmentURL *string `json:"fragment_url"`
+	// What it takes to buy or bid now, in TON: the fixed price (for_sale), or the lowest bid Fragment accepts
+	// (available, on_auction). Null when it isn't for sale.
+	PriceTon *float64 `json:"price_ton"`
+	// Fragment's own estimate of price_ton in US dollars; null when it shows none.
+	PriceUsd *float64 `json:"price_usd"`
+	// The highest bid so far, in TON; null when nobody has bid.
+	HighestBidTon *float64 `json:"highest_bid_ton"`
+	// When the auction or the fixed-price listing ends, RFC 3339 UTC. Format: date-time.
+	ListingEndsAt *string `json:"listing_ends_at"`
+	// What the username last sold for, in TON; null when Fragment shows no sale.
+	LastSalePriceTon *float64 `json:"last_sale_price_ton"`
+	// When the username last sold, RFC 3339 UTC. Format: date-time.
+	LastSoldAt *string `json:"last_sold_at"`
+	// True when Telegram has banned the username: it can be bought and sold, but not used. Null when Fragment has no
+	// page for it.
+	IsBanned *bool `json:"is_banned"`
+	// True when a buyer can give the username to a bot without paying Fragment's upgrade fee. Null when Fragment has
+	// no page for it.
+	IsBotReady *bool `json:"is_bot_ready"`
+	// Listings on Fragment that contain or resemble the username, looked up only when nobody shows it and Fragment
+	// doesn't list it. Above zero, is_available is null: names in demand are often held back by Telegram. It counts
+	// what is for sale now, so it can change when a listing ends.
+	SimilarListingCount *int64 `json:"similar_listing_count"`
+}
+
 type UsernamePlatformSpecific struct {
+	// A Telegram username's own fields: its status and price on Fragment, Telegram's username marketplace.
+	Telegram *TelegramUsernameSpecific `json:"telegram,omitempty"`
 }
 
 // Username is the username resource: Whether a username is free to register on a platform, why not if it's
@@ -8731,8 +8765,8 @@ type Username struct {
 	// registered); null when the address is the platform's own page (instagram.com/explore/) or the platform has no
 	// page by username. Format: uri.
 	URL *string `json:"url"`
-	// True when the platform would let someone register the username now; false when it is taken, reserved or breaks
-	// its rules (see reason and message).
+	// True when the username can be registered now, as far as basis can tell; false when it is taken, reserved, for
+	// sale or breaks the platform's rules (see reason and message). Null when we can't tell.
 	IsAvailable *bool `json:"is_available"`
 	// Why it is unavailable. taken: registered, or reserved where the platform doesn't tell them apart; reserved: a
 	// name or word the platform lets nobody register; invalid: breaks its rules (length, characters); for_sale: only
