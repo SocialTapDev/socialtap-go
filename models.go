@@ -9483,6 +9483,9 @@ type APIKey struct {
 	// The person (GET /v1/members user_id) who created this key in the dashboard, or whose key created it. They may
 	// have left the account since. Null when no person did (an operator, or a key from before this was recorded).
 	CreatedByUser *string `json:"created_by_user"`
+	// The OAuth client ID that created this key (a first-party integration such as st_app_zapier, a dynamic
+	// registration oac_…, or a metadata document URL). Absent for keys made in the dashboard or through auth.md.
+	OauthClient *string `json:"oauth_client"`
 }
 
 type Account struct {
@@ -10003,6 +10006,9 @@ type APIKeyCreated struct {
 	// The person (GET /v1/members user_id) who created this key in the dashboard, or whose key created it. They may
 	// have left the account since. Null when no person did (an operator, or a key from before this was recorded).
 	CreatedByUser *string `json:"created_by_user"`
+	// The OAuth client ID that created this key (a first-party integration such as st_app_zapier, a dynamic
+	// registration oac_…, or a metadata document URL). Absent for keys made in the dashboard or through auth.md.
+	OauthClient *string `json:"oauth_client"`
 	// The key itself: send it in the x-api-key header. Shown only once: store it now.
 	Secret string `json:"secret"`
 }
@@ -10065,6 +10071,9 @@ type APIKeyRevoked struct {
 	// The person (GET /v1/members user_id) who created this key in the dashboard, or whose key created it. They may
 	// have left the account since. Null when no person did (an operator, or a key from before this was recorded).
 	CreatedByUser *string `json:"created_by_user"`
+	// The OAuth client ID that created this key (a first-party integration such as st_app_zapier, a dynamic
+	// registration oac_…, or a metadata document URL). Absent for keys made in the dashboard or through auth.md.
+	OauthClient *string `json:"oauth_client"`
 	// The keys with the admin scope this key created, gave admin or rotated, and those keys' in turn, revoked with
 	// it.
 	AlsoRevoked []APIKeyRef `json:"also_revoked"`
