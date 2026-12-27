@@ -63,10 +63,10 @@ func FindTool(name string) (Tool, bool) {
 	return Tool{}, false
 }
 
-// CallTool calls one tool with the client's API key. Transport failures (no
-// connection, a 5xx, the per-IP limit) are errors like any request's and are
-// retried for tools that may be repeated; the tool's own failures are results
-// with IsError.
+// CallTool calls one tool with the client's API key, or without one on the
+// keyless trial. Transport failures (no connection, a 5xx, the per-IP limit)
+// are errors like any request's and are retried for tools that may be repeated;
+// the tool's own failures are results with IsError.
 func (c *Client) CallTool(ctx context.Context, name string, args map[string]any, opts ...Option) (*ToolResult, error) {
 	if MCPPath == "" {
 		return nil, ErrNoMCPServer

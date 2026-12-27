@@ -37804,9 +37804,10 @@ type YouTubeDownloadService struct{ t *transport }
 
 // Get fetches youtube.download: MP4 and audio files of shorts and videos.
 //
-// Returns direct download links for a public YouTube short, video or live replay, from its link or video ID. You
-// get an MP4 with sound, the sharpest video stream and the audio streams, each with its size, resolution, codec
-// and link expiry. The title, channel and publish time come too, and every link is checked to download whole.
+// Returns direct download links for a public YouTube short or video, from its link or video ID. You get the
+// sharpest video stream and the audio streams, plus a combined MP4 with sound when YouTube serves one, each with
+// its size, resolution, codec and link expiry. The title, channel and publish time come too, and every link is
+// checked to download whole.
 //
 // Cost: 1 credit. Failed requests and cache hits are free.
 //
@@ -39179,7 +39180,7 @@ type YouTubeSearchPostsParams struct {
 	// marathon training
 	Query string
 	// all: YouTube's result list without its shelves, such as rows of shorts (use short for those). video: YouTube's
-	// Videos filter. short: shorts, with rounded view counts and no verification badge. live: streams on air now.
+	// Videos filter. short: shorts, with no verification badge for single channels. live: streams on air now.
 	// platform_type tells results apart. One of: all, video, short, live. Default: all. Example: short
 	Kind *YouTubeSearchPostsKind
 	// Only videos of this length, by YouTube's Duration filter: short is under 3 minutes, medium 3 to 20, long over

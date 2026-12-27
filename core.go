@@ -56,7 +56,7 @@ func newIdempotencyKey() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }
 
-// WithAPIKey sets the API key (default: the SOCIALTAP_API_KEY environment variable).
+// WithAPIKey sets the API key (default: the SOCIALTAP_API_KEY environment variable; omit to call base-price endpoints on the keyless trial).
 func WithAPIKey(key string) Option { return func(c *config) { c.apiKey = key } }
 
 // WithBaseURL sets the API origin (default: the production API).
@@ -99,7 +99,8 @@ func WithHeader(key, value string) Option {
 	}
 }
 
-// ErrMissingAPIKey is returned by NewClient when no API key is configured.
+// ErrMissingAPIKey is deprecated: NewClient now succeeds without an API key
+// (base-price endpoints answer on the keyless trial when no key is set).
 var ErrMissingAPIKey = errors.New("socialtap: missing API key: pass WithAPIKey or set " + APIKeyEnv + getOneAt())
 
 // getOneAt is where to get a key, for ErrMissingAPIKey.
@@ -148,9 +149,7 @@ func newTransport(opts []Option) (*transport, error) {
 	for _, o := range opts {
 		o(&cfg)
 	}
-	if cfg.apiKey == "" {
-		return nil, ErrMissingAPIKey
-	}
+	cfg.apiKey = strings.TrimSpace(cfg.apiKey)
 	if cfg.httpClient == nil {
 		cfg.httpClient = &http.Client{CheckRedirect: keySafeRedirects}
 	}
@@ -507,7 +506,9 @@ func (t *transport) once(ctx context.Context, cfg config, method, path string, q
 	}
 	hr.Header.Set("Accept", "application/json")
 	hr.Header.Set("User-Agent", clientName+"/"+Version)
-	hr.Header.Set(headerAPIKey, cfg.apiKey)
+	if k := strings.TrimSpace(cfg.apiKey); k != "" {
+		hr.Header.Set(headerAPIKey, k)
+	}
 	if body != nil {
 		hr.Header.Set("Content-Type", "application/json")
 	}

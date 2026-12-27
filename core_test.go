@@ -96,9 +96,24 @@ func TestAPIKey(t *testing.T) {
 	if tr, err := newTransport(nil); err != nil || tr.cfg.apiKey != "st_from_env" {
 		t.Errorf("env key: %v %v", tr, err)
 	}
-	t.Setenv(APIKeyEnv, "")
-	if _, err := newTransport(nil); !errors.Is(err, ErrMissingAPIKey) {
-		t.Errorf("missing key: %v", err)
+	t.Setenv(APIKeyEnv, "   ")
+	tr, err := newTransport([]Option{WithBaseURL(h.mock.URL), WithMaxRetries(0)})
+	if err != nil || tr.cfg.apiKey != "" {
+		t.Fatalf("keyless transport: %v %v", tr, err)
+	}
+	h.mock.reply(okReply(map[string]any{"ok": true}, nil))
+	if _, err := get[map[string]any](context.Background(), tr, "/v1/test/item", nil, nil); err != nil {
+		t.Fatalf("keyless get: %v", err)
+	}
+	kr := h.mock.reqs()[1]
+	if _, present := kr.Header[http.CanonicalHeaderKey(headerAPIKey)]; present {
+		t.Errorf("keyless request sent %s header: %v", headerAPIKey, kr.Header)
+	}
+	h.mock.reply(errReply("unauthorized", nil, map[string]any{"details": map[string]any{"reason": "trial_used"}}))
+	_, err = get[map[string]any](context.Background(), tr, "/v1/test/item", nil, nil)
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != 401 || apiErr.Code != "unauthorized" || apiErr.Details["reason"] != "trial_used" {
+		t.Errorf("keyless 401: got %v", err)
 	}
 }
 

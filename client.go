@@ -131,8 +131,8 @@ type Client struct {
 	NotificationPreferences *NotificationPreferencesService
 }
 
-// NewClient configures a client. The API key defaults to the SOCIALTAP_API_KEY environment variable
-// (ErrMissingAPIKey when neither is set).
+// NewClient configures a client. The API key defaults to the SOCIALTAP_API_KEY environment variable; without
+// one, requests run without a key on the keyless trial.
 func NewClient(opts ...Option) (*Client, error) {
 	t, err := newTransport(opts)
 	if err != nil {

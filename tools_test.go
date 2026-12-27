@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"testing"
 )
 
@@ -102,5 +103,22 @@ func TestCallToolFailures(t *testing.T) {
 	var de *DecodeError
 	if _, err := c.CallTool(context.Background(), Tools[0].Name, nil); !errors.As(err, &de) {
 		t.Errorf("not a tools/call result: %v", err)
+	}
+}
+
+func TestCallToolKeyless(t *testing.T) {
+	t.Setenv(APIKeyEnv, "")
+	m := newMock(t)
+	c, err := NewClient(WithBaseURL(m.URL), WithMaxRetries(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.reply(toolReply(t, map[string]any{"ok": true}, false))
+	r, err := c.CallTool(context.Background(), Tools[0].Name, nil)
+	if err != nil || r.IsError {
+		t.Fatalf("keyless CallTool: %+v, %v", r, err)
+	}
+	if _, present := m.reqs()[0].Header[http.CanonicalHeaderKey(headerAPIKey)]; present {
+		t.Errorf("keyless CallTool sent %s header", headerAPIKey)
 	}
 }
