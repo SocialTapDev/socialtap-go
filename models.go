@@ -2420,11 +2420,9 @@ type FacebookProfileSpecific struct {
 	AlternateName *string `json:"alternate_name"`
 	// True for a memorialized account ("Remembering …").
 	IsMemorialized *bool `json:"is_memorialized"`
-	// People Facebook counts as talking about the account. Only the profile's own page shows it, and most answers
-	// don't read that page: null then.
+	// People Facebook counts as talking about the account. Null when the profile's page states none.
 	TalkingAboutCount *int64 `json:"talking_about_count"`
-	// People who checked in at a place's Page; null for other accounts. Only the profile's own page shows it, and
-	// most answers don't read that page: null then too.
+	// People who checked in at a place's Page; null for other accounts, or when the page states none.
 	WereHereCount *int64 `json:"were_here_count"`
 	// The public contact email the profile shows.
 	Email *string `json:"email"`

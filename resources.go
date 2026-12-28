@@ -4388,8 +4388,7 @@ const (
 // FacebookAdsParams are the params of facebook.ads (GET /v1/facebook/ads).
 type FacebookAdsParams struct {
 	// Required. The advertiser: its Ad Library link (facebook.com/ads/library/?view_all_page_id=<id>, whose filters
-	// are ignored), its Page's link or name, or its Page ID. For a facebook.com/<digits> link, send the digits. At
-	// most 2048 characters. Example:
+	// are ignored), its Page's link or name, or its Page ID. At most 2048 characters. Example:
 	// https://www.facebook.com/ads/library/?view_all_page_id=20531316728&search_type=page
 	Handle string
 	// Region: an ISO 3166-1 alpha-2 country code such as US or BR (case-insensitive). Only ads delivered in this
@@ -4545,8 +4544,7 @@ func (s *FacebookAdsService) Iterate(ctx context.Context, params FacebookAdsPara
 // FacebookAdvertiserParams are the params of facebook.advertiser (GET /v1/facebook/advertiser).
 type FacebookAdvertiserParams struct {
 	// Required. The advertiser: its Ad Library link (facebook.com/ads/library/?view_all_page_id=<id>, whose filters
-	// are ignored), its Page's link or name, or its Page ID. For a facebook.com/<digits> link, send the digits. At
-	// most 2048 characters. Example:
+	// are ignored), its Page's link or name, or its Page ID. At most 2048 characters. Example:
 	// https://www.facebook.com/ads/library/?view_all_page_id=54971236771&search_type=page
 	Handle string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
