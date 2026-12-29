@@ -4388,7 +4388,7 @@ const (
 // FacebookAdsParams are the params of facebook.ads (GET /v1/facebook/ads).
 type FacebookAdsParams struct {
 	// Required. The advertiser: its Ad Library link (facebook.com/ads/library/?view_all_page_id=<id>, whose filters
-	// are ignored), its Page's link or name, or its Page ID. At most 2048 characters. Example:
+	// are ignored), its Page's link (/share/<code> too) or name, or its Page ID. At most 2048 characters. Example:
 	// https://www.facebook.com/ads/library/?view_all_page_id=20531316728&search_type=page
 	Handle string
 	// Region: an ISO 3166-1 alpha-2 country code such as US or BR (case-insensitive). Only ads delivered in this
@@ -4544,7 +4544,7 @@ func (s *FacebookAdsService) Iterate(ctx context.Context, params FacebookAdsPara
 // FacebookAdvertiserParams are the params of facebook.advertiser (GET /v1/facebook/advertiser).
 type FacebookAdvertiserParams struct {
 	// Required. The advertiser: its Ad Library link (facebook.com/ads/library/?view_all_page_id=<id>, whose filters
-	// are ignored), its Page's link or name, or its Page ID. At most 2048 characters. Example:
+	// are ignored), its Page's link (/share/<code> too) or name, or its Page ID. At most 2048 characters. Example:
 	// https://www.facebook.com/ads/library/?view_all_page_id=54971236771&search_type=page
 	Handle string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
@@ -4785,7 +4785,7 @@ func (s *FacebookCommentsService) Iterate(ctx context.Context, params FacebookCo
 type FacebookContactParams struct {
 	// Required. A Page's or person's vanity name (NASA, any case), numeric profile ID, Page ID or link
 	// (facebook.com/<name> with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>,
-	// /pages/category/…, fb.me/<name>). At most 2048 characters. Example: mantraindianfolsom
+	// /pages/category/…, fb.me/<name>, /share/<code>). At most 2048 characters. Example: mantraindianfolsom
 	Handle string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -4846,7 +4846,7 @@ func (s *FacebookContactService) Get(ctx context.Context, params FacebookContact
 type FacebookEngagementParams struct {
 	// Required. A Page's or person's vanity name (NASA, any case), numeric profile ID, Page ID or link
 	// (facebook.com/<name> with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>,
-	// /pages/category/…, fb.me/<name>). At most 2048 characters. Example: NASA
+	// /pages/category/…, fb.me/<name>, /share/<code>). At most 2048 characters. Example: NASA
 	Handle string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -4978,8 +4978,9 @@ const (
 // FacebookEventsParams are the params of facebook.events (GET /v1/facebook/events).
 type FacebookEventsParams struct {
 	// Required. A Page's or person's vanity name (jannuslive, any case), numeric profile ID or link
-	// (facebook.com/<name> with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>). Send the name to
-	// get the profile's name, picture and badge in hosts. At most 2048 characters. Example: jannuslive
+	// (facebook.com/<name> with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>, /share/<code>).
+	// Send the name to get the profile's name, picture and badge in hosts. At most 2048 characters. Example:
+	// jannuslive
 	Handle string
 	// upcoming: soonest first, events under way included. past: latest first. A link to the profile's
 	// past_hosted_events tab doesn't set past. One of: upcoming, past. Default: upcoming.
@@ -5365,8 +5366,8 @@ const (
 // FacebookPhotosParams are the params of facebook.photos (GET /v1/facebook/photos).
 type FacebookPhotosParams struct {
 	// Required. A Page's or person's vanity name (NASA, any case), numeric profile ID or link (facebook.com/<name>
-	// with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>). At most 2048 characters. Example:
-	// NASA
+	// with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>, /share/<code>). At most 2048
+	// characters. Example: NASA
 	Handle string
 	// uploaded: the profile's own photos (Facebook's <name>'s Photos). tagged: photos others tagged it in (Photos of
 	// <name>), an empty list for a Page, which has none. A link to the photos_of tab doesn't set tagged. One of:
@@ -5730,8 +5731,8 @@ func (s *FacebookPostService) Get(ctx context.Context, params FacebookPostParams
 // FacebookPostsParams are the params of facebook.posts (GET /v1/facebook/posts).
 type FacebookPostsParams struct {
 	// Required. A Page's or person's vanity name (NASA, any case), numeric profile ID or link (facebook.com/<name>
-	// with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>). At most 2048 characters. Example:
-	// NASA
+	// with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>, /share/<code>). At most 2048
+	// characters. Example: NASA
 	Handle string
 	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
 	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
@@ -5869,7 +5870,7 @@ func (s *FacebookPostsService) Iterate(ctx context.Context, params FacebookPosts
 type FacebookProfileParams struct {
 	// Required. A Page's or person's vanity name (NASA, any case), numeric profile ID, Page ID or link
 	// (facebook.com/<name> with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>,
-	// /pages/category/…, fb.me/<name>). At most 2048 characters. Example: NASA
+	// /pages/category/…, fb.me/<name>, /share/<code>). At most 2048 characters. Example: NASA
 	Handle string
 	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
 	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
@@ -5951,8 +5952,8 @@ func (s *FacebookProfileService) Get(ctx context.Context, params FacebookProfile
 // FacebookReelsParams are the params of facebook.reels (GET /v1/facebook/reels).
 type FacebookReelsParams struct {
 	// Required. A Page's or person's vanity name (natgeo, any case), numeric profile ID or link (facebook.com/<name>
-	// with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>). At most 2048 characters. Example:
-	// natgeo
+	// with any tab, profile.php?id=<id>, /people/<name>/<id>, /p/<name>-<id>, /share/<code>). At most 2048
+	// characters. Example: natgeo
 	Handle string
 	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
 	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
