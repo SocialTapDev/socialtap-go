@@ -7418,6 +7418,145 @@ func (s *FacebookSearchProfilesService) Iterate(ctx context.Context, params Face
 	return iterate[WebResult](ctx, s.t, "/v1/facebook/search_profiles", q, pagePrice(q, 1, map[string]int{"fill": 51, "analysis": 103}), guards, opts)
 }
 
+// FacebookSearchVideosSort is a value of facebook.search_videos's sort param.
+type FacebookSearchVideosSort string
+
+// Values of FacebookSearchVideosSort.
+const (
+	FacebookSearchVideosSortRelevance FacebookSearchVideosSort = "relevance"
+	FacebookSearchVideosSortNewest    FacebookSearchVideosSort = "newest"
+)
+
+// FacebookSearchVideosParams are the params of facebook.search_videos (GET /v1/facebook/search_videos).
+type FacebookSearchVideosParams struct {
+	// Required. Words or a phrase to search Facebook videos and reels for. At most 500 characters. Example: coffee
+	Query string
+	// Order of the results. relevance: Facebook's default video ranking. newest: Facebook's Most Recent filter. One
+	// of: relevance, newest. Default: relevance.
+	Sort *FacebookSearchVideosSort
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 10. Default: 10.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add one extra per page, in proportion to the items judged, image analyses per image, video analyses per video.
+	// Omit for none. This endpoint offers attack_target, brand_mentions, brand_safety, buying_intent, criteria,
+	// disclosure, entities, format, image_safety_labels, labels, language, near_duplicate_of, outlier_score,
+	// promotion_type, relevance, safety_labels, sentiment, themes, topics, toxicity, video_brand_safety,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
+}
+
+func (p FacebookSearchVideosParams) query() url.Values {
+	q := url.Values{}
+	q.Set("query", p.Query)
+	if p.Sort != nil {
+		q.Set("sort", string(*p.Sort))
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
+	return q
+}
+
+// JobRequest is a job item requesting facebook.search_videos with these params (set its optional members on the
+// result).
+func (p FacebookSearchVideosParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "facebook.search_videos", Params: params}
+}
+
+// FacebookSearchVideosService is facebook.search_videos: Public videos and reels by keyword.
+type FacebookSearchVideosService struct{ t *transport }
+
+// List fetches one page of facebook.search_videos: Public videos and reels by keyword.
+//
+// Returns public Facebook Watch videos and reels matching your keywords, a page at a time, in Facebook's
+// ranking. Each has its link, caption, thumbnail, duration, views and creator, and full video posts add exact
+// reaction, comment and share counts, publish time and video files.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 10 items per page (Facebook's video search ranking); `page.next_cursor` continues the list. An
+// empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *FacebookSearchVideosService) List(ctx context.Context, params FacebookSearchVideosParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/facebook/search_videos", params.query(), opts)
+}
+
+// Iterate walks every page of facebook.search_videos, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 19 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *FacebookSearchVideosService) Iterate(ctx context.Context, params FacebookSearchVideosParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/facebook/search_videos", q, pagePrice(q, 1, map[string]int{"analysis": 19}), guards, opts)
+}
+
 // FacebookTranscriptTranscribeAudio is a value of facebook.transcript's transcribe_audio param.
 type FacebookTranscriptTranscribeAudio string
 
@@ -7595,6 +7734,8 @@ type FacebookService struct {
 	SearchPosts *FacebookSearchPostsService
 	// SearchProfiles is facebook.search_profiles: Pages and people by name, niche or place.
 	SearchProfiles *FacebookSearchProfilesService
+	// SearchVideos is facebook.search_videos: Public videos and reels by keyword.
+	SearchVideos *FacebookSearchVideosService
 	// Transcript is facebook.transcript: Timed transcript of a video or reel.
 	Transcript *FacebookTranscriptService
 }
@@ -22859,6 +23000,87 @@ type PinterestService struct {
 	WebPage *PinterestWebPageService
 }
 
+// RedditAdParams are the params of reddit.ad (GET /v1/reddit/ad).
+type RedditAdParams struct {
+	// Required. A Reddit Ads Library ad link (ads.reddit.com/ads-library/<id>/details/ALL,
+	// ads.reddit.com/ads-library/<id>/details/<country>, ads.reddit.com/ads-library/<id>) or its UUID. At most 2048
+	// characters. Example: https://ads.reddit.com/ads-library/00138aeb-433c-c668-256e-ec74ab72b242/details/ALL
+	URL string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add one extra per page, in proportion to the items judged, image analyses per image, video analyses per video.
+	// Omit for none. This endpoint offers criteria, entities, format, image_safety_labels, labels, language,
+	// near_duplicate_of, topics, video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
+}
+
+func (p RedditAdParams) query() url.Values {
+	q := url.Values{}
+	q.Set("url", p.URL)
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
+	return q
+}
+
+// JobRequest is a job item requesting reddit.ad with these params (set its optional members on the result).
+func (p RedditAdParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "reddit.ad", Params: params}
+}
+
+// RedditAdService is reddit.ad: Creative, payer, impressions and EU targeting.
+type RedditAdService struct{ t *transport }
+
+// Get fetches reddit.ad: Creative, payer, impressions and EU targeting.
+//
+// Returns one ad from Reddit's public EU Ads Library from its link or UUID, with its advertiser, payer,
+// creative, run dates and targeting. It includes headlines, body text, images, videos, carousel or dynamic
+// product cards, call to action, destination link and per-country EU impression ranges.
+//
+// Cost: 1 credit. Failed requests and cache hits are free.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *RedditAdService) Get(ctx context.Context, params RedditAdParams, opts ...Option) (*Response[Ad], error) {
+	return get[Ad](ctx, s.t, "/v1/reddit/ad", params.query(), opts)
+}
+
 // RedditCommentsSort is a value of reddit.comments's sort param.
 type RedditCommentsSort string
 
@@ -23643,6 +23865,145 @@ func (s *RedditProfileCommentsService) List(ctx context.Context, params RedditPr
 func (s *RedditProfileCommentsService) Iterate(ctx context.Context, params RedditProfileCommentsParams, guards IterateOptions, opts ...Option) *Pager[Comment] {
 	q := params.query()
 	return iterate[Comment](ctx, s.t, "/v1/reddit/profile_comments", q, pagePrice(q, 1, map[string]int{"analysis": 41}), guards, opts)
+}
+
+// RedditSearchAdsParams are the params of reddit.search_ads (GET /v1/reddit/search_ads).
+type RedditSearchAdsParams struct {
+	// Required. Case-insensitive substring matched against promoted post title, body text, author username and
+	// business name. At most 200 characters. Example: coffee
+	Query string
+	// EU member state: an ISO 3166-1 alpha-2 code (case-insensitive): AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR,
+	// GR, HR, HU, IE, IT, LT, LU, LV, MT, NL, PL, PT, RO, SE, SI or SK. Omit for all EU countries. Example: DE
+	Country *string
+	// Only ads using all of these targeting types, comma-separated: keyword, community, custom_audience,
+	// custom_excluded_audience, third_party_audience, engagement_retargeting, interest, gender or device. At most
+	// 250 characters. Example: keyword,interest
+	Targeting *string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. Only ads that served on or after this time. Reddit returns library ID order, so since and until filter
+	// the search server-side and per page. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Only ads that served before this
+	// time. Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 20. Default: 20.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add one extra per page, in proportion to the items judged, image analyses per image, video analyses per video.
+	// Omit for none. This endpoint offers criteria, entities, format, image_safety_labels, labels, language,
+	// near_duplicate_of, topics, video_safety_labels.
+	Analysis []AnalysisName
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
+}
+
+func (p RedditSearchAdsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("query", p.Query)
+	if p.Country != nil {
+		q.Set("country", *p.Country)
+	}
+	if p.Targeting != nil {
+		q.Set("targeting", *p.Targeting)
+	}
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
+	return q
+}
+
+// JobRequest is a job item requesting reddit.search_ads with these params (set its optional members on the
+// result).
+func (p RedditSearchAdsParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "reddit.search_ads", Params: params}
+}
+
+// RedditSearchAdsService is reddit.search_ads: EU ads by keyword, advertiser or targeting.
+type RedditSearchAdsService struct{ t *transport }
+
+// List fetches one page of reddit.search_ads: EU ads by keyword, advertiser or targeting.
+//
+// Searches Reddit's public EU Ads Library by keyword, advertiser name or username, a page at a time, in library
+// ID order. Each result includes the advertiser, payer, creative headline, body, media, call to action,
+// destination link, run dates, targeting disclosures and per-country EU impression ranges.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 20 items per page (library ID order); `page.next_cursor` continues the list. An empty page with
+// has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *RedditSearchAdsService) List(ctx context.Context, params RedditSearchAdsParams, opts ...Option) (*ListResponse[Ad], error) {
+	return list[Ad](ctx, s.t, "/v1/reddit/search_ads", params.query(), opts)
+}
+
+// Iterate walks every page of reddit.search_ads, starting at params.Cursor when set: `for item, err := range
+// pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 21 with analysis= (text; image
+// and video analyses add per image or video) and is not fetched when it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *RedditSearchAdsService) Iterate(ctx context.Context, params RedditSearchAdsParams, guards IterateOptions, opts ...Option) *Pager[Ad] {
+	q := params.query()
+	return iterate[Ad](ctx, s.t, "/v1/reddit/search_ads", q, pagePrice(q, 1, map[string]int{"analysis": 21}), guards, opts)
 }
 
 // RedditSearchCommentsSort is a value of reddit.search_comments's sort param.
@@ -24535,8 +24896,12 @@ func (s *RedditTranscriptService) Get(ctx context.Context, params RedditTranscri
 // their rules and weekly visitors, a user's posts and comments, engagement figures over their latest posts,
 // transcripts of video posts, and the contact emails and phone numbers users publish in their profile and the
 // pages it links. Search posts and comments by keyword, sitewide or in one subreddit, and find users and
-// subreddits by name or topic.
+// subreddits by name or topic. Reddit Ads Library: Ads shown in the European Union from Reddit's public Ads
+// Library, searched by keyword, advertiser or targeting type, or looked up by link or ID. Each ad has its
+// advertiser, payer, creative, run dates, EU countries, impression ranges and targeting.
 type RedditService struct {
+	// Ad is reddit.ad: Creative, payer, impressions and EU targeting.
+	Ad *RedditAdService
 	// Comments is reddit.comments: Post comments and replies, in thread order.
 	Comments *RedditCommentsService
 	// Contact is reddit.contact: Emails and phones a Reddit user published.
@@ -24551,6 +24916,8 @@ type RedditService struct {
 	Profile *RedditProfileService
 	// ProfileComments is reddit.profile_comments: Comment history of a user, sorted New or Top.
 	ProfileComments *RedditProfileCommentsService
+	// SearchAds is reddit.search_ads: EU ads by keyword, advertiser or targeting.
+	SearchAds *RedditSearchAdsService
 	// SearchComments is reddit.search_comments: Comments by keyword, sitewide or in a subreddit.
 	SearchComments *RedditSearchCommentsService
 	// SearchPosts is reddit.search_posts: Posts by keyword, with Reddit's search operators.
@@ -37536,6 +37903,150 @@ func (s *YouTubeChannelPostsService) Iterate(ctx context.Context, params YouTube
 	return iterate[Post](ctx, s.t, "/v1/youtube/channel_posts", q, pagePrice(q, 1, map[string]int{"analysis": 19}), guards, opts)
 }
 
+// YouTubeChannelSearchParams are the params of youtube.channel_search (GET /v1/youtube/channel_search).
+type YouTubeChannelSearchParams struct {
+	// Required. A YouTube channel: a handle (MrBeast, @MrBeast, in any case), a channel link on any tab
+	// (youtube.com/@MrBeast/search, /channel/UC…, legacy /c/<name>, /user/<name>, /<name>; m. and music. hosts), a
+	// UC… channel ID, or c/<name>, user/<name>, vanity/<name>. A merged channel's old ID searches the channel it
+	// became. At most 2048 characters. Example: @MrBeast
+	Handle string
+	// Required. Words or a phrase to search inside the channel, in any language. YouTube's operators pass through:
+	// "exact phrase", intitle:word, -word, #hashtag. At most 500 characters. Example: squid game
+	Contains string
+	// Only items at or after this time: RFC 3339 (2026-10-01T12:00:00Z) or a date (2026-10-01, midnight UTC). A
+	// newest-first list stops there, so older pages aren't fetched or charged; a list in another order filters each
+	// page. published_at comes from a relative upload label ("3 weeks ago"), so it filters each page by label range.
+	// Streams on air are kept. Example: 2026-10-01
+	Since *string
+	// Only items before this time (exclusive): RFC 3339 or a date (midnight UTC). Example: 2026-10-08
+	Until *string
+	// Accept a cached answer up to this many seconds old; cache hits are free. Omit to always fetch live. Same as
+	// the Cache-Control: max-age=N header; max_age wins when both are sent. Minimum: 0.
+	MaxAge *int
+	// The most this request may be charged, in credits. One that would cost more stops first, free, with
+	// insufficient_credits (details.reason max_credits). Omit for the endpoint's price, up to its maximum. Minimum:
+	// 1.
+	MaxCredits *int
+	// Return only these fields of each item: comma-separated paths (id,text,metrics.view_count,segments[].text); a
+	// parent path keeps its whole object. Unknown paths are rejected. The price and caching don't change; page and
+	// meta are always whole.
+	Fields *string
+	// Items per page, up to the endpoint's page size (the default; larger values are reduced to it). Every page
+	// costs the same, so a smaller limit makes a walk cost more. Range: 1 to 30. Default: 30.
+	Limit *int
+	// page.next_cursor from the previous response, with the other parameters unchanged. Omit for the first page.
+	Cursor *string
+	// Items to keep: comma-separated <path><op><value> conditions over field paths, with >=, <=, =, != or ~
+	// (contains): analysis.buying_intent>=0.7. A null never passes. A page may hold fewer than limit; every item
+	// fetched is charged.
+	Where []string
+	// Analyses to add to each item, comma-separated (sentiment,buying_intent): each answers under
+	// data.analysis.<name>, with <name>_probability beside a classification. Priced by what they read: text analyses
+	// add one extra per page, in proportion to the items judged, image analyses per image, video analyses per video.
+	// Omit for none. This endpoint offers attack_target, brand_mentions, brand_safety, buying_intent, criteria,
+	// disclosure, entities, format, image_safety_labels, labels, language, near_duplicate_of, outlier_score,
+	// promotion_type, relevance, safety_labels, sentiment, themes, topics, toxicity, video_brand_safety,
+	// video_safety_labels.
+	Analysis []AnalysisName
+	// What you sell or look for, in a sentence: the relevance and buying_intent analyses judge each item against it.
+	About *string
+	// Brands for brand_mentions: names, comma-separated (Notion,Linear), or a JSON array of names or {"name",
+	// "aliases", "handles", "domains"} objects.
+	Brand []BrandInput
+	// Your own categories for the labels analysis, comma-separated or a JSON array: each item gets the ones that
+	// fit.
+	Labels []string
+	// Your yes/no questions for the criteria analysis, as a JSON array of strings (["asks for a refund?"]): each
+	// item gets true or false per question, with its probability.
+	Criteria []string
+}
+
+func (p YouTubeChannelSearchParams) query() url.Values {
+	q := url.Values{}
+	q.Set("handle", p.Handle)
+	q.Set("contains", p.Contains)
+	if p.Since != nil {
+		q.Set("since", *p.Since)
+	}
+	if p.Until != nil {
+		q.Set("until", *p.Until)
+	}
+	if p.MaxAge != nil {
+		q.Set("max_age", strconv.Itoa(*p.MaxAge))
+	}
+	if p.MaxCredits != nil {
+		q.Set("max_credits", strconv.Itoa(*p.MaxCredits))
+	}
+	if p.Fields != nil {
+		q.Set("fields", *p.Fields)
+	}
+	if p.Limit != nil {
+		q.Set("limit", strconv.Itoa(*p.Limit))
+	}
+	if p.Cursor != nil {
+		q.Set("cursor", *p.Cursor)
+	}
+	if len(p.Where) > 0 {
+		q.Set("where", listQuery(p.Where))
+	}
+	if len(p.Analysis) > 0 {
+		q.Set("analysis", listQuery(p.Analysis))
+	}
+	if p.About != nil {
+		q.Set("about", *p.About)
+	}
+	if len(p.Brand) > 0 {
+		q.Set("brand", listQuery(p.Brand))
+	}
+	if len(p.Labels) > 0 {
+		q.Set("labels", listQuery(p.Labels))
+	}
+	if len(p.Criteria) > 0 {
+		q.Set("criteria", listQuery(p.Criteria))
+	}
+	return q
+}
+
+// JobRequest is a job item requesting youtube.channel_search with these params (set its optional members on the
+// result).
+func (p YouTubeChannelSearchParams) JobRequest(customId string) JobRequest {
+	params := map[string]any{}
+	for k, v := range p.query() {
+		params[k] = v[0]
+	}
+	return JobRequest{CustomID: customId, Endpoint: "youtube.channel_search", Params: params}
+}
+
+// YouTubeChannelSearchService is youtube.channel_search: Videos, shorts and streams in one channel.
+type YouTubeChannelSearchService struct{ t *transport }
+
+// List fetches one page of youtube.channel_search: Videos, shorts and streams in one channel.
+//
+// Returns the videos, shorts and live streams in a public YouTube channel matching a keyword, a page at a time,
+// in YouTube's search order. Each has its title, description snippet, channel, exact view count, upload day and
+// length. Streams on air omit views, upload time and length.
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+//
+// Lists up to 30 items per page (YouTube's relevance ranking (its search order)); `page.next_cursor` continues
+// the list. An empty page with has_more is not the end.
+//
+// With Fields set the answer carries only the selected members: Data is left zero (Partial is true) and Raw
+// holds them, so nothing is invented for the others (Iterate: range over AllRaw).
+func (s *YouTubeChannelSearchService) List(ctx context.Context, params YouTubeChannelSearchParams, opts ...Option) (*ListResponse[Post], error) {
+	return list[Post](ctx, s.t, "/v1/youtube/channel_search", params.query(), opts)
+}
+
+// Iterate walks every page of youtube.channel_search, starting at params.Cursor when set: `for item, err :=
+// range pager.All()`. Guards: MaxPages, and MaxCredits (a page costs at most 1 credits, 54 with analysis= (text;
+// image and video analyses add per image or video) and is not fetched when it could take the total over).
+//
+// Cost per page: 1 credit. Failed requests and cache hits are free.
+func (s *YouTubeChannelSearchService) Iterate(ctx context.Context, params YouTubeChannelSearchParams, guards IterateOptions, opts ...Option) *Pager[Post] {
+	q := params.query()
+	return iterate[Post](ctx, s.t, "/v1/youtube/channel_search", q, pagePrice(q, 1, map[string]int{"analysis": 54}), guards, opts)
+}
+
 // YouTubeCommentsSort is a value of youtube.comments's sort param.
 type YouTubeCommentsSort string
 
@@ -40128,6 +40639,8 @@ func (s *YouTubeTrendingPostsService) Iterate(ctx context.Context, params YouTub
 type YouTubeService struct {
 	// ChannelPosts is youtube.channel_posts: Community posts of a channel: text, images, polls.
 	ChannelPosts *YouTubeChannelPostsService
+	// ChannelSearch is youtube.channel_search: Videos, shorts and streams in one channel.
+	ChannelSearch *YouTubeChannelSearchService
 	// Comments is youtube.comments: Newest or top first, with likes and reply counts.
 	Comments *YouTubeCommentsService
 	// Contact is youtube.contact: Emails and phones a creator published.

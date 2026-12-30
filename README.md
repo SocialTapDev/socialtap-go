@@ -7,7 +7,7 @@
 SocialTap is the social media scraper API for developers and AI agents. Send a public link, a handle or a search and get live data back in one schema. Failed requests are free.
 
 The Go SDK for the SocialTap API: a method for every endpoint, typed models and errors, retries and pagination.
-Generated from the SocialTap catalog (version 1.746.71). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
+Generated from the SocialTap catalog (version 1.747.71). Docs: [socialtap.dev/docs/](https://socialtap.dev/docs/?ref=gh-socialtap-go). Source: https://github.com/SocialTapDev/socialtap-go.
 
 Every account starts with 100 free credits: [create an account](https://socialtap.dev/signup/?ref=gh-socialtap-go).
 
@@ -182,6 +182,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `facebook.search_places` | `client.Facebook.SearchPlaces.List()` | 1 credit |
 | `facebook.search_posts` | `client.Facebook.SearchPosts.List()` | 1 credit + 1 per result filled in (with fill=true) |
 | `facebook.search_profiles` | `client.Facebook.SearchProfiles.List()` | 1 credit + 1 per result filled in (with fill=true) |
+| `facebook.search_videos` | `client.Facebook.SearchVideos.List()` | 1 credit |
 | `facebook.transcript` | `client.Facebook.Transcript.Get()` | 1 credit (captions) or 2 credits + 2 per started minute of media (speech-to-text, automatic up to 3 minutes, longer with transcribe_audio=true) |
 | `fandom.comments` | `client.Fandom.Comments.List()` | 1 credit |
 | `fandom.post` | `client.Fandom.Post.Get()` | 1 credit |
@@ -313,6 +314,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `pinterest.top_trends` | `client.Pinterest.TopTrends.List()` | 1 credit |
 | `pinterest.topic` | `client.Pinterest.Topic.Get()` | 1 credit |
 | `pinterest.web_page` | `client.Pinterest.WebPage.Get()` | 1 credit |
+| `reddit.ad` | `client.Reddit.Ad.Get()` | 1 credit |
 | `reddit.comments` | `client.Reddit.Comments.List()` | 1 credit |
 | `reddit.contact` | `client.Reddit.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `reddit.engagement` | `client.Reddit.Engagement.Get()` | 1 credit |
@@ -320,6 +322,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `reddit.posts` | `client.Reddit.Posts.List()` | 1 credit |
 | `reddit.profile` | `client.Reddit.Profile.Get()` | 1 credit |
 | `reddit.profile_comments` | `client.Reddit.ProfileComments.List()` | 1 credit |
+| `reddit.search_ads` | `client.Reddit.SearchAds.List()` | 1 credit |
 | `reddit.search_comments` | `client.Reddit.SearchComments.List()` | 1 credit |
 | `reddit.search_posts` | `client.Reddit.SearchPosts.List()` | 1 credit |
 | `reddit.search_profiles` | `client.Reddit.SearchProfiles.List()` | 1 credit |
@@ -442,6 +445,7 @@ Every result also carries the envelope `meta` (request ID, source, cache status,
 | `x.username` | `client.X.Username.Get()` | 1 credit |
 | `yelp.search_businesses` | `client.Yelp.SearchBusinesses.List()` | 1 credit |
 | `youtube.channel_posts` | `client.YouTube.ChannelPosts.List()` | 1 credit |
+| `youtube.channel_search` | `client.YouTube.ChannelSearch.List()` | 1 credit |
 | `youtube.comments` | `client.YouTube.Comments.List()` | 1 credit |
 | `youtube.contact` | `client.YouTube.Contact.Get()` | 1 credit + 9 per answer with an email or phone number |
 | `youtube.download` | `client.YouTube.Download.Get()` | 1 credit |
@@ -699,6 +703,7 @@ fmt.Println(r.IsError, string(r.Output))
 | `list_channel_posts` | Channel posts of a profile |
 | `list_liked_posts` | Liked posts of a profile |
 | `list_reels` | Reels of a profile |
+| `list_channel_search` | Channel search of a profile |
 | `list_community_recent_posts` | Community recent posts |
 | `list_effect_posts` | Effect posts |
 | `list_feed_posts` | Feed posts |

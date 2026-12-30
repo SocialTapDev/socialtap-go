@@ -670,6 +670,42 @@ type LinkedInAdSpecific struct {
 	Company *LinkedInAdCompany `json:"company"`
 }
 
+type RedditAdCountry struct {
+	// ISO 3166-1 alpha-2 country code.
+	CountryCode string `json:"country_code"`
+	// Disclosed impression range in this country (approximate_fields).
+	Impressions Range `json:"impressions"`
+}
+
+type RedditAdSpecific struct {
+	// Reddit fullname of the promoted post (t3_…); null when the ad was removed.
+	PostID *string `json:"post_id"`
+	// Public Reddit link of the promoted post; null when unavailable. Format: uri.
+	PostURL *string `json:"post_url"`
+	// When the promoted post was created, RFC 3339 UTC; null when unavailable. Format: date-time.
+	PostCreatedAt *string `json:"post_created_at"`
+	// Whether Redditors can comment on the promoted post; null when unavailable.
+	IsCommentsAllowed *bool `json:"is_comments_allowed"`
+	// Reddit's format code (IMAGE, VIDEO, CAROUSEL, TEXT, CATALOG_SALES, COLLECTIONS, PROMOTED_POST), finer than
+	// type; null when unavailable.
+	CreativeType *string `json:"creative_type"`
+	// Short destination host shown on the ad; null when none.
+	DisplayURL *string `json:"display_url"`
+	// Disclaimer or supplementary line shown on the ad; null when none.
+	SupplementaryText *string `json:"supplementary_text"`
+	// Subreddit name without r/ of the community post the ad promotes; null on other formats.
+	PromotedCommunity *string `json:"promoted_community"`
+	// True when Reddit removed the ad or recorded removal reasons; false otherwise.
+	IsRemoved *bool `json:"is_removed"`
+	// Reasons Reddit gave for removing the ad; [] when none (in unknown_fields when not fetched).
+	RemovalReasons []string `json:"removal_reasons"`
+	// Targeting parameters Reddit discloses for the ad, one entry per line; [] when none (in unknown_fields when not
+	// fetched).
+	TargetingDetails []string `json:"targeting_details"`
+	// EU impression ranges broken down by country; [] when not disclosed (in unknown_fields when not fetched).
+	ImpressionsByCountry []RedditAdCountry `json:"impressions_by_country"`
+}
+
 type AdPlatformSpecific struct {
 	// A TikTok ad's own fields.
 	Tiktok *TikTokAdSpecific `json:"tiktok,omitempty"`
@@ -679,6 +715,8 @@ type AdPlatformSpecific struct {
 	Facebook *FacebookAdSpecific `json:"facebook,omitempty"`
 	// A LinkedIn Ad Library ad's own fields.
 	Linkedin *LinkedInAdSpecific `json:"linkedin,omitempty"`
+	// A Reddit Ads Library ad's own fields.
+	Reddit *RedditAdSpecific `json:"reddit,omitempty"`
 }
 
 type AdAnalysis struct {
