@@ -443,6 +443,64 @@ func TestIterateGuards(t *testing.T) {
 	}
 }
 
+func TestIteratePropagatesRemainingMaxCredits(t *testing.T) {
+	more := map[string]any{"has_more": true, "next_cursor": "c1.next", "next_cursor_expires_at": "2030-01-01T00:00:00Z"}
+	page := func(charged string) mockReply {
+		return mockReply{body: map[string]any{"data": []int{1}, "page": more, "meta": meta}, header: map[string]string{headerCreditsCharged: charged}}
+	}
+	collect := func(p *Pager[int]) []int {
+		var out []int
+		for v, err := range p.All() {
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, v)
+		}
+		return out
+	}
+	ctx := context.Background()
+
+	// Variable-cost pages: remaining max_credits shrinks by actual credits charged and stops at 0.
+	h := setup(t)
+	h.mock.reply(page("6"), page("4"), page("1"))
+	p := iterate[int](ctx, h.t, "/v1/test/list", nil, 1, IterateOptions{MaxCredits: Int(10)}, nil)
+	if got := collect(p); len(got) != 2 || p.PagesFetched() != 2 || p.CreditsCharged() != 10 || p.StopReason() != StopMaxCredits {
+		t.Fatalf("variable budget: got %v pages=%d credits=%d stop=%q", got, p.PagesFetched(), p.CreditsCharged(), p.StopReason())
+	}
+	var gotCaps []string
+	for _, r := range h.mock.reqs() {
+		gotCaps = append(gotCaps, r.Query.Get("max_credits"))
+	}
+	if !reflect.DeepEqual(gotCaps, []string{"10", "4"}) {
+		t.Errorf("variable max_credits query params = %v, want [10 4]", gotCaps)
+	}
+
+	// Per-page user max_credits combined with iterate MaxCredits sends min(userMax, remaining).
+	h2 := setup(t)
+	h2.mock.reply(page("4"), page("4"), page("2"), page("1"))
+	p2 := iterate[int](ctx, h2.t, "/v1/test/list", url.Values{"max_credits": {"4"}}, 1, IterateOptions{MaxCredits: Int(10)}, nil)
+	if got := collect(p2); len(got) != 3 || p2.PagesFetched() != 3 || p2.CreditsCharged() != 10 || p2.StopReason() != StopMaxCredits {
+		t.Fatalf("capped budget: got %v pages=%d credits=%d stop=%q", got, p2.PagesFetched(), p2.CreditsCharged(), p2.StopReason())
+	}
+	gotCaps = nil
+	for _, r := range h2.mock.reqs() {
+		gotCaps = append(gotCaps, r.Query.Get("max_credits"))
+	}
+	if !reflect.DeepEqual(gotCaps, []string{"4", "4", "2"}) {
+		t.Errorf("capped max_credits query params = %v, want [4 4 2]", gotCaps)
+	}
+
+	// Without IterateOptions.MaxCredits, max_credits is not added.
+	h3 := setup(t)
+	end := map[string]any{"has_more": false, "next_cursor": nil, "next_cursor_expires_at": nil}
+	h3.mock.reply(mockReply{body: map[string]any{"data": []int{1}, "page": end, "meta": meta}})
+	p3 := iterate[int](ctx, h3.t, "/v1/test/list", nil, 1, IterateOptions{}, nil)
+	collect(p3)
+	if h3.mock.reqs()[0].Query.Has("max_credits") {
+		t.Errorf("unexpected max_credits query param: %v", h3.mock.reqs()[0].Query)
+	}
+}
+
 func TestRetryAfterBeyondTheCap(t *testing.T) {
 	retryable, _ := codes(t)
 	h := setup(t)

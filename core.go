@@ -822,7 +822,7 @@ type pageView[T any] struct {
 // pager is the walk Pager and RoutePager share; P is the page type they yield.
 type pager[T, P any] struct {
 	ctx       context.Context
-	fetch     func(ctx context.Context, cursor string) (P, error)
+	fetch     func(ctx context.Context, cursor string, remainingCredits *int) (P, error)
 	view      func(P) pageView[T]
 	cursor    string
 	pagePrice int
@@ -834,10 +834,20 @@ type pager[T, P any] struct {
 	end       string
 }
 
-func newPager[T, P any](ctx context.Context, q url.Values, pagePrice int, guards IterateOptions, view func(P) pageView[T],
+func parseIntParam(s string) (int, bool) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0, false
+	}
+	n, err := strconv.Atoi(s)
+	return n, err == nil
+}
+
+func newPager[T, P any](ctx context.Context, q url.Values, pagePrice int, guards IterateOptions, propagateMaxCredits bool, view func(P) pageView[T],
 	fetch func(ctx context.Context, q url.Values) (P, error)) pager[T, P] {
+	userMax, hasUserMax := parseIntParam(q.Get("max_credits"))
 	return pager[T, P]{ctx: ctx, cursor: q.Get("cursor"), pagePrice: pagePrice, guards: guards, view: view, partial: partialQuery(q),
-		fetch: func(ctx context.Context, cursor string) (P, error) {
+		fetch: func(ctx context.Context, cursor string, remainingCredits *int) (P, error) {
 			pq := url.Values{}
 			for k, v := range q {
 				pq[k] = v
@@ -845,6 +855,13 @@ func newPager[T, P any](ctx context.Context, q url.Values, pagePrice int, guards
 			pq.Del("cursor")
 			if cursor != "" {
 				pq.Set("cursor", cursor)
+			}
+			if propagateMaxCredits && remainingCredits != nil {
+				budget := *remainingCredits
+				if hasUserMax && userMax < budget {
+					budget = userMax
+				}
+				pq.Set("max_credits", strconv.Itoa(budget))
 			}
 			return fetch(ctx, pq)
 		}}
@@ -857,11 +874,16 @@ func (p *pager[T, P]) pagesSeq() iter.Seq2[P, error] {
 				p.stop = StopMaxPages
 				return
 			}
-			if p.guards.MaxCredits != nil && p.credits+p.pagePrice > *p.guards.MaxCredits {
-				p.stop = StopMaxCredits
-				return
+			var remaining *int
+			if p.guards.MaxCredits != nil {
+				rem := *p.guards.MaxCredits - p.credits
+				if rem <= 0 || rem < p.pagePrice {
+					p.stop = StopMaxCredits
+					return
+				}
+				remaining = &rem
 			}
-			page, err := p.fetch(p.ctx, p.cursor)
+			page, err := p.fetch(p.ctx, p.cursor, remaining)
 			if err != nil {
 				var zero P
 				yield(zero, err)
@@ -950,7 +972,7 @@ func iterate[T any](ctx context.Context, t *transport, path string, q url.Values
 	view := func(r *ListResponse[T]) pageView[T] {
 		return pageView[T]{r.Data, r.Raw, r.Page, r.Credits.Charged, r.endReason}
 	}
-	return &Pager[T]{newPager(ctx, q, pagePrice, guards, view, func(ctx context.Context, q url.Values) (*ListResponse[T], error) {
+	return &Pager[T]{newPager(ctx, q, pagePrice, guards, true, view, func(ctx context.Context, q url.Values) (*ListResponse[T], error) {
 		return list[T](ctx, t, path, q, opts)
 	})}
 }
@@ -992,7 +1014,7 @@ func iterateRoute[T any](ctx context.Context, t *transport, path string, q url.V
 	view := func(r *RouteListResponse[T]) pageView[T] {
 		return pageView[T]{r.Data, r.Raw, r.Page, r.Credits.Charged, r.endReason}
 	}
-	return &RoutePager[T]{newPager(ctx, q, 0, guards, view, func(ctx context.Context, q url.Values) (*RouteListResponse[T], error) {
+	return &RoutePager[T]{newPager(ctx, q, 0, guards, false, view, func(ctx context.Context, q url.Values) (*RouteListResponse[T], error) {
 		return callList[T](ctx, t, http.MethodGet, path, q, nil, false, opts)
 	})}
 }
